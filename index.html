@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b3d91">
+<meta name="theme-color" content="#06255e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SDN AZ93">
@@ -13,60 +13,62 @@
 <link rel="icon" href="icon-192.png">
 <title>SDN AZ93</title>
 <style>
-:root{--bleu:#0b3d91;--bleu2:#0a2f70;--ok:#0a7a2f;--okbg:#dff5e5;--ko:#b00020;--kobg:#fde3e6;--warn:#8a4b00;--warnbg:#ffeccc;--gris:#eef1f6;--bord:#1b2433;--txt:#0d1117}
+:root{--bleu:#0a3a8f;--bleu2:#06255e;--ok:#067a2d;--okbg:#d9f5e2;--ko:#c0001f;--kobg:#ffe1e5;--warn:#8a4b00;--warnbg:#ffe9bf;--gris:#e8edf5;--bord:#0d1b33;--txt:#0a1220;--fond:#f1f4f9;--accent:#ff8a00}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#fff;color:var(--txt);font:20px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--fond);color:var(--txt);font:22px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
 body{padding-bottom:env(safe-area-inset-bottom)}
 button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation}
-#top{position:sticky;top:0;z-index:20;background:var(--bleu);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;align-items:center;gap:10px}
-#top h1{font-size:21px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#top .back{background:#fff;color:var(--bleu);border:0;border-radius:12px;min-width:56px;height:52px;font-size:26px;font-weight:700}
+#top{position:sticky;top:0;z-index:20;background:var(--bleu2);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:12px;border-bottom:5px solid var(--accent)}
+#top h1{font-size:25px;font-weight:900;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .back{background:var(--accent);color:#111;border:0;border-radius:14px;min-width:64px;height:58px;font-size:30px;font-weight:900}
 .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:15px;font-weight:700;background:#fff;color:var(--bleu)}
-.chip.ok{background:var(--okbg);color:var(--ok)}.chip.ko{background:var(--kobg);color:var(--ko)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.gris{background:var(--gris);color:#333}
-main{padding:12px 12px 120px;max-width:760px;margin:0 auto}
-h2{font-size:22px;margin:18px 0 8px}
-label.l{display:block;font-weight:700;margin:14px 0 4px}
-input[type=text],input[type=number],input[type=tel],input[type=password],select,textarea{width:100%;min-height:56px;border:3px solid var(--bord);border-radius:12px;padding:8px 12px;background:#fff}
-textarea{min-height:110px}
+.chip{display:inline-block;border-radius:999px;padding:4px 12px;font-size:17px;font-weight:800;background:#fff;color:var(--bleu)}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.ko{background:var(--kobg);color:var(--ko)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.gris{background:var(--gris);color:#222}
+main{padding:14px 14px 130px;max-width:760px;margin:0 auto}
+h2{font-size:27px;font-weight:900;margin:22px 0 10px;letter-spacing:-.01em}
+label.l{display:block;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.03em;color:var(--bleu2);margin:18px 0 6px}
+input[type=text],input[type=number],input[type=tel],input[type=password],select,textarea{width:100%;min-height:64px;border:3px solid var(--bord);border-radius:14px;padding:10px 14px;background:#fff;font-size:24px;font-weight:600}
+input:focus,select:focus,textarea:focus{outline:4px solid var(--accent);outline-offset:1px}
+textarea{min-height:130px}
 select{appearance:auto}
-.btn{display:block;width:100%;min-height:62px;border-radius:14px;border:3px solid var(--bleu);background:var(--bleu);color:#fff;font-weight:800;font-size:21px;padding:10px 14px;margin:10px 0;text-align:center}
-.btn.sec{background:#fff;color:var(--bleu)}.btn.ok{background:var(--ok);border-color:var(--ok)}.btn.ko{background:#fff;color:var(--ko);border-color:var(--ko)}
-.btn.small{min-height:52px;font-size:18px}
-.btn[disabled]{opacity:.45}
-.row{display:flex;gap:10px}.row>*{flex:1}
-.card{border:3px solid var(--bord);border-radius:16px;padding:12px;margin:12px 0;background:#fff}
-.card.sub{background:var(--gris)}
-.zcard{display:block;width:100%;text-align:left;background:#fff;position:relative;padding-right:64px}
-.zcard .zt{font-weight:800;font-size:21px}.zcard .zt span{font-weight:600;color:#333;font-size:17px}
-.zcard .zs{color:#333;font-size:17px;margin-top:2px}
-.zcard .chip{position:absolute;right:12px;top:12px;font-size:22px;padding:6px 12px}
-.seg{display:flex;gap:8px}.seg button{flex:1;min-height:60px;border:3px solid var(--bord);background:#fff;border-radius:12px;font-size:26px;font-weight:800}
-.seg button.on{background:var(--bleu);color:#fff;border-color:var(--bleu)}
+.btn{display:block;width:100%;min-height:72px;border-radius:16px;border:3px solid var(--bleu);background:var(--bleu);color:#fff;font-weight:900;font-size:25px;padding:12px 16px;margin:12px 0;text-align:center;box-shadow:0 4px 0 var(--bleu2)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--bleu2)}
+.btn.sec{background:#fff;color:var(--bleu);box-shadow:0 4px 0 #b7c3d9}.btn.ok{background:var(--ok);border-color:var(--ok);box-shadow:0 4px 0 #04501d}.btn.ko{background:#fff;color:var(--ko);border-color:var(--ko);box-shadow:0 4px 0 #e5b3bb}
+.btn.small{min-height:60px;font-size:21px}
+.btn[disabled]{opacity:.4;box-shadow:none}
+.row{display:flex;gap:12px}.row>*{flex:1}
+.card{border:3px solid var(--bord);border-radius:18px;padding:14px;margin:14px 0;background:#fff;box-shadow:0 3px 0 rgba(13,27,51,.18)}
+.card.sub{background:var(--gris);box-shadow:none}
+.zcard{display:block;width:100%;text-align:left;background:#fff;position:relative;padding:16px 78px 16px 22px;border-left-width:12px;border-left-color:var(--bleu)}
+.zcard.zok{border-left-color:var(--ok)}.zcard.zko{border-left-color:var(--ko)}.zcard.zna{border-left-color:var(--warn)}
+.zcard .zt{font-weight:900;font-size:25px;line-height:1.2}.zcard .zt span{font-weight:700;color:#333;font-size:20px}
+.zcard .zs{color:#222;font-size:20px;margin-top:4px}
+.zcard .chip{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:28px;padding:8px 14px;border:3px solid currentColor}
+.seg{display:flex;gap:10px}.seg button{flex:1;min-height:72px;border:3px solid var(--bord);background:#fff;border-radius:14px;font-size:30px;font-weight:900}
+.seg button.on{background:var(--bleu);color:#fff;border-color:var(--bleu);box-shadow:0 0 0 4px var(--accent)}
 .seg button.on.v{background:var(--ok);border-color:var(--ok)}.seg button.on.x{background:var(--ko);border-color:var(--ko)}
-.step{display:flex;align-items:center;gap:8px}.step button{width:64px;height:60px;border:3px solid var(--bord);background:#fff;border-radius:12px;font-size:30px;font-weight:800}
-.step input{text-align:center;font-weight:800;font-size:24px;min-width:0}
-.banner{border-radius:14px;padding:12px 14px;margin:12px 0;font-weight:700}
-.banner.ok{background:var(--okbg);color:var(--ok);border:3px solid var(--ok)}.banner.ko{background:var(--kobg);color:var(--ko);border:3px solid var(--ko)}.banner.warn{background:var(--warnbg);color:var(--warn);border:3px solid var(--warn)}.banner.info{background:var(--gris);border:3px solid var(--bord)}
+.step{display:flex;align-items:center;gap:10px}.step button{width:76px;height:68px;border:3px solid var(--bord);background:#fff;border-radius:14px;font-size:36px;font-weight:900}
+.step input{text-align:center;font-weight:900;font-size:30px;min-width:0}
+.banner{border-radius:16px;padding:14px 16px;margin:14px 0;font-weight:800;font-size:21px}
+.banner.ok{background:var(--okbg);color:var(--ok);border:4px solid var(--ok)}.banner.ko{background:var(--kobg);color:var(--ko);border:4px solid var(--ko)}.banner.warn{background:var(--warnbg);color:var(--warn);border:4px solid var(--warn)}.banner.info{background:var(--gris);border:4px solid var(--bord)}
 .banner button{margin-top:8px}
-.muted{color:#444;font-size:17px}
-.alert{color:var(--ko);font-weight:800}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #ccd}
+.muted{color:#333;font-size:19px}
+.alert{color:var(--ko);font-weight:900}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:2px solid #d3dae6}
 .kv b{white-space:nowrap}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:3px solid var(--bord);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px}
-.bar button{flex:1;min-height:58px;border-radius:12px;border:3px solid var(--bleu);background:#fff;color:var(--bleu);font-weight:800;font-size:19px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:4px solid var(--bleu2);padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.bar button{flex:1;min-height:66px;border-radius:14px;border:3px solid var(--bleu);background:#fff;color:var(--bleu);font-weight:900;font-size:21px}
 .bar button.p{background:var(--bleu);color:#fff}
 .bar button[disabled]{opacity:.35}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;display:none;align-items:flex-end;justify-content:center}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:none;align-items:flex-end;justify-content:center}
 #modal.on{display:flex}
-#modal .box{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
-#modal h3{margin:0 0 8px;font-size:22px}
-#wait{position:fixed;inset:0;background:rgba(255,255,255,.85);z-index:60;display:none;align-items:center;justify-content:center;font-weight:800;font-size:22px;text-align:center;padding:30px}
+#modal .box{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;border-top:6px solid var(--accent);padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+#modal h3{margin:0 0 10px;font-size:26px;font-weight:900}
+#wait{position:fixed;inset:0;background:rgba(255,255,255,.9);z-index:60;display:none;align-items:center;justify-content:center;font-weight:900;font-size:26px;text-align:center;padding:30px}
 #wait.on{display:flex}
 .del{margin-top:6px}
-.pin{letter-spacing:.4em;text-align:center;font-size:30px;font-weight:800}
-.hide{display:none}
-</style>
+.pin{letter-spacing:.4em;text-align:center;font-size:34px;font-weight:900}
+.hide{display:none}</style>
 </head>
 <body>
 <header id="top"></header>
@@ -96,7 +98,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.2.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -674,7 +676,7 @@ function viewZones() {
     const chip = z.fonct === OK ? '<span class="chip ok">✔</span>' : z.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
     const t = (z.empl || '(sans emplacement)');
     const sub = [z.zone !== '' ? 'zone ' + z.zone : '', z.etiq !== '' ? 'étiq. ' + z.etiq : ''].filter(Boolean).join(' · ');
-    h += `<button class="card zcard" data-act="zone" data-i="${i}"><div class="zt">${esc(t)} <span>${esc(sub)}</span></div><div class="zs">${esc(resumeZone(z))}</div>${chip}</button>`;
+    h += `<button class="card zcard ${z.fonct === OK ? 'zok' : z.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}"><div class="zt">${esc(t)} <span>${esc(sub)}</span></div><div class="zs">${esc(resumeZone(z))}</div>${chip}</button>`;
   });
   h += `<button class="btn" data-act="addZone">+ Ajouter une zone</button>
         <button class="btn sec" data-act="go" data-v="entete">Modifier l'en-tête du rapport</button>`;
