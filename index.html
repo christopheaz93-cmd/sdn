@@ -96,7 +96,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -126,7 +126,9 @@ const LS = {
   keys(prefix) { const r = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(prefix)) r.push(k); } } catch (e) {} return r; }
 };
 
-const app = { view: 'home', dossier: null, zi: 0, filtre: '', memPleine: false, enregistreA: null, clients: [], annees: [], sel: { client: '', annee: '' } };
+const app = { view: 'home', dossier: null, zi: 0, filtre: '', memPleine: false, enregistreA: null, clients: [], sites: [], annees: [], sel: { client: '', site: '', annee: '' } };
+// Libellé d'un dossier : « Client — Site 2026 »
+const libelle = x => x.client + (x.site ? ' — ' + x.site : '') + ' ' + x.annee;
 
 /* ---------- Identité de l'appareil ---------- */
 function nomAppareil() {
@@ -276,13 +278,14 @@ function organeVide() { return { type: '', empl: '', ouv: '', ferm: '', pression
 /* =====================================================================
    Dossiers enregistrés sur le téléphone
    ===================================================================== */
-const cleDossier = (client, annee) => client + '|' + annee;
+const cleDossier = (client, annee, site) => client + '|' + (site ? site + '|' : '') + annee;
 const loadDossier = key => LS.get('sdn.d.' + key);
 function saveDossier(d) { d.meta.modifiedAt = d.meta.modifiedAt || new Date().toISOString(); return LS.set('sdn.d.' + d.key, d); }
 function listeDossiers() { return LS.keys('sdn.d.').map(k => LS.get(k)).filter(Boolean).sort((a, b) => String(b.meta.modifiedAt).localeCompare(String(a.meta.modifiedAt))); }
 
-function nouveauDossier(client, annee, saisie, extra) {
-  return { key: cleDossier(client, annee), client, annee, saisie: { entete: saisie.entete, zones: saisie.zones },
+function nouveauDossier(client, annee, saisie, extra, site) {
+  site = site || '';
+  return { key: cleDossier(client, annee, site), client, site, annee, saisie: { entete: saisie.entete, zones: saisie.zones },
     meta: Object.assign({ source: 'excel', sourceTxt: '', baseVersion: 0, sentVersion: 0, dirty: false, rev: 0, modifiedAt: new Date().toISOString(), refTime: new Date().toISOString(), xlsmModifie: null }, extra || {}) };
 }
 
@@ -314,10 +317,11 @@ function decider(local, srv, xlsmMod) {
   return { choix: srvAttente ? 'server' : 'excel', srvAttente };
 }
 
-async function telecharger(client, annee) {
+async function telecharger(client, annee, site) {
+  site = site || '';
   attente('Téléchargement du rapport…');
   let rep;
-  try { rep = await api('rapport', { client, annee }, { timeout: 90000 }); }
+  try { rep = await api('rapport', { client, site, annee }, { timeout: 90000 }); }
   catch (e) { attente(null); return alerte('Téléchargement impossible', e.message + '\nVérifiez le réseau et réessayez.'); }
   if (!rep.ok) { attente(null); return erreurServeur(rep); }
   let excel;
@@ -325,7 +329,7 @@ async function telecharger(client, annee) {
   catch (e) { attente(null); return alerte('Lecture du rapport impossible', String(e.message || e)); }
   attente(null);
 
-  const local = loadDossier(cleDossier(client, annee));
+  const local = loadDossier(cleDossier(client, annee, site));
   const srv = rep.saisie || null;
   const dec = decider(local, srv, rep.xlsmModifie);
   let choix = dec.choix;
@@ -344,9 +348,9 @@ async function telecharger(client, annee) {
   } else {
     if (local && local.meta.dirty) LS.set('sdn.bak.' + local.key, local);   // la copie écartée est conservée
     if (choix === 'server') {
-      d = nouveauDossier(client, annee, { entete: srv.entete, zones: srv.zones }, { source: 'saisie', sourceTxt: 'Reprise de votre saisie du ' + quand + (srv.appareil ? ' (' + srv.appareil + ')' : ''), baseVersion: baseV, sentVersion: baseV, xlsmModifie: rep.xlsmModifie });
+      d = nouveauDossier(client, annee, { entete: srv.entete, zones: srv.zones }, { source: 'saisie', sourceTxt: 'Reprise de votre saisie du ' + quand + (srv.appareil ? ' (' + srv.appareil + ')' : ''), baseVersion: baseV, sentVersion: baseV, xlsmModifie: rep.xlsmModifie }, site);
     } else {
-      d = nouveauDossier(client, annee, excel, { source: 'excel', sourceTxt: 'Rapport Excel (fichier du ' + fmtDate(rep.xlsmModifie) + ')', baseVersion: baseV, xlsmModifie: rep.xlsmModifie });
+      d = nouveauDossier(client, annee, excel, { source: 'excel', sourceTxt: 'Rapport Excel (fichier du ' + fmtDate(rep.xlsmModifie) + ')', baseVersion: baseV, xlsmModifie: rep.xlsmModifie }, site);
     }
   }
   d.meta.refTime = maintenant;
@@ -386,7 +390,7 @@ async function envoyer() {
   saveDossier(d);
   const ancien = q.find(x => x.key === d.key);
   q = q.filter(x => x.key !== d.key);
-  q.push({ id: Date.now() + '-' + Math.random().toString(16).slice(2, 6), key: d.key, client: d.client, annee: d.annee,
+  q.push({ id: Date.now() + '-' + Math.random().toString(16).slice(2, 6), key: d.key, client: d.client, site: d.site || '', annee: d.annee,
            saisie: JSON.parse(JSON.stringify(d.saisie)), rev: d.meta.rev,
            baseVersion: ancien ? ancien.baseVersion : d.meta.baseVersion, creeLe: new Date().toISOString(), etat: 'attente' });
   if (!qSave(q)) return alerte('Mémoire pleine', "Impossible d'enregistrer l'envoi sur ce téléphone. Libérez de la place.");
@@ -415,7 +419,7 @@ async function flush() {
       if (!it) break;
       essaye.add(it.id);
       let rep;
-      try { rep = await api('envoyer', { client: it.client, annee: it.annee, saisie: it.saisie, baseVersion: it.baseVersion, appareil: nomAppareil() }, { timeout: 60000 }); }
+      try { rep = await api('envoyer', { client: it.client, site: it.site || '', annee: it.annee, saisie: it.saisie, baseVersion: it.baseVersion, appareil: nomAppareil() }, { timeout: 60000 }); }
       catch (e) { it.erreur = e.message; qSave(q); break; }
       const q2 = qLoad(); const cur = q2.find(x => x.id === it.id);
       if (!cur) continue;
@@ -423,7 +427,7 @@ async function flush() {
         qSave(q2.filter(x => x.id !== it.id));
         majDossierEnvoye(it, rep);
         const conf = LS.get('sdn.conf', []);
-        conf.unshift({ key: it.key, client: it.client, annee: it.annee, version: rep.version, quand: rep.envoyeLe });
+        conf.unshift({ key: it.key, client: it.client, site: it.site || '', annee: it.annee, version: rep.version, quand: rep.envoyeLe });
         LS.set('sdn.conf', conf.slice(0, 30));
       } else if (rep.code === 'CONFLIT') { cur.etat = 'conflit'; cur.serveur = rep.serveur; qSave(q2); }
       else if (rep.code === 'PIN') { cur.erreur = 'Code PIN refusé'; LS.del('sdn.pin'); qSave(q2); break; }
@@ -445,7 +449,7 @@ async function resoudreConflit(id) {
     if (choix === 'excel') return alerte('Non disponible ici', "Pour repartir de l'Excel, téléchargez à nouveau le rapport depuis l'accueil.");
     if (d) LS.set('sdn.bak.' + d.key, d);
     qSave(q.filter(x => x.id !== id));
-    const n = nouveauDossier(it.client, it.annee, { entete: srv.entete, zones: srv.zones }, { source: 'saisie', sourceTxt: 'Reprise de votre saisie du ' + fmtQuand(srv.envoyeLe), baseVersion: srv.version, sentVersion: srv.version });
+    const n = nouveauDossier(it.client, it.annee, { entete: srv.entete, zones: srv.zones }, { source: 'saisie', sourceTxt: 'Reprise de votre saisie du ' + fmtQuand(srv.envoyeLe), baseVersion: srv.version, sentVersion: srv.version }, it.site);
     saveDossier(n);
     if (app.dossier && app.dossier.key === n.key) app.dossier = n;
     render();
@@ -510,10 +514,10 @@ function viewHome() {
   const pin = LS.get('sdn.pin');
   let h = '';
   const q = qLoad();
-  q.filter(x => x.etat === 'conflit').forEach(x => { h += `<div class="banner ko">⚠ Conflit sur ${esc(x.client)} ${esc(x.annee)} : deux versions différentes.<button class="btn small" data-act="conflit" data-id="${x.id}">Choisir la version à garder</button></div>`; });
-  q.filter(x => x.etat === 'attente').forEach(x => { h += `<div class="banner warn">⏳ ${esc(x.client)} ${esc(x.annee)} : en attente d'envoi${x.erreur ? ' (' + esc(x.erreur) + ')' : ''}. Envoi automatique dès que le réseau est là.<button class="btn small sec" data-act="flush">Réessayer maintenant</button></div>`; });
+  q.filter(x => x.etat === 'conflit').forEach(x => { h += `<div class="banner ko">⚠ Conflit sur ${esc(libelle(x))} : deux versions différentes.<button class="btn small" data-act="conflit" data-id="${x.id}">Choisir la version à garder</button></div>`; });
+  q.filter(x => x.etat === 'attente').forEach(x => { h += `<div class="banner warn">⏳ ${esc(libelle(x))} : en attente d'envoi${x.erreur ? ' (' + esc(x.erreur) + ')' : ''}. Envoi automatique dès que le réseau est là.<button class="btn small sec" data-act="flush">Réessayer maintenant</button></div>`; });
   const conf = LS.get('sdn.conf', []);
-  if (conf.length) { const c = conf[0]; h += `<div class="banner ok">✔ Dernier envoi : ${esc(c.client)} ${esc(c.annee)} — version ${c.version} — ${fmtQuand(c.quand)}</div>`; }
+  if (conf.length) { const c = conf[0]; h += `<div class="banner ok">✔ Dernier envoi : ${esc(libelle(c))} — version ${c.version} — ${fmtQuand(c.quand)}</div>`; }
   if (app.memPleine) h += `<div class="banner ko">Mémoire du téléphone pleine : la sauvegarde peut échouer.</div>`;
 
   if (!pin) {
@@ -524,6 +528,7 @@ function viewHome() {
       <p class="muted">À faire AVANT d'aller sur site, avec du réseau.</p>
       <label class="l" for="selc">Client</label>
       <select id="selc" data-act="selClient">${optsClients()}</select>
+      ${app.sel.client && app.sites.length ? `<label class="l" for="sels">Site</label><select id="sels" data-act="selSite">${optsSites()}</select>` : ''}
       <label class="l" for="sela">Année</label>
       <select id="sela" data-act="selAnnee">${optsAnnees()}</select>
       <button class="btn" data-act="dl" ${app.sel.client && app.sel.annee ? '' : 'disabled'}>⬇ Télécharger le rapport</button>
@@ -533,7 +538,7 @@ function viewHome() {
     if (!ds.length) h += `<p class="muted">Aucun rapport téléchargé.</p>`;
     ds.forEach(d => {
       const etat = d.meta.dirty ? '<span class="chip warn">Non envoyé</span>' : (d.meta.sentVersion ? `<span class="chip ok">Envoyé v${d.meta.sentVersion}</span>` : '<span class="chip gris">Intact</span>');
-      h += `<div class="card"><div style="font-weight:800">${esc(d.client)} — ${esc(d.annee)} ${etat}</div>
+      h += `<div class="card"><div style="font-weight:800">${esc(d.client)}${d.site ? ' — ' + esc(d.site) : ''} — ${esc(d.annee)} ${etat}</div>
         <div class="muted">${d.saisie.zones.length} zones · ${esc(d.meta.sourceTxt || '')}</div>
         <div class="row"><button class="btn small" data-act="open" data-key="${esc(d.key)}">Ouvrir</button><button class="btn small ko" data-act="suppr" data-key="${esc(d.key)}">Retirer</button></div></div>`;
     });
@@ -547,8 +552,14 @@ function optsClients() {
   app.clients.forEach(c => { o += `<option${c === app.sel.client ? ' selected' : ''}>${esc(c)}</option>`; });
   return o;
 }
+function optsSites() {
+  let o = '<option value="">— choisir un site —</option>';
+  app.sites.forEach(s => { o += `<option${s === app.sel.site ? ' selected' : ''}>${esc(s)}</option>`; });
+  return o;
+}
 function optsAnnees() {
   if (!app.sel.client) return '<option value="">—</option>';
+  if (app.sites.length && !app.sel.site && !app.annees.length) return '<option value="">Choisissez d\'abord le site</option>';
   if (!app.annees.length) return '<option value="">Aucune année avec rapport</option>';
   return app.annees.map(a => `<option${a === app.sel.annee ? ' selected' : ''}>${esc(a)}</option>`).join('');
 }
@@ -568,13 +579,20 @@ async function chargerClients(forcer, silencieux) {
   attente(null);
 }
 
-async function chargerAnnees(client) {
-  const cle = 'sdn.annees.' + client;
+// Client seul : renvoie ses années directes ET ses sites (s'il en a). Avec site : les années du site.
+async function chargerAnnees(client, site) {
+  site = site || '';
+  const cle = 'sdn.annees.' + client + (site ? '|' + site : '');
+  const cleS = 'sdn.sites.' + client;
   app.annees = LS.get(cle) || [];
+  if (!site) app.sites = LS.get(cleS) || [];
   if (navigator.onLine) {
     try {
-      const rep = await api('annees', { client });
-      if (rep.ok) { app.annees = rep.annees; LS.set(cle, rep.annees); }
+      const rep = await api('annees', { client, site });
+      if (rep.ok) {
+        app.annees = rep.annees; LS.set(cle, rep.annees);
+        if (!site) { app.sites = rep.sites || []; LS.set(cleS, app.sites); }
+      }
       else if (rep.code === 'PIN') return erreurServeur(rep);
     } catch (e) { /* on garde la liste en mémoire */ }
   }
@@ -591,7 +609,7 @@ function resumeZone(z) {
 }
 function viewZones() {
   const d = app.dossier;
-  topbar(d.client + ' ' + d.annee, 'home');
+  topbar(libelle(d), 'home');
   let h = `<div class="banner info">${esc(d.meta.sourceTxt || '')}</div>`;
   const q = qLoad();
   const st = q.find(x => x.key === d.key);
@@ -782,8 +800,14 @@ function majListeZones() { app.keepScroll = true; const pos = $('#filtre') ? $('
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'selc') {
-    app.sel.client = el.value; app.annees = []; app.sel.annee = '';
+    app.sel.client = el.value; app.annees = []; app.sites = []; app.sel.annee = ''; app.sel.site = '';
     if (el.value) { attente('Recherche des années…'); await chargerAnnees(el.value); attente(null); }
+    LS.set('sdn.sel', app.sel); render(); return;
+  }
+  if (el.id === 'sels') {
+    app.sel.site = el.value; app.annees = []; app.sel.annee = '';
+    if (el.value) { attente('Recherche des années…'); await chargerAnnees(app.sel.client, el.value); attente(null); }
+    else await chargerAnnees(app.sel.client, '');
     LS.set('sdn.sel', app.sel); render(); return;
   }
   if (el.id === 'sela') { app.sel.annee = el.value; LS.set('sdn.sel', app.sel); return; }
@@ -811,7 +835,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'majListe': await chargerClients(true); render(); break;
-    case 'dl': telecharger(app.sel.client, app.sel.annee); break;
+    case 'dl': telecharger(app.sel.client, app.sel.annee, app.sel.site); break;
     case 'open': { const k = b.getAttribute('data-key'); const x = loadDossier(k); if (x) { app.dossier = x; app.zi = 0; app.filtre = ''; ouvrir('zones'); } break; }
     case 'suppr': {
       const k = b.getAttribute('data-key'); const x = loadDossier(k);
@@ -844,7 +868,7 @@ document.addEventListener('click', async e => {
     }
     case 'ras': z.obs = z.obs && z.obs.trim() ? z.obs : 'RAS'; modifie(z); app.keepScroll = true; render(); break;
     case 'envoyer': {
-      const ok = await confirmer('Envoyer le rapport ?', 'Le rapport « ' + d.client + ' ' + d.annee + ' » (' + d.saisie.zones.length + ' zones) sera envoyé' + (navigator.onLine ? ' maintenant.' : ' dès que le réseau reviendra.'), 'Envoyer');
+      const ok = await confirmer('Envoyer le rapport ?', 'Le rapport « ' + libelle(d) + ' » (' + d.saisie.zones.length + ' zones) sera envoyé' + (navigator.onLine ? ' maintenant.' : ' dès que le réseau reviendra.'), 'Envoyer');
       if (ok) envoyer();
       break;
     }
@@ -857,9 +881,9 @@ document.addEventListener('click', async e => {
 
 function exporterJson() {
   const d = app.dossier;
-  const blob = new Blob([JSON.stringify({ client: d.client, annee: d.annee, saisie: d.saisie }, null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ client: d.client, site: d.site || '', annee: d.annee, saisie: d.saisie }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = '26-SAISIE ' + d.client.replace(/[^\w\-]+/g, '_') + '_' + d.annee + '.json';
+  a.download = '26-SAISIE ' + (d.client + (d.site ? '_' + d.site : '')).replace(/[^\w\-]+/g, '_') + '_' + d.annee + '.json';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 
@@ -896,7 +920,13 @@ setInterval(() => { if (navigator.onLine && qLoad().some(x => x.etat === 'attent
 (async function init() {
   const sel0 = LS.get('sdn.sel'); if (sel0) app.sel = sel0;
   app.clients = LS.get('sdn.clients') || [];
-  if (app.sel.client) { app.annees = LS.get('sdn.annees.' + app.sel.client) || []; if (!app.annees.includes(app.sel.annee)) app.sel.annee = anneeDefaut(app.annees); }
+  app.sel.site = app.sel.site || '';
+  if (app.sel.client) {
+    app.sites = LS.get('sdn.sites.' + app.sel.client) || [];
+    if (!app.sites.includes(app.sel.site)) app.sel.site = '';
+    app.annees = LS.get('sdn.annees.' + app.sel.client + (app.sel.site ? '|' + app.sel.site : '')) || [];
+    if (!app.annees.includes(app.sel.annee)) app.sel.annee = anneeDefaut(app.annees);
+  }
   render();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (LS.get('sdn.pin') && navigator.onLine) { await chargerClients(false, true); if (app.view === 'home') render(); flush(); }
