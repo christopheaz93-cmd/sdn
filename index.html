@@ -96,7 +96,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -198,6 +198,9 @@ function parseRapport(b64, clientDefaut) {
   if (!ws || !ws['!ref']) throw new Error('Feuille du rapport introuvable.');
   const ref = XLSX.utils.decode_range(ws['!ref']);
   const alertes = [];
+  // Ancien modèle du formulaire : colonnes « treuil », « T/L », « PCA / DOME »… (une ligne = une zone)
+  if (String(txt(ws, 7, 7)).toLowerCase() === 'treuil' && /PCA/i.test(String(txt(ws, 7, 10))))
+    return parseAncienRapport(ws, ref, clientDefaut);
   if (txt(ws, 7, 0) !== 'Localisation' || String(txt(ws, 7, 4)).indexOf('désenfumage') < 0)
     alertes.push("Ce fichier ne ressemble pas au formulaire 26 rév. 4 : vérifiez le résultat.");
   const mergeA = {};
@@ -239,6 +242,38 @@ function parseRapport(b64, clientDefaut) {
     r = fin + 1;
   }
   zones.forEach(z => syncBatt(z));
+  return { entete, zones, alertes };
+}
+
+/* Ancien modèle : E Ouv.(g) · F Fer.(g) · G Pression · H treuil · I T/L · J DAD · K PCA/DOME · L LAMES ·
+   M Châssis façade · N Voûte · O VELUX · P VOLET · Q Aération Oui · R Aération Non (croix « X »).
+   Converti vers le modèle actuel ; le rapport sera reconstruit au nouveau format par la macro d'import. */
+function parseAncienRapport(ws, ref, clientDefaut) {
+  const alertes = ["Ancien modèle de rapport détecté : converti automatiquement. Vérifiez les organes de chaque zone (type, ouverture, pression)."];
+  const entete = { contrat: txt(ws, 0, 15), fiche: txt(ws, 2, 15), date: todayISO(), client: clientDefaut || '', gamme: '' };
+  const nb = v => { const n = parseInt(String(v).replace(/[^\d]/g, ''), 10); return isNaN(n) ? 0 : Math.min(n, 10); };
+  const grammes = v => (vide(v) ? '' : (typeof v === 'number' || /^\d+$/.test(String(v).trim()) ? v + ' g' : String(v)));
+  const dasCols = [[10, 'Lanterneau'], [11, 'Lames'], [12, 'Châssis façade'], [13, 'Voûte'], [14, 'Velux'], [15, 'Volet']];
+  const zones = [];
+  for (let r = 10; r <= ref.e.r; r++) {
+    let contenu = false;
+    for (let c = 0; c <= 17; c++) if (!vide(txt(ws, r, c))) { contenu = true; break; }
+    if (!contenu) continue;
+    const z = { batiment: txt(ws, r, 0), empl: txt(ws, r, 1), zone: txt(ws, r, 2), etiq: txt(ws, r, 3), organes: [], das: [],
+                aer: !vide(txt(ws, r, 16)) ? OK : (!vide(txt(ws, r, 17)) ? KO : ''), aerEmpl: '', fonct: '', obs: '' };
+    const ouv = txt(ws, r, 4), ferm = txt(ws, r, 5), pr = txt(ws, r, 6);
+    if (!vide(ouv) || !vide(ferm) || !vide(pr)) {
+      const o = organeVide();
+      o.type = !vide(ferm) ? 'Coffret co² O/F' : 'Coffret co² OS';
+      o.ouv = grammes(ouv); o.ferm = grammes(ferm); o.pression = pr;
+      if (!vide(txt(ws, r, 9))) o.dad = 'Avec';
+      z.organes.push(o);
+    }
+    for (let i = 0; i < nb(txt(ws, r, 7)); i++) { const o = organeVide(); o.type = 'Treuil'; z.organes.push(o); }
+    for (let i = 0; i < nb(txt(ws, r, 8)); i++) { const o = organeVide(); o.type = 'Tirer-lâcher'; z.organes.push(o); }
+    dasCols.forEach(([c, t]) => { const n = txt(ws, r, c); if (!vide(n)) z.das.push({ type: t, nb: String(n) }); });
+    zones.push(z);
+  }
   return { entete, zones, alertes };
 }
 
