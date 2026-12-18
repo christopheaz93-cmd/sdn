@@ -96,7 +96,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -269,9 +269,22 @@ function parseAncienRapport(ws, ref, clientDefaut) {
       if (!vide(txt(ws, r, 9))) o.dad = 'Avec';
       z.organes.push(o);
     }
-    for (let i = 0; i < nb(txt(ws, r, 7)); i++) { const o = organeVide(); o.type = 'Treuil'; z.organes.push(o); }
-    for (let i = 0; i < nb(txt(ws, r, 8)); i++) { const o = organeVide(); o.type = 'Tirer-lâcher'; z.organes.push(o); }
-    dasCols.forEach(([c, t]) => { const n = txt(ws, r, c); if (!vide(n)) z.das.push({ type: t, nb: String(n) }); });
+    const commandes = [];
+    for (let i = 0; i < nb(txt(ws, r, 7)); i++) { const o = organeVide(); o.type = 'Treuil'; commandes.push(o); }
+    for (let i = 0; i < nb(txt(ws, r, 8)); i++) { const o = organeVide(); o.type = 'Tirer-lâcher'; commandes.push(o); }
+    const das = [];
+    dasCols.forEach(([c, t]) => { const n = txt(ws, r, c); if (!vide(n)) das.push({ type: t, nb: String(n) }); });
+    const totalDas = das.reduce((s, d) => s + (parseInt(d.nb, 10) || 0), 0);
+    if (commandes.length && totalDas === commandes.length) {
+      // 1 treuil = 1 DAS : le treuil n°k est mis sur la même ligne que le DAS n°k
+      const lignes = [];
+      das.forEach(d => { for (let i = 0; i < (parseInt(d.nb, 10) || 0); i++) lignes.push({ type: d.type, nb: '1' }); });
+      z.organes = commandes.concat(z.organes);
+      z.das = lignes;
+    } else {
+      z.organes = z.organes.concat(commandes);
+      z.das = das;
+    }
     zones.push(z);
   }
   return { entete, zones, alertes };
