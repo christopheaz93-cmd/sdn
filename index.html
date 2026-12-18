@@ -96,7 +96,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -246,7 +246,8 @@ function parseRapport(b64, clientDefaut) {
 }
 
 /* Ancien modèle : E Ouv.(g) · F Fer.(g) · G Pression · H treuil · I T/L · J DAD · K PCA/DOME · L LAMES ·
-   M Châssis façade · N Voûte · O VELUX · P VOLET · Q Aération Oui · R Aération Non (croix « X »).
+   M Châssis façade · N Voûte · O VELUX · P VOLET · Q Aération Oui · R Aération Non · S Empl. aération ·
+   T Fonctionnel Oui · U Fonctionnel Non (croix « X ») · V Observations.
    Converti vers le modèle actuel ; le rapport sera reconstruit au nouveau format par la macro d'import. */
 function parseAncienRapport(ws, ref, clientDefaut) {
   const alertes = ["Ancien modèle de rapport détecté : converti automatiquement. Vérifiez les organes de chaque zone (type, ouverture, pression)."];
@@ -257,10 +258,12 @@ function parseAncienRapport(ws, ref, clientDefaut) {
   const zones = [];
   for (let r = 10; r <= ref.e.r; r++) {
     let contenu = false;
-    for (let c = 0; c <= 17; c++) if (!vide(txt(ws, r, c))) { contenu = true; break; }
+    for (let c = 0; c <= 21; c++) if (!vide(txt(ws, r, c))) { contenu = true; break; }
     if (!contenu) continue;
+    // Q Aération Oui · R Non · S Emplacement aération · T Installation fonctionnelle Oui · U Non · V Observations
     const z = { batiment: txt(ws, r, 0), empl: txt(ws, r, 1), zone: txt(ws, r, 2), etiq: txt(ws, r, 3), organes: [], das: [],
-                aer: !vide(txt(ws, r, 16)) ? OK : (!vide(txt(ws, r, 17)) ? KO : ''), aerEmpl: '', fonct: '', obs: '' };
+                aer: !vide(txt(ws, r, 16)) ? OK : (!vide(txt(ws, r, 17)) ? KO : ''), aerEmpl: txt(ws, r, 18),
+                fonct: !vide(txt(ws, r, 19)) ? OK : (!vide(txt(ws, r, 20)) ? KO : ''), obs: String(txt(ws, r, 21) || '') };
     const ouv = txt(ws, r, 4), ferm = txt(ws, r, 5), pr = txt(ws, r, 6);
     if (!vide(ouv) || !vide(ferm) || !vide(pr)) {
       const o = organeVide();
