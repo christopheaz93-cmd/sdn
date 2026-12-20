@@ -402,22 +402,51 @@ function viewLignes() {
   const f = app.filtre.trim().toLowerCase();
   let nbVides = 0;
   const hautListe = h.length;
+  // présentation « encadré par zone » : une barre de titre par zone (63/65), puis une ligne compacte par matériel
+  const cle = x => S.zoneKeys ? S.zoneKeys.map(k => x[k]).join('|') : '';
+  const groupes = [];
   ls.forEach((l, i) => {
-    const hay = Object.values(l).join(' ').toLowerCase();
-    if (f && !hay.includes(f)) return;
-    if (S.zoneKeys) {   // 63 / 65 : les lignes d'une même zone sont regroupées sous un titre
-      const cle = x => S.zoneKeys.map(k => x[k]).join('|');
-      if (i === 0 || cle(ls[i - 1]) !== cle(l) || cle(l).replace(/\|/g, '') === '') {
-        let n = 1; while (i + n < ls.length && cle(ls[i + n]) === cle(l) && cle(l).replace(/\|/g, '') !== '') n++;
-        const nom = [l.bat, l.empl, l.zone !== '' ? 'zone ' + l.zone : '', l.ident].filter(x => x !== '' && x != null).join(' · ') || '(zone sans nom)';
-        h += `<div class="zgrp" style="margin:16px 0 6px;padding:8px 10px;background:#0b3d91;color:#fff;border-radius:8px;font-weight:700">${esc(nom)} <span style="font-weight:400;opacity:.85">— ${n} ligne${n > 1 ? 's' : ''}</span></div>`;
-      }
-    }
-    const chip = l.fonct === OK ? '<span class="chip ok">✔</span>' : l.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
-    h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${esc(S.detail(l))}</div>${chip}</button>`;
-    // validation rapide : ✔ = fonctionnel + « RAS » en un geste ; ✘ = anomalie, la fiche s'ouvre pour préciser
-    h += `<div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
+    if (f && !Object.values(l).join(' ').toLowerCase().includes(f)) return;
+    const g = groupes[groupes.length - 1], k = cle(l);
+    if (!g || (S.zoneKeys && (g.idx[g.idx.length - 1] !== i - 1 || cle(ls[i - 1]) !== k || k.replace(/\|/g, '') === ''))) groupes.push({ idx: [i] });
+    else g.idx.push(i);
     if (l.fonct === '') nbVides++;
+  });
+  const bq = (i, v, on, cls) => `<button type="button" data-act="${v}" data-i="${i}" style="flex:0 0 auto;min-width:42px;padding:7px 0;margin:0;border-radius:8px;font-size:16px;border:1px solid ${on ? (cls === 'v' ? '#97C459' : '#F09595') : 'var(--line,#c8ccd2)'};background:${on ? (cls === 'v' ? '#EAF3DE' : '#FCEBEB') : '#fff'};color:${on ? (cls === 'v' ? '#27500A' : '#791F1F') : '#555'}">${cls === 'v' ? OK : KO}</button>`;
+  let vue = ['B', 'C', 'S'].includes(LS.get('sdn.vue')) ? LS.get('sdn.vue') : 'A';
+  if (vue === 'C' && !S.zoneKeys) vue = 'A';
+  let aff = groupes;
+  if (vue === 'C' && groupes.length) {   // une zone par écran
+    app.zc = Math.max(0, Math.min(app.zc || 0, groupes.length - 1));
+    aff = [groupes[app.zc]];
+    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${app.zc + 1} sur ${groupes.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto"${app.zc < groupes.length - 1 ? '' : ' disabled'}>›</button></div>`;
+  }
+  aff.forEach(g => {
+    let replie = false;
+    const l0 = ls[g.idx[0]], n = g.idx.length, ok = g.idx.filter(i => ls[i].fonct === OK).length, ko = g.idx.filter(i => ls[i].fonct === KO).length;
+    if (S.zoneKeys) {
+      const nom = [l0.bat, l0.empl, l0.zone !== '' ? 'zone ' + l0.zone : '', l0.ident].filter(x => x !== '' && x != null).join(' · ') || '(zone sans nom)';
+      const fini = ok + ko === n;
+      replie = vue === 'B' && (app.plie && app.plie[g.idx[0]] !== undefined ? app.plie[g.idx[0]] : (fini && !ko));
+      h += `<div ${vue === 'B' ? `data-act="plie" data-i="${g.idx[0]}"` : ''} style="margin:14px 0 0;padding:7px 10px;background:${fini ? (ko ? '#993C1D' : '#27500A') : '#0C447C'};color:#fff;border-radius:${replie ? '10px' : '10px 10px 0 0'};font-weight:700;display:flex;justify-content:space-between;gap:8px"><span>${esc(nom)}</span><span style="font-weight:400;white-space:nowrap">${ok + ko}/${n}${fini ? (ko ? ' ✘' : ' ✔') : ''}${vue === 'B' ? (replie ? ' ▾' : ' ▴') : ''}</span></div>`;
+    }
+    if (replie) return;
+    if (vue === 'S') {   // présentation classique : grosses cartes
+      g.idx.forEach(i => {
+        const l = ls[i];
+        const chip = l.fonct === OK ? '<span class="chip ok">✔</span>' : l.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
+        h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${esc(S.detail(l))}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
+      });
+      return;
+    }
+    h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;${S.zoneKeys ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:10px'};overflow:hidden">`;
+    g.idx.forEach((i, j) => {
+      const l = ls[i];
+      h += `<div style="display:flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}"><button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit"><div style="font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.titre(l))} <span style="font-weight:400;color:#555">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
+    });
+    if (S.zoneKeys && n > 1 && ok + ko < n) h += `<div style="padding:5px 6px;border-top:1px solid #dde1e6"><button type="button" data-act="okZone" data-i="${g.idx[0]}" style="width:100%;margin:0;padding:7px;border-radius:8px;border:1px solid #97C459;background:#fff;color:#27500A;font-size:14px">${OK} Toute la zone RAS</button></div>`;
+    h += `</div>`;
+    if (vue === 'C') h += `<button type="button" class="btn" data-act="okZone" data-next="1" data-i="${g.idx[0]}" style="margin-top:10px">${OK} Valider la zone et passer à la suivante ›</button>`;
   });
   if (nbVides) h = h.slice(0, hautListe) + `<button class="btn" data-act="okTous">${OK} Tout valider (RAS) : ${nbVides} ligne${nbVides > 1 ? 's' : ''} non traitée${nbVides > 1 ? 's' : ''}</button>` + h.slice(hautListe);
   h += `<div class="muted">${ls.length} ligne${ls.length > 1 ? 's' : ''}</div>
@@ -607,6 +636,25 @@ async function actionTab(act, b) {
       const i = +b.getAttribute('data-i'), x = ls[i]; if (!x) return true;
       if (x.fonct !== KO) { x.fonct = KO; regleFonct(x); if (S.apresFonct) S.apresFonct(x); modifie(null); }
       app.zi = i; ouvrir('zone', i); return true;
+    }
+    case 'zprec': app.zc = Math.max(0, (app.zc || 0) - 1); app.keepScroll = false; render(); window.scrollTo(0, 0); return true;
+    case 'zsuiv': app.zc = (app.zc || 0) + 1; app.keepScroll = false; render(); window.scrollTo(0, 0); return true;
+    case 'plie': {
+      const i0 = +b.getAttribute('data-i'); app.plie = app.plie || {};
+      const k = x => S.zoneKeys.map(c => x[c]).join('|'), k0 = k(ls[i0]);
+      const g = []; for (let i = i0; i < ls.length && k(ls[i]) === k0; i++) g.push(ls[i]);
+      const defaut = g.every(x => x.fonct !== '') && !g.some(x => x.fonct === KO);
+      app.plie[i0] = app.plie[i0] === undefined ? !defaut : !app.plie[i0];
+      app.keepScroll = true; render(); return true;
+    }
+    case 'okZone': {
+      if (b.getAttribute('data-next')) app.zc = (app.zc || 0) + 1;
+      const i0 = +b.getAttribute('data-i'), k = x => S.zoneKeys.map(c => x[c]).join('|'), k0 = k(ls[i0]);
+      for (let i = i0; i < ls.length && k(ls[i]) === k0; i++) {
+        const x = ls[i]; if (x.fonct !== '') continue;
+        x.fonct = OK; regleFonct(x); if (S.apresFonct) S.apresFonct(x);
+      }
+      modifie(null); app.keepScroll = true; render(); return true;
     }
     case 'okTous': {
       const f = app.filtre.trim().toLowerCase();
@@ -855,7 +903,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.7.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1737,6 +1785,8 @@ function reglages() {
     <label class="l">Votre nom (technicien)</label>
     <input type="text" id="rnom" value="${esc(LS.get('sdn.nom') || '')}" placeholder="Ex. : Loïc" autocapitalize="words">
     <p class="muted">Il est enregistré avec chaque envoi et affiché lors de l'import dans Excel.</p>
+    <label class="l">Présentation de la liste des lignes</label>
+    <select id="rvue"><option value="A"${!['B', 'C', 'S'].includes(LS.get('sdn.vue')) ? ' selected' : ''}>A · Encadré par zone (compact)</option><option value="B"${LS.get('sdn.vue') === 'B' ? ' selected' : ''}>B · Zones repliables</option><option value="C"${LS.get('sdn.vue') === 'C' ? ' selected' : ''}>C · Une zone par écran</option><option value="S"${LS.get('sdn.vue') === 'S' ? ' selected' : ''}>Classique (grosses cartes)</option></select>
     <label class="l">Adresse du script (Apps Script)</label>
     <input type="text" id="rurl" value="${esc(LS.get('sdn.url') || '')}" placeholder="${esc(URL_SCRIPT.startsWith('__') ? 'https://script.google.com/macros/s/…/exec' : URL_SCRIPT)}">
     <p class="muted">Laissez vide pour utiliser l'adresse intégrée à l'appli.</p>
@@ -1746,7 +1796,7 @@ function reglages() {
     <button class="btn ko small" data-pick="">Fermer</button>`, async v => {
     const u = ($('#rurl') ? $('#rurl').value : '').trim();
     const nm = ($('#rnom') ? $('#rnom').value : '').trim();
-    if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); }
+    if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); if ($('#rvue')) LS.set('sdn.vue', $('#rvue').value); }
     if (v === 'save') { if (u) LS.set('sdn.url', u); else LS.del('sdn.url'); render(); }
     if (v === 'pin') { LS.del('sdn.pin'); render(); }
     if (v === 'test') {
