@@ -400,12 +400,26 @@ function viewLignes() {
   if (st && st.etat === 'conflit') h += `<div class="banner ko">⚠ Conflit : deux versions.<button class="btn small" data-act="conflit" data-id="${st.id}">Choisir</button></div>`;
   h += `<input type="text" id="filtre" placeholder="🔍 Chercher (emplacement, étiquette, marque…)" value="${esc(app.filtre)}" data-act="filtre" style="margin-bottom:6px">`;
   const f = app.filtre.trim().toLowerCase();
+  let nbVides = 0;
+  const hautListe = h.length;
   ls.forEach((l, i) => {
     const hay = Object.values(l).join(' ').toLowerCase();
     if (f && !hay.includes(f)) return;
+    if (S.zoneKeys) {   // 63 / 65 : les lignes d'une même zone sont regroupées sous un titre
+      const cle = x => S.zoneKeys.map(k => x[k]).join('|');
+      if (i === 0 || cle(ls[i - 1]) !== cle(l) || cle(l).replace(/\|/g, '') === '') {
+        let n = 1; while (i + n < ls.length && cle(ls[i + n]) === cle(l) && cle(l).replace(/\|/g, '') !== '') n++;
+        const nom = [l.bat, l.empl, l.zone !== '' ? 'zone ' + l.zone : '', l.ident].filter(x => x !== '' && x != null).join(' · ') || '(zone sans nom)';
+        h += `<div class="zgrp" style="margin:16px 0 6px;padding:8px 10px;background:#0b3d91;color:#fff;border-radius:8px;font-weight:700">${esc(nom)} <span style="font-weight:400;opacity:.85">— ${n} ligne${n > 1 ? 's' : ''}</span></div>`;
+      }
+    }
     const chip = l.fonct === OK ? '<span class="chip ok">✔</span>' : l.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
-    h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}"><div class="zt">${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${esc(S.detail(l))}</div>${chip}</button>`;
+    h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${esc(S.detail(l))}</div>${chip}</button>`;
+    // validation rapide : ✔ = fonctionnel + « RAS » en un geste ; ✘ = anomalie, la fiche s'ouvre pour préciser
+    h += `<div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
+    if (l.fonct === '') nbVides++;
   });
+  if (nbVides) h = h.slice(0, hautListe) + `<button class="btn" data-act="okTous">${OK} Tout valider (RAS) : ${nbVides} ligne${nbVides > 1 ? 's' : ''} non traitée${nbVides > 1 ? 's' : ''}</button>` + h.slice(hautListe);
   h += `<div class="muted">${ls.length} ligne${ls.length > 1 ? 's' : ''}</div>
         <button class="btn" data-act="addLig">+ Ajouter une ligne</button>
         <button class="btn sec" data-act="go" data-v="entete">Modifier l'en-tête du rapport</button>`;
@@ -426,9 +440,9 @@ function champHTML(P, l, c, L) {
     case 'dec': return lab + `<input type="text" inputmode="decimal" ${a} data-rule="1" value="${esc(l[c.k])}">`;
     case 'sel': return lab + `<select ${a}><option value="">—</option>${c.opts.map(o => `<option${l[c.k] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     case 'list': {
-      const id = 'dl-' + c.k;
-      const opts = SCHEMAS[P].datalist(L, l, c).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
-      return lab + `<input type="text" ${a} data-rule="1" list="${id}" autocomplete="off" autocapitalize="off" value="${esc(l[c.k])}"><datalist id="${id}">${opts}</datalist>`;
+      // saisie libre + bouton « ▾ Liste » : sur iPhone la liste native (datalist) n'apparaît que dans la barre au-dessus du clavier
+      const n = SCHEMAS[P].datalist(L, l, c).length;
+      return lab + `<div class="row"><input type="text" ${a} data-rule="1" autocomplete="off" autocapitalize="off" value="${esc(l[c.k])}">${n ? `<button type="button" class="btn small" data-act="pickList" data-f="${c.k}" style="flex:0 0 auto">▾ Liste</button>` : ''}</div>`;
     }
     case 'fct': return lab + `<div class="seg"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="fseg" data-v="${OK}">${OK}</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="fseg" data-v="${KO}">${KO}</button></div>`;
     case 'obs': return lab + `<textarea ${a}>${esc(l[c.k])}</textarea><button class="btn sec small" data-act="obsRas">Écrire « RAS »</button>`;
@@ -549,6 +563,19 @@ async function actionTab(act, b) {
     case 'prev': ouvrir('zone', Math.max(0, app.zi - 1)); return true;
     case 'next': ouvrir('zone', Math.min(ls.length - 1, app.zi + 1)); return true;
     case 'addLig': ls.push(nouvelleLigne(d)); app.zi = ls.length - 1; modifie(null); ouvrir('zone', app.zi); return true;
+    case 'pickList': {
+      const f = b.getAttribute('data-f'), c = S.cols.find(x => x.k === f);
+      const items = S.datalist(listesDe(d.prest), l, c);
+      if (!items.length) return true;
+      modal(`<h3>${esc(c.l)}</h3><input type="text" id="mq" placeholder="🔍 Chercher" autocomplete="off"><div id="mlist" style="max-height:55vh;overflow:auto;margin-top:6px">${items.map(([v, t], i) => `<button type="button" class="btn sec" data-pick="${i}" style="text-align:left">${esc(v)}${t ? ` <small style="opacity:.7">${esc(t)}</small>` : ''}</button>`).join('')}</div><button class="btn ko small" data-pick="">Fermer</button>`, v => {
+        if (v === null || v === '') return;
+        const it = items[+v]; if (!it) return;
+        l[f] = it[0]; reglesLigne(l, f); modifie(null); app.keepScroll = true; render();
+      });
+      const q = $('#mq');
+      if (q) q.oninput = () => { const t = norm(q.value); [...$('#mlist').children].forEach(e => { e.style.display = norm(e.textContent).includes(t) ? '' : 'none'; }); };
+      return true;
+    }
     case 'addEq': {   // nouveau matériel dans la même zone : la zone est recopiée
       const base = {}; S.zoneKeys.forEach(k => { base[k] = l[k]; });
       const n = Object.assign(ligneVide(d.prest), base);
@@ -566,6 +593,27 @@ async function actionTab(act, b) {
       const f = b.getAttribute('data-f');
       l[f] = l[f] === OK ? '' : OK;
       if (l[f] === OK) (S.excl || []).forEach(g => { if (g.includes(f)) g.forEach(k => { if (k !== f) l[k] = ''; }); });
+      modifie(null); app.keepScroll = true; render(); return true;
+    }
+    case 'qok': {
+      const x = ls[+b.getAttribute('data-i')]; if (!x) return true;
+      const annule = x.fonct === OK;
+      x.fonct = annule ? '' : OK;
+      if (annule && String(x.obs).trim().toUpperCase() === 'RAS') x.obs = '';   // on retire le « RAS » automatique
+      regleFonct(x); if (S.apresFonct) S.apresFonct(x);
+      modifie(null); app.keepScroll = true; render(); return true;
+    }
+    case 'qko': {
+      const i = +b.getAttribute('data-i'), x = ls[i]; if (!x) return true;
+      if (x.fonct !== KO) { x.fonct = KO; regleFonct(x); if (S.apresFonct) S.apresFonct(x); modifie(null); }
+      app.zi = i; ouvrir('zone', i); return true;
+    }
+    case 'okTous': {
+      const f = app.filtre.trim().toLowerCase();
+      const cibles = ls.filter(x => x.fonct === '' && (!f || Object.values(x).join(' ').toLowerCase().includes(f)));
+      if (!cibles.length) return true;
+      if (!await confirmer('Tout valider ?', cibles.length + ' ligne(s) non traitée(s) passeront en ✔ avec « RAS ». Les lignes déjà traitées ne changent pas.', 'Valider')) return true;
+      cibles.forEach(x => { x.fonct = OK; regleFonct(x); if (S.apresFonct) S.apresFonct(x); });
       modifie(null); app.keepScroll = true; render(); return true;
     }
     case 'fseg': {
@@ -807,7 +855,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.6.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
