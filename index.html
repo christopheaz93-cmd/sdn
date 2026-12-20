@@ -462,7 +462,10 @@ function apresTick28(l, f) {
   if (!app.dossier || app.dossier.prest !== '28' || l[f] !== OK) return;
   const n = new Date(), p = x => String(x).padStart(2, '0');
   if (f === 'remp') { l.annee = String(n.getFullYear()); regleAge28(l); }
-  if (f === 'quinq') l.recharge = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+  if (f === 'quinq') {   // date du rapport (en-tête) par défaut, à défaut la date du jour
+    const dr = String((app.dossier.saisie.entete || {}).date || '');
+    l.recharge = /^\d{4}-\d{2}-\d{2}/.test(dr) ? dr.slice(0, 10) : n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+  }
 }
 
 /* ---------- Présentations B, C, D, E du formulaire 28 (extincteurs) et 27 (blocs) ---------- */
@@ -1160,7 +1163,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.14.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
