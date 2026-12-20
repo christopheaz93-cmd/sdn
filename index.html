@@ -792,7 +792,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = '__URL_SCRIPT__';
@@ -1315,7 +1315,7 @@ function optsSites() {
 function optsAnnees() {
   if (!app.sel.client) return '<option value="">—</option>';
   if (app.sites.length && !app.sel.site && !app.annees.length) return '<option value="">Choisissez d\'abord le site</option>';
-  if (!app.annees.length) return '<option value="">Aucune année avec rapport</option>';
+  if (!app.annees.length) return '<option value="">' + esc(app.errAnnees || 'Aucune année avec rapport') + '</option>';
   return app.annees.map(a => `<option${a === app.sel.annee ? ' selected' : ''}>${esc(a)}</option>`).join('');
 }
 // Prestations proposées pour l'année choisie (celles dont le rapport existe ET que l'appli sait remplir)
@@ -1354,6 +1354,7 @@ async function chargerAnnees(client, site) {
   site = site || '';
   const cle = 'sdn.annees.' + client + (site ? '|' + site : '');
   const cleS = 'sdn.sites.' + client, cleP = 'sdn.prestations.' + client + (site ? '|' + site : '');
+  app.errAnnees = '';
   app.annees = LS.get(cle) || [];
   app.prestParAnnee = LS.get(cleP) || {};
   if (!site) app.sites = LS.get(cleS) || [];
@@ -1366,6 +1367,7 @@ async function chargerAnnees(client, site) {
         if (!site) { app.sites = rep.sites || []; LS.set(cleS, app.sites); }
       }
       else if (rep.code === 'PIN') return erreurServeur(rep);
+      else { app.annees = []; app.prestParAnnee = {}; if (!site) app.sites = []; app.errAnnees = (rep.code === 'INTROUVABLE') ? 'Dossier introuvable sur le Drive (renommé ?) : touchez « Actualiser la liste des clients »' : (rep.message || 'Erreur du serveur'); }
     } catch (e) { /* on garde la liste en mémoire */ }
   }
   app.sel.annee = anneeDefaut(app.annees);
