@@ -67,6 +67,40 @@ select{appearance:auto}
 #wait{position:fixed;inset:0;background:rgba(255,255,255,.9);z-index:60;display:none;align-items:center;justify-content:center;font-weight:900;font-size:26px;text-align:center;padding:30px}
 #wait.on{display:flex}
 .del{margin-top:6px}
+/* ===== Affichage compact (par défaut) : tout est plus petit pour voir plus de choses à l'écran ===== */
+body.cpt{font-size:16px;line-height:1.35}
+.cpt #top{padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;gap:8px;border-bottom-width:3px}
+.cpt #top h1{font-size:18px}
+.cpt #top .back{min-width:44px;height:40px;font-size:22px;border-radius:10px}
+.cpt .chip{font-size:12px;padding:2px 9px}
+.cpt main{padding:8px 10px 96px}
+.cpt h2{font-size:17px;margin:14px 0 6px}
+.cpt label.l{font-size:12px;margin:10px 0 3px;letter-spacing:.02em}
+.cpt input[type=text],.cpt input[type=number],.cpt input[type=tel],.cpt input[type=password],.cpt input[type=date],.cpt input[type=month],.cpt select,.cpt textarea{min-height:44px;border-width:2px;border-radius:10px;padding:6px 10px;font-size:17px}
+.cpt input[type=date],.cpt input[type=month]{width:100%;max-width:100%;-webkit-appearance:none;appearance:none;background:#fff}
+.cpt textarea{min-height:84px}
+.cpt .btn{min-height:50px;font-size:17px;border-width:2px;border-radius:12px;padding:8px 12px;margin:8px 0;box-shadow:0 2px 0 var(--bleu2)}
+.cpt .btn.sec{box-shadow:0 2px 0 #b7c3d9}.cpt .btn.ko{box-shadow:0 2px 0 #e5b3bb}.cpt .btn.ok{box-shadow:0 2px 0 #04501d}
+.cpt .btn.small{min-height:42px;font-size:15px;margin:6px 0}
+.cpt .row{gap:8px;align-items:stretch}.cpt .row .btn{margin:0}
+.cpt .card{border-width:2px;border-radius:12px;padding:6px 10px 10px;margin:8px 0;box-shadow:none}
+.cpt .zcard{padding:10px 56px 10px 14px;border-left-width:8px}
+.cpt .zcard .zt{font-size:17px}.cpt .zcard .zt span{font-size:14px}.cpt .zcard .zs{font-size:14px;margin-top:2px}
+.cpt .zcard .chip{font-size:18px;padding:4px 10px;border-width:2px}
+.cpt .seg{gap:8px}.cpt .seg button{min-height:46px;border-width:2px;border-radius:10px;font-size:20px}
+.cpt .seg button.on{box-shadow:0 0 0 3px var(--accent)}
+.cpt .step button{width:52px;height:46px;font-size:24px;border-width:2px;border-radius:10px}.cpt .step input{font-size:20px}
+.cpt .banner{border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px;border-width:2px}
+.cpt .muted{font-size:13px}
+.cpt .kv{padding:5px 0;border-bottom-width:1px}
+.cpt .bar{border-top-width:3px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:8px}
+.cpt .bar button{min-height:48px;font-size:16px;border-width:2px;border-radius:10px}
+.cpt #modal .box{padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+.cpt #modal h3{font-size:19px}
+.cpt .fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.cpt .fiche .fl{min-width:0}.cpt .fiche .w{grid-column:1/-1}
+.row.lst>input{flex:1 1 auto;min-width:0}.row.lst>.btn{flex:0 0 auto;width:auto;min-width:84px;padding:0 10px;font-size:15px}
+.rec{background:var(--gris);border-radius:10px;padding:6px 10px;margin:6px 0;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .pin{letter-spacing:.4em;text-align:center;font-size:34px;font-weight:900}
 .hide{display:none}</style>
 </head>
@@ -471,7 +505,7 @@ function champHTML(P, l, c, L) {
     case 'list': {
       // saisie libre + bouton « ▾ Liste » : sur iPhone la liste native (datalist) n'apparaît que dans la barre au-dessus du clavier
       const n = SCHEMAS[P].datalist(L, l, c).length;
-      return lab + `<div class="row"><input type="text" ${a} data-rule="1" autocomplete="off" autocapitalize="off" value="${esc(l[c.k])}">${n ? `<button type="button" class="btn small" data-act="pickList" data-f="${c.k}" style="flex:0 0 auto">▾ Liste</button>` : ''}</div>`;
+      return lab + `<div class="row lst"><input type="text" ${a} data-rule="1" autocomplete="off" autocapitalize="off" value="${esc(l[c.k])}">${n ? `<button type="button" class="btn small" data-act="pickList" data-f="${c.k}" style="flex:0 0 auto">▾ Liste</button>` : ''}</div>`;
     }
     case 'fct': return lab + `<div class="seg"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="fseg" data-v="${OK}">${OK}</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="fseg" data-v="${KO}">${KO}</button></div>`;
     case 'obs': return lab + `<textarea ${a}>${esc(l[c.k])}</textarea><button class="btn sec small" data-act="obsRas">Écrire « RAS »</button>`;
@@ -482,7 +516,7 @@ function champHTML(P, l, c, L) {
 function ticksHTML(S, l, tg) {
   const cols = tg.k.map(k => S.cols.find(c => c.k === k));
   return `<label class="l">${esc(tg.t)}</label><div class="seg" style="flex-wrap:wrap">` +
-    cols.map(c => `<button type="button" style="font-size:21px;min-width:30%;margin-bottom:8px" class="${l[c.k] === OK ? 'on v' : ''}" data-act="tick" data-f="${c.k}">${l[c.k] === OK ? OK + ' ' : ''}${esc(c.l)}</button>`).join('') + `</div>`;
+    cols.map(c => `<button type="button" style="font-size:${document.body.classList.contains('cpt') ? 15 : 21}px;min-width:30%;margin-bottom:${document.body.classList.contains('cpt') ? 4 : 8}px;${document.body.classList.contains('cpt') ? 'min-height:42px' : ''}" class="${l[c.k] === OK ? 'on v' : ''}" data-act="tick" data-f="${c.k}">${l[c.k] === OK ? OK + ' ' : ''}${esc(c.l)}</button>`).join('') + `</div>`;
 }
 
 function viewLigne() {
@@ -491,12 +525,23 @@ function viewLigne() {
   topbar('Ligne ' + (app.zi + 1) + '/' + ls.length, 'zones');
   const L = listesDe(P);
   let h = '';
+  const COURTS = ['year', 'date', 'mois', 'int', 'dec', 'sel'], COURTS_K = ['bat', 'niveau', 'zone', 'ident', 'etiq', 'typeb', 'annee'];
+  const fl = c => `<div class="fl${COURTS.includes(c.t) || (c.t === 'txt' && COURTS_K.includes(c.k)) ? '' : ' w'}">${champHTML(P, l, c, L)}</div>`;
   S.groupes.forEach(g => {
-    h += `<h2>${esc(g.t)}</h2><div class="card">`;
-    g.k.forEach(k => { const c = S.cols.find(x => x.k === k); h += champHTML(P, l, c, L); });
-    if (g.calc) h += g.calc(l);
-    if (g.tg) h += ticksHTML(S, l, g.tg);
-    (g.k2 || []).forEach(k => { const c = S.cols.find(x => x.k === k); h += champHTML(P, l, c, L); });
+    const loc = /^Localisation/.test(g.t);
+    const cles = g.k.map(k => S.cols.find(x => x.k === k)).filter(c => c && c.t !== 'hid');
+    if (loc) {   // la localisation se replie quand elle est déjà renseignée : on gagne un demi-écran
+      app.locOpen = app.locOpen || {};
+      const resume = cles.map(c => l[c.k]).filter(x => x !== '' && x != null).join(' · ');
+      const ouvert = app.locOpen[app.zi] === undefined ? !resume : app.locOpen[app.zi];
+      h += `<div class="rec" data-act="locTog" style="cursor:pointer"><span><b>${esc(g.t.replace(/ \(.*/, ''))}</b> ${esc(resume)}</span><span>${ouvert ? '▴' : '✎ ▾'}</span></div>`;
+      if (!ouvert) return;
+    } else h += `<h2>${esc(g.t)}</h2>`;
+    h += `<div class="card fiche">`;
+    cles.forEach(c => { h += fl(c); });
+    if (g.calc) h += `<div class="fl w">${g.calc(l)}</div>`;
+    if (g.tg) h += `<div class="fl w">${ticksHTML(S, l, g.tg)}</div>`;
+    (g.k2 || []).forEach(k => { const c = S.cols.find(x => x.k === k); h += fl(c); });
     h += `</div>`;
   });
   if (S.zoneKeys) h += `<button class="btn" data-act="addEq">+ Autre matériel dans la même zone</button>`;
@@ -636,6 +681,13 @@ async function actionTab(act, b) {
       const i = +b.getAttribute('data-i'), x = ls[i]; if (!x) return true;
       if (x.fonct !== KO) { x.fonct = KO; regleFonct(x); if (S.apresFonct) S.apresFonct(x); modifie(null); }
       app.zi = i; ouvrir('zone', i); return true;
+    }
+    case 'locTog': {
+      app.locOpen = app.locOpen || {};
+      const cles = (S.groupes.find(g => /^Localisation/.test(g.t)) || { k: [] }).k;
+      const resume = cles.map(k => l[k]).filter(x => x !== '' && x != null).join('');
+      const cur = app.locOpen[app.zi] === undefined ? !resume : app.locOpen[app.zi];
+      app.locOpen[app.zi] = !cur; app.keepScroll = true; render(); return true;
     }
     case 'zprec': app.zc = Math.max(0, (app.zc || 0) - 1); app.keepScroll = false; render(); window.scrollTo(0, 0); return true;
     case 'zsuiv': app.zc = (app.zc || 0) + 1; app.keepScroll = false; render(); window.scrollTo(0, 0); return true;
@@ -903,7 +955,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.8.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1364,6 +1416,7 @@ function topbar(titre, retour) {
 
 function render() {
   const y = window.scrollY;
+  document.body.classList.toggle('cpt', LS.get('sdn.taille') !== 'G');
   const bar = $('#bar'); bar.classList.add('hide'); bar.innerHTML = '';
   const v = app.view;
   if (v === 'home' || !app.dossier) viewHome();
@@ -1785,6 +1838,8 @@ function reglages() {
     <label class="l">Votre nom (technicien)</label>
     <input type="text" id="rnom" value="${esc(LS.get('sdn.nom') || '')}" placeholder="Ex. : Loïc" autocapitalize="words">
     <p class="muted">Il est enregistré avec chaque envoi et affiché lors de l'import dans Excel.</p>
+    <label class="l">Taille de l'affichage</label>
+    <select id="rtaille"><option value="C"${LS.get('sdn.taille') !== 'G' ? ' selected' : ''}>Compact (plus de contenu à l'écran)</option><option value="G"${LS.get('sdn.taille') === 'G' ? ' selected' : ''}>Grand (gros boutons)</option></select>
     <label class="l">Présentation de la liste des lignes</label>
     <select id="rvue"><option value="A"${!['B', 'C', 'S'].includes(LS.get('sdn.vue')) ? ' selected' : ''}>A · Encadré par zone (compact)</option><option value="B"${LS.get('sdn.vue') === 'B' ? ' selected' : ''}>B · Zones repliables</option><option value="C"${LS.get('sdn.vue') === 'C' ? ' selected' : ''}>C · Une zone par écran</option><option value="S"${LS.get('sdn.vue') === 'S' ? ' selected' : ''}>Classique (grosses cartes)</option></select>
     <label class="l">Adresse du script (Apps Script)</label>
@@ -1796,7 +1851,7 @@ function reglages() {
     <button class="btn ko small" data-pick="">Fermer</button>`, async v => {
     const u = ($('#rurl') ? $('#rurl').value : '').trim();
     const nm = ($('#rnom') ? $('#rnom').value : '').trim();
-    if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); if ($('#rvue')) LS.set('sdn.vue', $('#rvue').value); }
+    if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); if ($('#rvue')) LS.set('sdn.vue', $('#rvue').value); if ($('#rtaille')) LS.set('sdn.taille', $('#rtaille').value); render(); }
     if (v === 'save') { if (u) LS.set('sdn.url', u); else LS.del('sdn.url'); render(); }
     if (v === 'pin') { LS.del('sdn.pin'); render(); }
     if (v === 'test') {
