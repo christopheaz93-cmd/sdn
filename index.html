@@ -792,7 +792,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.5.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -828,6 +828,8 @@ const libelle = x => x.client + (x.site ? ' — ' + x.site : '') + ' ' + x.annee
 
 /* ---------- Identité de l'appareil ---------- */
 function nomAppareil() {
+  const nom = String(LS.get('sdn.nom') || '').trim();   // nom de la personne (Réglages) : affiché à l'import à la place de l'appareil
+  if (nom) return nom;
   let id = LS.get('sdn.device');
   if (!id) {
     const ua = navigator.userAgent;
@@ -1298,7 +1300,8 @@ function viewHome() {
         <div class="row"><button class="btn small" data-act="open" data-key="${esc(d.key)}">Ouvrir</button><button class="btn small ko" data-act="suppr" data-key="${esc(d.key)}">Retirer</button></div></div>`;
     });
   }
-  h += `<button class="btn sec small" data-act="reglages" style="margin-top:24px">⚙ Réglages</button><p class="muted">Version ${esc(APP_VERSION)} · appareil ${esc(nomAppareil())}</p>`;
+  if (!LS.get('sdn.nom')) h += `<div class="banner warn">Indiquez votre nom dans ⚙ Réglages : il sera affiché à l'import dans Excel.</div>`;
+  h += `<button class="btn sec small" data-act="reglages" style="margin-top:24px">⚙ Réglages</button><p class="muted">Version ${esc(APP_VERSION)} · ${LS.get('sdn.nom') ? 'utilisateur' : 'appareil'} ${esc(nomAppareil())}</p>`;
   $('#main').innerHTML = h;
 }
 
@@ -1668,6 +1671,9 @@ function exporterJson() {
 
 function reglages() {
   modal(`<h3>Réglages</h3>
+    <label class="l">Votre nom (technicien)</label>
+    <input type="text" id="rnom" value="${esc(LS.get('sdn.nom') || '')}" placeholder="Ex. : Loïc" autocapitalize="words">
+    <p class="muted">Il est enregistré avec chaque envoi et affiché lors de l'import dans Excel.</p>
     <label class="l">Adresse du script (Apps Script)</label>
     <input type="text" id="rurl" value="${esc(LS.get('sdn.url') || '')}" placeholder="${esc(URL_SCRIPT.startsWith('__') ? 'https://script.google.com/macros/s/…/exec' : URL_SCRIPT)}">
     <p class="muted">Laissez vide pour utiliser l'adresse intégrée à l'appli.</p>
@@ -1676,6 +1682,8 @@ function reglages() {
     <button class="btn sec" data-pick="pin">Changer de code PIN</button>
     <button class="btn ko small" data-pick="">Fermer</button>`, async v => {
     const u = ($('#rurl') ? $('#rurl').value : '').trim();
+    const nm = ($('#rnom') ? $('#rnom').value : '').trim();
+    if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); }
     if (v === 'save') { if (u) LS.set('sdn.url', u); else LS.del('sdn.url'); render(); }
     if (v === 'pin') { LS.del('sdn.pin'); render(); }
     if (v === 'test') {
