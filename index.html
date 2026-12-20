@@ -530,7 +530,7 @@ function viewLigne() {
   topbar('Ligne ' + (app.zi + 1) + '/' + ls.length, 'zones');
   const L = listesDe(P);
   let h = '';
-  const COURTS = ['year', 'date', 'mois', 'int', 'dec', 'sel'], COURTS_K = ['bat', 'niveau', 'zone', 'ident', 'etiq', 'typeb', 'annee'];
+  const COURTS = ['year', 'date', 'mois', 'int', 'dec', 'sel'], COURTS_K = ['bat', 'niveau', 'zone', 'ident', 'etiq', 'annee'];
   const fl = c => `<div class="fl${COURTS.includes(c.t) || (c.t === 'txt' && COURTS_K.includes(c.k)) ? '' : ' w'}">${champHTML(P, l, c, L)}</div>`;
   S.groupes.forEach(g => {
     const loc = /^Localisation/.test(g.t);
@@ -1000,7 +1000,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.8.2';
+const APP_VERSION = '1.8.3';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
