@@ -286,7 +286,7 @@ const SCHEMAS = {
     groupes: [
       { t: 'Localisation', k: ['bat', 'niveau', 'etiq', 'empl'] },
       { t: 'Extincteur', k: ['marque', 'modele', 'annee'], tg: { t: 'Pression', k: ['pression'] } },
-      { t: 'Vérification', k: [], tg: { t: 'Vérification effectuée (une seule)', k: ['corr', 'ann', 'quinq', 'remp'] }, k2: ['recharge'] },
+      { t: 'Vérification', k: [], tg: { t: 'Vérification effectuée (une seule)', k: ['ann', 'quinq', 'corr', 'remp'] }, k2: ['recharge'] },
       { t: 'État', k: ['fonct', 'obs'] }
     ],
     excl: [['corr', 'ann', 'quinq', 'remp']],
@@ -458,15 +458,21 @@ function viewLignes() {
     aff = [groupes[app.zc]];
     h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${app.zc + 1} sur ${groupes.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto"${app.zc < groupes.length - 1 ? '' : ' disabled'}>›</button></div>`;
   }
+  let derBat = null;
   aff.forEach(g => {
     let replie = false;
     const l0 = ls[g.idx[0]], n = g.idx.length, ok = g.idx.filter(i => ls[i].fonct === OK).length, ko = g.idx.filter(i => ls[i].fonct === KO).length;
     if (S.zoneKeys) {
-      const nom = [l0.bat, l0.empl, l0.zone !== '' ? 'zone ' + l0.zone : ''].filter(x => x !== '' && x != null).join(' · ') || '(zone sans nom)';
-      const idb = l0.ident !== '' && l0.ident != null ? `<span style="flex:0 0 auto;background:#fff;color:#0C447C;border-radius:7px;padding:4px 8px;font-weight:800;font-size:${String(l0.ident).length <= 6 ? 17 : 13}px;overflow-wrap:anywhere;max-width:96px;text-align:center;line-height:1.1">${esc(l0.ident)}</span>` : '';
+      if (l0.bat !== derBat) {   // le bâtiment n'est écrit qu'une fois : un bandeau à chaque changement de bâtiment
+        derBat = l0.bat;
+        h += `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(l0.bat || '(bâtiment non renseigné)')}</div>`;
+      }
+      const nom = [l0.empl, l0.zone !== '' ? 'zone ' + l0.zone : ''].filter(x => x !== '' && x != null).join(' · ') || '(zone sans nom)';
+      const idb = l0.ident !== '' && l0.ident != null ? `<span style="flex:0 0 auto;background:#0C447C;color:#fff;border-radius:7px;padding:4px 8px;font-weight:800;font-size:${String(l0.ident).length <= 6 ? 17 : 13}px;overflow-wrap:anywhere;max-width:96px;text-align:center;line-height:1.1">${esc(l0.ident)}</span>` : '';
       const fini = ok + ko === n;
       replie = vue === 'B' && (app.plie && app.plie[g.idx[0]] !== undefined ? app.plie[g.idx[0]] : (fini && !ko));
-      h += `<div ${vue === 'B' ? `data-act="plie" data-i="${g.idx[0]}"` : ''} style="margin:14px 0 0;padding:7px 10px;background:${fini ? (ko ? '#993C1D' : '#27500A') : '#0C447C'};color:#fff;border-radius:${replie ? '10px' : '10px 10px 0 0'};font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px">${idb}<span style="flex:1;min-width:0">${esc(nom)}</span><span style="font-weight:400;white-space:nowrap">${ok + ko}/${n}${fini ? (ko ? ' ✘' : ' ✔') : ''}${vue === 'B' ? (replie ? ' ▾' : ' ▴') : ''}</span></div>`;
+      const [fond, texte, bord] = fini ? (ko ? ['#fde3e0', '#8a2d17', '#e9a79c'] : ['#e3f2d3', '#27500A', '#97C459']) : ['#e3ecf8', '#0C447C', '#9db8de'];
+      h += `<div ${vue === 'B' ? `data-act="plie" data-i="${g.idx[0]}"` : ''} style="margin:10px 0 0;padding:7px 10px;background:${fond};color:${texte};border:1px solid ${bord};border-radius:${replie ? '10px' : '10px 10px 0 0'};font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px">${idb}<span style="flex:1;min-width:0">${esc(nom)}</span><span style="font-weight:600;white-space:nowrap">${ok + ko}/${n}${fini ? (ko ? ' ✘' : ' ✔') : ''}${vue === 'B' ? (replie ? ' ▾' : ' ▴') : ''}</span></div>`;
     }
     if (replie) return;
     if (vue === 'S') {   // présentation classique : grosses cartes
@@ -528,7 +534,7 @@ function champHTML(P, l, c, L) {
 function ticksHTML(S, l, tg) {
   const cols = tg.k.map(k => S.cols.find(c => c.k === k));
   return `<label class="l">${esc(tg.t)}</label><div class="seg" style="flex-wrap:wrap">` +
-    cols.map(c => `<button type="button" style="font-size:${document.body.classList.contains('cpt') ? 15 : 21}px;min-width:30%;margin-bottom:${document.body.classList.contains('cpt') ? 4 : 8}px;${document.body.classList.contains('cpt') ? 'min-height:42px' : ''}" class="${l[c.k] === OK ? 'on v' : ''}" data-act="tick" data-f="${c.k}">${l[c.k] === OK ? OK + ' ' : ''}${esc(c.l)}</button>`).join('') + `</div>`;
+    cols.map(c => `<button type="button" style="font-size:${document.body.classList.contains('cpt') ? 15 : 21}px;min-width:${cols.length === 4 ? 46 : 30}%;margin-bottom:${document.body.classList.contains('cpt') ? 4 : 8}px;${document.body.classList.contains('cpt') ? 'min-height:42px' : ''}" class="${l[c.k] === OK ? 'on v' : ''}" data-act="tick" data-f="${c.k}">${l[c.k] === OK ? OK + ' ' : ''}${esc(c.l)}</button>`).join('') + `</div>`;
 }
 
 function viewLigne() {
@@ -1011,7 +1017,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
