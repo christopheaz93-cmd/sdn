@@ -95,13 +95,707 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
 <script>
 'use strict';
 /* =====================================================================
+   Formulaires « en tableau » : 27 (blocs de secours), 28 (extincteurs)...
+   Une ligne du rapport = une ligne de saisie. Les écrans sont pilotés par
+   la description des colonnes (SCHEMAS) : ajouter un formulaire = ajouter
+   un schéma. Les listes (marques, modèles, emplacements) sont lues dans la
+   feuille « Listes » du rapport téléchargé (elle est tenue à jour par
+   Listes_references.xlsx), donc l'appli et Excel proposent les mêmes choix.
+   Ce fichier est chargé AVANT le script principal (qui fournit app, LS, txt,
+   coche, OK, KO, esc, vide, todayISO...).
+   ===================================================================== */
+
+const PRESTS = {
+  '26': { nom: 'Désenfumage (SDN)', court: 'SDN' },
+  '27': { nom: 'Blocs de secours', court: 'Blocs' },
+  '28': { nom: 'Extincteurs', court: 'Extincteurs' },
+  '63': { nom: 'Alarme incendie', court: 'Alarme' },
+  '64': { nom: 'Désenfumage mécanique', court: 'Désenf. méca.' },
+  '65': { nom: 'Désenfumage habitation', court: 'Désenf. habit.' }
+};
+// Prestations que l'appli sait remplir (les autres suivront)
+const PRESTS_APPLI = ['26', '27', '28', '63', '64', '65'];
+const estTab = d => !!d && !!d.prest && d.prest !== '26';
+const nomPrest = c => (c || '26') + ' — ' + (PRESTS[c] ? PRESTS[c].nom : c);
+
+function norm(s) {
+  s = String(s == null ? '' : s).trim().toUpperCase().replace(/[\s\-._\/]/g, '');
+  if (/^\d+$/.test(s)) s = s.replace(/^0+(?=\d)/, '');
+  return s;
+}
+
+/* ---------- Règles communes ---------- */
+// Appareil fonctionnel : ✔ et observation vide -> « RAS » ; ✘ -> on retire le « RAS » automatique
+function regleFonct(l) {
+  const o = String(l.obs || '').trim();
+  if (l.fonct === OK && !o) l.obs = 'RAS';
+  else if (l.fonct === KO && o.toUpperCase() === 'RAS') l.obs = '';
+}
+
+// 28 : extincteur de 10 ans -> note ; plus de 10 ans -> note + ✘ d'office (comme dans le formulaire Excel)
+const MSG_DIX = 'Extincteurs 10 ans - prévoir son remplacement';
+const MSG_PLUS = 'Extincteurs à remplacer >10 ans';
+function retirerMsg(obs, msg) { return obs.split(' - ' + msg).join('').split(msg + ' - ').join('').split(msg).join('').trim(); }
+function regleAge28(l) {
+  const y = parseInt(l.annee, 10);
+  const age = y >= 1900 ? new Date().getFullYear() - y : -1;
+  const obs = String(l.obs || '').trim();
+  if (age <= 10 && obs.includes(MSG_PLUS) && l.fonct === KO) l.fonct = '';
+  const base = retirerMsg(retirerMsg(obs, MSG_DIX), MSG_PLUS);
+  const voulu = age === 10 ? MSG_DIX : age > 10 ? MSG_PLUS : '';
+  let nouv;
+  if (voulu) nouv = (!base || base.toUpperCase() === 'RAS') ? voulu : base + ' - ' + voulu;
+  else { nouv = base; if (!nouv && l.fonct === OK && obs) nouv = 'RAS'; }
+  if (age > 10 && l.fonct !== KO) l.fonct = KO;
+  l.obs = nouv;
+}
+
+/* ---------- Description des formulaires ---------- */
+const SCHEMAS = {
+  '27': {
+    titreForm: 'Blocs de secours',
+    verif: ws => /Emplacement/i.test(String(txt(ws, 7, 3))) && /rence/i.test(String(txt(ws, 7, 18))),
+    cols: [
+      { k: 'bat', l: 'Bâtiment', c: 0, t: 'txt' },
+      { k: 'etiq', l: "N° d'étiquette de maintenance", c: 1, t: 'txt' },
+      { k: 'niveau', l: 'Niveau (-1, 0, 1…)', c: 2, t: 'txt' },
+      { k: 'empl', l: 'Emplacement', c: 3, t: 'list', liste: 'emplacements' },
+      { k: 'autre', l: 'Autre (préciser)', c: 8, t: 'txt' },
+      { k: 'date', l: 'Date de mise en service', c: 12, t: 'date' },
+      { k: 'marque', l: 'Marque', c: 16, t: 'list', liste: 'marques' },
+      { k: 'ref', l: 'Référence (étiquette du bloc)', c: 18, t: 'list', liste: 'refs' },
+      { k: 'baes', l: 'BAES', c: 20, t: 'chk' },
+      { k: 'baeh', l: 'BAEH', c: 21, t: 'chk' },
+      { k: 'mixte', l: 'BAES + BAEH', c: 22, t: 'chk' },
+      { k: 'sati', l: 'SATI', c: 23, t: 'chk' },
+      { k: 'fonct', l: 'Appareil fonctionnel', c: 24, t: 'fct' },
+      { k: 'obs', l: 'Observations', c: 25, t: 'obs' }
+    ],
+    groupes: [
+      { t: 'Localisation', k: ['bat', 'niveau', 'etiq', 'empl', 'autre'] },
+      { t: 'Bloc', k: ['marque', 'ref', 'date'], tg: { t: 'Type de bloc', k: ['baes', 'baeh', 'mixte', 'sati'] } },
+      { t: 'État', k: ['fonct', 'obs'] }
+    ],
+    excl: [['baes', 'baeh', 'mixte']],
+    titre: l => l.empl || l.autre || '(sans emplacement)',
+    sous: l => [l.bat, l.niveau !== '' ? 'niv. ' + l.niveau : '', l.etiq !== '' ? 'étiq. ' + l.etiq : ''].filter(Boolean).join(' · '),
+    detail: l => [l.marque, l.ref, l.baes ? 'BAES' : '', l.baeh ? 'BAEH' : '', l.mixte ? 'BAES+BAEH' : '', l.sati ? 'SATI' : ''].filter(Boolean).join(' · '),
+    nouvelle: (prec) => ({ bat: prec ? prec.bat : '' }),
+    regles(l, f) {
+      const L = listesDe('27');
+      if (f === 'marque') {
+        if (l.ref && L && !L.refs.some(x => norm(x.marque) === norm(l.marque) && norm(x.ref) === norm(l.ref))) {
+          l.ref = ''; l.baes = l.baeh = l.mixte = l.sati = ''; return true;
+        }
+        return false;
+      }
+      if (f === 'ref') {
+        if (!L) return false;
+        const m = L.refs.filter(x => norm(x.ref) === norm(l.ref));
+        const x = m.find(y => norm(y.marque) === norm(l.marque)) || m[0];
+        if (!x) return false;
+        const t = String(x.type).replace(/\s/g, '').toUpperCase();
+        l.baes = l.baeh = l.mixte = '';
+        if (t === 'BAES') l.baes = OK; else if (t === 'BAEH') l.baeh = OK; else if (t === 'BAES+BAEH') l.mixte = OK;
+        l.sati = /^oui$/i.test(String(x.sati).trim()) ? OK : '';
+        if (!l.marque) l.marque = x.marque;
+        return true;
+      }
+      return false;
+    },
+    listes(ws) {
+      const refs = [];
+      for (let r = 1; r <= 700; r++) {
+        const ref = txt(ws, r, 3); if (vide(ref)) continue;
+        refs.push({ marque: String(txt(ws, r, 2)), ref: String(ref), desig: String(txt(ws, r, 4) || ''), type: String(txt(ws, r, 5) || ''), sati: String(txt(ws, r, 6) || '') });
+      }
+      return { marques: colVals(ws, 0, 1, 150), emplacements: colVals(ws, 8, 1, 150), refs };
+    },
+    datalist(L, l, c) {
+      if (!L) return [];
+      if (c.liste === 'marques') return L.marques.map(v => [v, '']);
+      if (c.liste === 'emplacements') return L.emplacements.map(v => [v, '']);
+      if (c.liste === 'refs') {
+        const m = norm(l.marque);
+        return L.refs.filter(x => !m || norm(x.marque) === m).map(x => [x.ref, (m ? '' : x.marque + ' — ') + x.desig]);
+      }
+      return [];
+    },
+    controles(l) {
+      const r = [];
+      if (!l.fonct) r.push('état non renseigné');
+      if (l.fonct === KO && !String(l.obs || '').trim()) r.push('anomalie à préciser (observations)');
+      return r;
+    }
+  },
+
+  '28': {
+    titreForm: 'Extincteurs',
+    verif: ws => /Mod/i.test(String(txt(ws, 7, 6))) && !/Capacit/i.test(String(txt(ws, 7, 6))),
+    cols: [
+      { k: 'bat', l: 'Bâtiment', c: 0, t: 'txt' },
+      { k: 'empl', l: 'Emplacement (escalier, palier, place de parking…)', c: 1, t: 'txt' },
+      { k: 'niveau', l: 'Niveau (-1, 0, 1, 2…)', c: 2, t: 'txt' },
+      { k: 'etiq', l: "N° d'étiquette de maintenance", c: 3, t: 'txt' },
+      { k: 'marque', l: 'Marque', c: 4, t: 'list', liste: 'marques' },
+      { k: 'modele', l: 'Modèle', c: 6, t: 'list', liste: 'modeles' },
+      { k: 'annee', l: 'Année de fabrication', c: 9, t: 'year' },
+      { k: 'pression', l: 'Pression permanente', c: 12, t: 'chk' },
+      { k: 'corr', l: 'Corrective', c: 14, t: 'chk' },
+      { k: 'ann', l: 'Annuelle', c: 15, t: 'chk' },
+      { k: 'quinq', l: 'Quinquennale', c: 16, t: 'chk' },
+      { k: 'remp', l: 'Remplacé', c: 17, t: 'chk' },
+      { k: 'recharge', l: 'Date dernière recharge', c: 18, t: 'date' },
+      { k: 'fonct', l: 'Appareil fonctionnel', c: 20, t: 'fct' },
+      { k: 'obs', l: 'Observations', c: 21, t: 'obs' }
+    ],
+    groupes: [
+      { t: 'Localisation', k: ['bat', 'niveau', 'etiq', 'empl'] },
+      { t: 'Extincteur', k: ['marque', 'modele', 'annee'], tg: { t: 'Pression', k: ['pression'] } },
+      { t: 'Vérification', k: [], tg: { t: 'Vérification effectuée (une seule)', k: ['corr', 'ann', 'quinq', 'remp'] }, k2: ['recharge'] },
+      { t: 'État', k: ['fonct', 'obs'] }
+    ],
+    excl: [['corr', 'ann', 'quinq', 'remp']],
+    titre: l => l.empl || '(sans emplacement)',
+    sous: l => [l.bat, l.niveau !== '' ? 'niv. ' + l.niveau : '', l.etiq !== '' ? 'étiq. ' + l.etiq : ''].filter(Boolean).join(' · '),
+    detail: l => [l.marque, l.modele, l.annee, l.corr ? 'corrective' : '', l.ann ? 'annuelle' : '', l.quinq ? 'quinquennale' : '', l.remp ? 'remplacé' : ''].filter(Boolean).join(' · '),
+    nouvelle: (prec) => ({ bat: prec ? prec.bat : '' }),
+    regles(l, f) {
+      if (f === 'modele') {
+        const L = listesDe('28'); if (!L) return false;
+        const x = L.modeles.find(m => norm(m.m) === norm(l.modele)); if (!x) return false;
+        l.pression = /^oui$/i.test(String(x.pp).trim()) ? OK : '';
+        return true;
+      }
+      if (f === 'annee') { regleAge28(l); return true; }
+      return false;
+    },
+    apresFonct(l) { regleAge28(l); },
+    listes(ws) {
+      const modeles = [];
+      for (let r = 1; r <= 399; r++) { const m = txt(ws, r, 2); if (!vide(m)) modeles.push({ m: String(m), pp: String(txt(ws, r, 3) || ''), desc: String(txt(ws, r, 4) || '') }); }
+      return { marques: colVals(ws, 0, 1, 150), modeles };
+    },
+    datalist(L, l, c) {
+      if (!L) return [];
+      if (c.liste === 'marques') return L.marques.map(v => [v, '']);
+      if (c.liste === 'modeles') return L.modeles.map(x => [x.m, x.desc]);
+      return [];
+    },
+    controles(l) {
+      const r = [];
+      if (!l.fonct) r.push('état non renseigné');
+      if (l.fonct === KO && !String(l.obs || '').trim()) r.push('anomalie à préciser (observations)');
+      const y = parseInt(l.annee, 10);
+      if (y >= 1900 && new Date().getFullYear() - y > 10) r.push('plus de 10 ans : à remplacer');
+      return r;
+    }
+  }
+};
+
+/* ---------- Lecture du rapport Excel ---------- */
+function colVals(ws, c, r0, r1) {
+  const out = [];
+  for (let r = r0; r <= r1; r++) { const v = txt(ws, r, c); if (!vide(v)) out.push(String(v)); }
+  return out;
+}
+function listesDe(P) { return LS.get('sdn.listes.' + P); }
+
+function lireDate(ws, r, c) {
+  const x = ws[XLSX.utils.encode_cell({ r, c })];
+  if (!x || x.v == null || x.v === '') return '';
+  if (typeof x.v === 'number') {
+    const d = XLSX.SSF.parse_date_code(x.v);
+    return d && d.y > 1900 ? d.y + '-' + pad(d.m) + '-' + pad(d.d) : '';
+  }
+  const s = String(x.v).trim();
+  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (m) return m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]);
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  return '';
+}
+
+function lireCol(ws, r, c) {
+  switch (c.t) {
+    case 'chk': return coche(txt(ws, r, c.c)) === OK ? OK : '';
+    case 'fct': return coche(txt(ws, r, c.c));
+    case 'date': return lireDate(ws, r, c.c);
+    case 'mois': {
+      const x = ws[XLSX.utils.encode_cell({ r, c: c.c })];
+      if (!x || x.v == null || x.v === '') return '';
+      if (typeof x.v === 'number') { const d = XLSX.SSF.parse_date_code(x.v); return d && d.y > 1990 ? d.y + '-' + pad(d.m) : ''; }
+      const s = String(x.v).trim(); let m = s.match(/^(\d{1,2})\/(\d{4})$/); if (m) return m[2] + '-' + pad(+m[1]);
+      m = s.match(/^(\d{4})-(\d{2})/); return m ? m[1] + '-' + m[2] : '';
+    }
+    case 'year': { const v = txt(ws, r, c.c); const m = String(v).match(/(\d{4})/); return m ? m[1] : ''; }
+    default: { const v = txt(ws, r, c.c); return vide(v) ? '' : String(v); }
+  }
+}
+
+function ligneVide(P) { const o = {}; SCHEMAS[P].cols.forEach(c => { o[c.k] = ''; }); return o; }
+
+function valeurApres(ws, re) {
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 30; c++) {
+    const t = txt(ws, r, c);
+    if (typeof t === 'string' && re.test(t)) {
+      const m = (ws['!merges'] || []).find(m => m.s.r === r && m.s.c === c);
+      const v = txt(ws, r, (m ? m.e.c : c) + 1);
+      return vide(v) ? '' : v;
+    }
+  }
+  return '';
+}
+
+// Retourne { entete, lignes, alertes, ancien } ; ancien = true si la disposition des colonnes n'est pas celle du modèle actuel
+function parseTableau(P, b64) {
+  const S = SCHEMAS[P];
+  const wb = XLSX.read(b64, { type: 'base64' });
+  const ws = wb.Sheets['Feuil1'] || wb.Sheets[wb.SheetNames[0]];
+  if (!ws || !ws['!ref']) throw new Error('Feuille du rapport introuvable.');
+  const ref = XLSX.utils.decode_range(ws['!ref']);
+  const entete = { contrat: String(valeurApres(ws, /Contrat/i)), fiche: String(valeurApres(ws, /^Fiche/i)), date: todayISO() };
+  const L = wb.Sheets['Listes'] ? S.listes(wb.Sheets['Listes']) : null;
+  if (L) LS.set('sdn.listes.' + P, L);
+  if (!S.verif(ws)) return { entete, lignes: [], alertes: [], ancien: true };
+  const lignes = [];
+  for (let r = 10; r <= ref.e.r; r++) {
+    const l = ligneVide(P); let any = false;
+    S.cols.forEach(c => { l[c.k] = lireCol(ws, r, c); if (!vide(l[c.k])) any = true; });
+    if (any) { l.__r = r; lignes.push(l); }
+  }
+  if (S.zoneKeys) {   // colonnes de zone fusionnées sur plusieurs lignes : la valeur n'est que dans la 1re ligne
+    const cz = S.zoneKeys.map(k => S.cols.find(c => c.k === k));
+    (ws['!merges'] || []).forEach(m => {
+      if (m.s.r < 10 || m.e.r === m.s.r) return;
+      const cc = cz.find(c => c.c === m.s.c); if (!cc) return;
+      const v = lireCol(ws, m.s.r, cc);
+      lignes.forEach(l => { if (l.__r >= m.s.r && l.__r <= m.e.r) l[cc.k] = v; });
+    });
+  }
+  lignes.forEach(l => { delete l.__r; });
+  return { entete, lignes, alertes: [], ancien: false };
+}
+
+/* ---------- Écrans ---------- */
+function viewLignes() {
+  const d = app.dossier, S = SCHEMAS[d.prest], ls = d.saisie.lignes;
+  topbar(libelle(d), 'home');
+  let h = `<div class="banner info">${esc(d.meta.sourceTxt || '')}</div>`;
+  const q = qLoad(), st = q.find(x => x.key === d.key);
+  if (st && st.etat === 'attente') h += `<div class="banner warn">⏳ Envoi en attente de réseau — il partira automatiquement.</div>`;
+  if (st && st.etat === 'conflit') h += `<div class="banner ko">⚠ Conflit : deux versions.<button class="btn small" data-act="conflit" data-id="${st.id}">Choisir</button></div>`;
+  h += `<input type="text" id="filtre" placeholder="🔍 Chercher (emplacement, étiquette, marque…)" value="${esc(app.filtre)}" data-act="filtre" style="margin-bottom:6px">`;
+  const f = app.filtre.trim().toLowerCase();
+  ls.forEach((l, i) => {
+    const hay = Object.values(l).join(' ').toLowerCase();
+    if (f && !hay.includes(f)) return;
+    const chip = l.fonct === OK ? '<span class="chip ok">✔</span>' : l.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
+    h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}"><div class="zt">${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${esc(S.detail(l))}</div>${chip}</button>`;
+  });
+  h += `<div class="muted">${ls.length} ligne${ls.length > 1 ? 's' : ''}</div>
+        <button class="btn" data-act="addLig">+ Ajouter une ligne</button>
+        <button class="btn sec" data-act="go" data-v="entete">Modifier l'en-tête du rapport</button>`;
+  $('#main').innerHTML = h;
+  const bar = $('#bar'); bar.classList.remove('hide');
+  bar.innerHTML = `<button class="p" data-act="go" data-v="recap">Récap et envoi ›</button>`;
+}
+
+function champHTML(P, l, c, L) {
+  const a = `data-s="l" data-f="${c.k}"`;
+  const lab = `<label class="l">${esc(c.l)}</label>`;
+  switch (c.t) {
+    case 'txt': return lab + `<input type="text" ${a} value="${esc(l[c.k])}">`;
+    case 'year': return lab + `<input type="text" inputmode="numeric" maxlength="4" ${a} data-rule="1" value="${esc(l[c.k])}">`;
+    case 'date': return lab + `<input type="date" ${a} value="${esc(l[c.k])}">`;
+    case 'mois': return lab + `<input type="month" ${a} data-rule="1" value="${esc(l[c.k])}">`;
+    case 'int': return lab + `<input type="text" inputmode="numeric" ${a} value="${esc(l[c.k])}">`;
+    case 'dec': return lab + `<input type="text" inputmode="decimal" ${a} data-rule="1" value="${esc(l[c.k])}">`;
+    case 'sel': return lab + `<select ${a}><option value="">—</option>${c.opts.map(o => `<option${l[c.k] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    case 'list': {
+      const id = 'dl-' + c.k;
+      const opts = SCHEMAS[P].datalist(L, l, c).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+      return lab + `<input type="text" ${a} data-rule="1" list="${id}" autocomplete="off" autocapitalize="off" value="${esc(l[c.k])}"><datalist id="${id}">${opts}</datalist>`;
+    }
+    case 'fct': return lab + `<div class="seg"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="fseg" data-v="${OK}">${OK}</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="fseg" data-v="${KO}">${KO}</button></div>`;
+    case 'obs': return lab + `<textarea ${a}>${esc(l[c.k])}</textarea><button class="btn sec small" data-act="obsRas">Écrire « RAS »</button>`;
+  }
+  return '';
+}
+
+function ticksHTML(S, l, tg) {
+  const cols = tg.k.map(k => S.cols.find(c => c.k === k));
+  return `<label class="l">${esc(tg.t)}</label><div class="seg" style="flex-wrap:wrap">` +
+    cols.map(c => `<button type="button" style="font-size:21px;min-width:30%;margin-bottom:8px" class="${l[c.k] === OK ? 'on v' : ''}" data-act="tick" data-f="${c.k}">${l[c.k] === OK ? OK + ' ' : ''}${esc(c.l)}</button>`).join('') + `</div>`;
+}
+
+function viewLigne() {
+  const d = app.dossier, P = d.prest, S = SCHEMAS[P], ls = d.saisie.lignes, l = ls[app.zi];
+  if (!l) return ouvrir('zones');
+  topbar('Ligne ' + (app.zi + 1) + '/' + ls.length, 'zones');
+  const L = listesDe(P);
+  let h = '';
+  S.groupes.forEach(g => {
+    h += `<h2>${esc(g.t)}</h2><div class="card">`;
+    g.k.forEach(k => { const c = S.cols.find(x => x.k === k); h += champHTML(P, l, c, L); });
+    if (g.calc) h += g.calc(l);
+    if (g.tg) h += ticksHTML(S, l, g.tg);
+    (g.k2 || []).forEach(k => { const c = S.cols.find(x => x.k === k); h += champHTML(P, l, c, L); });
+    h += `</div>`;
+  });
+  if (S.zoneKeys) h += `<button class="btn" data-act="addEq">+ Autre matériel dans la même zone</button>`;
+  h += `<button class="btn sec" data-act="dupLig">⧉ Dupliquer cette ligne</button><button class="btn ko" data-act="delLig">Supprimer cette ligne</button>`;
+  $('#main').innerHTML = h;
+  const bar = $('#bar'); bar.classList.remove('hide');
+  bar.innerHTML = `<button data-act="prev" ${app.zi <= 0 ? 'disabled' : ''}>‹ Préc.</button><button class="p" data-act="go" data-v="zones">Liste</button><button data-act="next" ${app.zi >= ls.length - 1 ? 'disabled' : ''}>Suiv. ›</button>`;
+}
+
+function viewEnteteTab() {
+  const e = app.dossier.saisie.entete;
+  topbar("En-tête du rapport", 'zones');
+  const a = f => `data-s="h" data-f="${f}"`;
+  $('#main').innerHTML = `<div class="card">
+    <label class="l" style="margin-top:0">N° BL chantier / N° contrat</label><input type="text" ${a('contrat')} value="${esc(e.contrat)}">
+    <label class="l">Fiche d'intervention n°</label><input type="text" ${a('fiche')} value="${esc(e.fiche)}">
+    <label class="l">Date du rapport</label><input type="text" value="${fmtDate(todayISO())} (date du jour, automatique)" disabled></div>
+    <button class="btn" data-act="go" data-v="zones">Retour aux lignes</button>`;
+}
+
+function controlesTab(d) {
+  const S = SCHEMAS[d.prest], res = [];
+  d.saisie.lignes.forEach((l, i) => { S.controles(l).forEach(m => res.push({ i, m })); });
+  return res;
+}
+
+function viewRecapTab() {
+  const d = app.dossier, S = SCHEMAS[d.prest], ls = d.saisie.lignes;
+  topbar('Récap et envoi', 'zones');
+  const q = qLoad().find(x => x.key === d.key);
+  let h = `<div class="banner info">${esc(d.meta.sourceTxt || '')}</div>`;
+  const conf = LS.get('sdn.conf', []).find(c => c.key === d.key);
+  if (q && q.etat === 'attente') h += `<div class="banner warn">⏳ Envoi en attente de réseau${q.erreur ? ' (' + esc(q.erreur) + ')' : ''}. Il partira tout seul dès que le réseau revient.<button class="btn small sec" data-act="flush">Réessayer maintenant</button></div>`;
+  else if (q && q.etat === 'conflit') h += `<div class="banner ko">⚠ Conflit : une autre version existe sur le Drive.<button class="btn small" data-act="conflit" data-id="${q.id}">Choisir la version à garder</button></div>`;
+  else if (conf && !d.meta.dirty) h += `<div class="banner ok">✔ ENVOYÉ — version ${conf.version} — ${fmtQuand(conf.quand)}</div>`;
+  else if (d.meta.dirty) h += `<div class="banner warn">Modifications pas encore envoyées.</div>`;
+  const ko = ls.filter(l => l.fonct === KO).length, sans = ls.filter(l => !l.fonct).length;
+  h += `<div class="card"><div class="kv"><span>Formulaire</span><b>${esc(nomPrest(d.prest))}</b></div>
+    <div class="kv"><span>Date du rapport</span><b>${fmtDate(todayISO())}</b></div>
+    <div class="kv"><span>Lignes</span><b>${ls.length}</b></div>
+    <div class="kv"><span>Non fonctionnel (✘)</span><b class="${ko ? 'alert' : ''}">${ko}</b></div>
+    <div class="kv"><span>État non renseigné</span><b>${sans}</b></div></div>`;
+  const ctl = controlesTab(d);
+  if (ctl.length) h += `<div class="banner warn">À vérifier avant l'envoi :<br>${ctl.slice(0, 40).map(c => `• <a href="#" data-act="zone" data-i="${c.i}">${esc(S.titre(ls[c.i]))}</a> : ${esc(c.m)}`).join('<br>')}${ctl.length > 40 ? '<br>… (' + (ctl.length - 40) + ' autres)' : ''}</div>`;
+  h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>
+        <button class="btn sec small" data-act="exportJson">Enregistrer une copie sur le téléphone (secours)</button>`;
+  $('#main').innerHTML = h;
+}
+
+/* ---------- Actions ---------- */
+function reglesLigne(l, f) { const S = SCHEMAS[app.dossier.prest]; return S.regles ? S.regles(l, f) : false; }
+
+function appliquerLigne(el, v) {
+  const d = app.dossier, s = el.getAttribute('data-s'), f = el.getAttribute('data-f');
+  if (s === 'h') { d.saisie.entete[f] = v; modifie(null); return false; }
+  const l = d.saisie.lignes[app.zi]; if (!l) return false;
+  const S = SCHEMAS[d.prest], c = S.cols.find(x => x.k === f);
+  if (S.zoneKeys && S.zoneKeys.includes(f)) {   // la zone est commune à ses lignes voisines : on les modifie ensemble
+    const cle = x => S.zoneKeys.map(k => x[k]).join('|'), ancienne = cle(l), ls = d.saisie.lignes;
+    let a = app.zi, b = app.zi;
+    while (a > 0 && cle(ls[a - 1]) === ancienne) a--;
+    while (b < ls.length - 1 && cle(ls[b + 1]) === ancienne) b++;
+    for (let i = a; i <= b; i++) ls[i][f] = v;
+    modifie(null);
+    return false;
+  }
+  l[f] = f === 'annee' ? String(v).replace(/\D/g, '').slice(0, 4) : (c && c.t === 'int' ? String(v).replace(/\D/g, '') : v);
+  modifie(null);
+  return false;   // pas de rafraîchissement pendant la frappe
+}
+
+// Valeur validée (quitter le champ, choisir dans la liste) : on applique les règles du formulaire
+function changeLigne(el) {
+  const d = app.dossier, l = d.saisie.lignes[app.zi]; if (!l) return;
+  const f = el.getAttribute('data-f');
+  if (el.getAttribute('data-s') !== 'l') return;
+  if (reglesLigne(l, f)) { modifie(null); app.keepScroll = true; render(); }
+}
+
+function nouvelleLigne(d, base) {
+  const S = SCHEMAS[d.prest], ls = d.saisie.lignes;
+  return Object.assign(ligneVide(d.prest), S.nouvelle ? S.nouvelle(ls[ls.length - 1]) : {}, base || {});
+}
+
+async function actionTab(act, b) {
+  const d = app.dossier;
+  const nouv = ['addLig', 'addEq', 'dupLig', 'delLig', 'tick', 'fseg', 'obsRas'];
+  if (!d || (!estTab(d) && !nouv.includes(act))) return false;
+  if (!estTab(d)) return false;
+  const S = SCHEMAS[d.prest], ls = d.saisie.lignes, l = ls[app.zi];
+  switch (act) {
+    case 'zone': app.zi = +b.getAttribute('data-i'); ouvrir('zone', app.zi); return true;
+    case 'prev': ouvrir('zone', Math.max(0, app.zi - 1)); return true;
+    case 'next': ouvrir('zone', Math.min(ls.length - 1, app.zi + 1)); return true;
+    case 'addLig': ls.push(nouvelleLigne(d)); app.zi = ls.length - 1; modifie(null); ouvrir('zone', app.zi); return true;
+    case 'addEq': {   // nouveau matériel dans la même zone : la zone est recopiée
+      const base = {}; S.zoneKeys.forEach(k => { base[k] = l[k]; });
+      const n = Object.assign(ligneVide(d.prest), base);
+      ls.splice(app.zi + 1, 0, n); app.zi++; modifie(null); ouvrir('zone', app.zi); return true;
+    }
+    case 'dupLig': {
+      const c = JSON.parse(JSON.stringify(l)); c.fonct = ''; c.obs = '';
+      if (/^\d+$/.test(String(c.etiq))) c.etiq = String(+c.etiq + 1);
+      ls.splice(app.zi + 1, 0, c); app.zi++; modifie(null); ouvrir('zone', app.zi); return true;
+    }
+    case 'delLig':
+      if (await confirmer('Supprimer la ligne', 'Supprimer « ' + S.titre(l) + ' » ?', 'Supprimer', true)) { ls.splice(app.zi, 1); modifie(null); ouvrir('zones'); }
+      return true;
+    case 'tick': {
+      const f = b.getAttribute('data-f');
+      l[f] = l[f] === OK ? '' : OK;
+      if (l[f] === OK) (S.excl || []).forEach(g => { if (g.includes(f)) g.forEach(k => { if (k !== f) l[k] = ''; }); });
+      modifie(null); app.keepScroll = true; render(); return true;
+    }
+    case 'fseg': {
+      const v = b.getAttribute('data-v');
+      l.fonct = l.fonct === v ? '' : v;
+      regleFonct(l); if (S.apresFonct) S.apresFonct(l);
+      modifie(null); app.keepScroll = true; render(); return true;
+    }
+    case 'obsRas': l.obs = l.obs && l.obs.trim() ? l.obs : 'RAS'; modifie(null); app.keepScroll = true; render(); return true;
+    case 'envoyer': {
+      const ctl = controlesTab(d);
+      let msg = 'Le rapport « ' + libelle(d) + ' » (' + ls.length + ' lignes) sera envoyé' + (navigator.onLine ? ' maintenant.' : ' dès que le réseau reviendra.');
+      if (ctl.length) msg += '\n\n⚠ ' + ctl.length + ' point(s) à vérifier (voir le récap).';
+      if (await confirmer('Envoyer le rapport ?', msg, 'Envoyer')) envoyer();
+      return true;
+    }
+  }
+  return false;
+}
+
+
+/* =====================================================================
+   Suite de tableaux.js : formulaires 63 (alarme), 65 (désenfumage habitation)
+   — une zone = plusieurs lignes de matériel — et 64 (désenfumage mécanique).
+   ===================================================================== */
+
+const MSG_BATT = 'Batterie à remplacer';
+function moisBatt(b) {
+  const m = String(b || '').match(/^(\d{4})-(\d{2})$/);
+  return m ? (new Date().getFullYear() * 12 + new Date().getMonth() + 1) - (+m[1] * 12 + +m[2]) : null;
+}
+// plus de 4 ans (48 mois révolus depuis le 1er du mois)
+function battAncienne(b) { const e = moisBatt(b); return e !== null && e > 48; }
+// Date de batterie de plus de 4 ans -> « Batterie à remplacer » dans les observations (comme ControleBatterie du formulaire Excel)
+function regleBatt(l) {
+  const obs = String(l.obs || '').trim();
+  if (battAncienne(l.batt)) {
+    if (obs === '' || obs.toUpperCase() === 'RAS') l.obs = MSG_BATT;
+    else if (!obs.toLowerCase().includes(MSG_BATT.toLowerCase())) l.obs = obs + ' - ' + MSG_BATT;
+  } else if (obs === MSG_BATT) {
+    l.obs = '';
+    if (l.fonct === OK) l.obs = 'RAS';
+  }
+}
+
+function chercherProfil(L, modele, marque) {
+  if (!L || !modele) return null;
+  const m = norm(modele), b = norm(marque);
+  const c = L.profils.filter(p => norm(p.m) === m);
+  return c.find(p => b && norm(p.marque) === b) || c[0] || null;
+}
+// Modèle (ou marque) changé : on retire ce que l'ancien modèle avait mis, puis on applique le profil du nouveau
+// (quantités encore vides, type de batterie, commentaire automatique). Ce que l'utilisateur a saisi n'est jamais effacé.
+function profilChange(P, l, cn) {
+  const L = listesDe(P);
+  const t = String(l.prof || '').split('|'), mOld = t[0] || '', flag = t[1] || '0', bOld = t[2] || '';
+  if (norm(l.modele) === norm(mOld) && norm(l.marque) === norm(bOld)) return false;
+  if (mOld) {
+    const o = chercherProfil(L, mOld, bOld);
+    if (o) {
+      if (flag === '1') o.n.forEach((v, j) => { if (v === '1' && String(l[cn[j]]) === '1') l[cn[j]] = ''; });
+      if (o.cmt && String(l.obs || '').trim() === o.cmt) l.obs = '';
+      if (o.bat && String(l.typeb || '').trim() === o.bat) l.typeb = '';
+    }
+  }
+  l.prof = '';
+  if (!l.modele) return true;
+  const n = chercherProfil(L, l.modele, l.marque);
+  if (!n) return true;
+  const vides = cn.every(k => String(l[k]) === '');
+  if (vides) n.n.forEach((v, j) => { if (v === '1') l[cn[j]] = '1'; });
+  if (n.bat && !String(l.typeb || '').trim()) l.typeb = n.bat;
+  if (n.cmt) { const o = String(l.obs || '').trim(); if (!o || o === 'RAS') l.obs = n.cmt; }
+  l.prof = l.modele + '|' + (vides ? '1' : '0') + '|' + l.marque;
+  return true;
+}
+
+function listesAlarme(ws) {
+  const parMarque = {};
+  for (let c = 2; c <= 10; c++) { const h = txt(ws, 0, c); if (!vide(h)) parMarque[String(h)] = colVals(ws, c, 1, 199); }
+  const profils = [];
+  for (let r = 1; r <= 398; r++) {
+    const m = txt(ws, r, 13); if (vide(m)) continue;
+    profils.push({ m: String(m), bat: String(txt(ws, r, 14) || ''), n: [16, 17, 18, 19].map(c => String(txt(ws, r, c) || '')),
+                   cmt: String(txt(ws, r, 21) || ''), ref: String(txt(ws, r, 24) || ''), marque: String(txt(ws, r, 25) || '') });
+  }
+  return { marques: colVals(ws, 0, 1, 99), parMarque, profils };
+}
+
+function schemaAlarme(code) {
+  const hab = code === '65';
+  const cn = hab ? [['declen', 'Déclencheur manuel'], ['detect', 'Détecteur'], ['bea', 'Modules (BEA)'], ['volets', 'Volets']]
+                 : [['baas', 'BAAS'], ['declen', 'Déclencheur manuel'], ['sonore', 'Diffuseur sonore'], ['lumin', 'Diffuseur lumineux']];
+  const ck = cn.map(x => x[0]);
+  return {
+    titreForm: hab ? 'Désenfumage habitation' : 'Alarme incendie',
+    zoneKeys: ['bat', 'empl', 'zone', 'ident'],
+    verif: ws => /Mod/i.test(String(txt(ws, 7, 5))) && (hab ? /clen/i : /BAAS/i).test(String(txt(ws, 7, 9))),
+    cols: [
+      { k: 'bat', l: 'Bâtiment', c: 0, t: 'txt' },
+      { k: 'empl', l: 'Emplacement (poteau, palier…)', c: 1, t: 'txt' },
+      { k: 'zone', l: 'Zone', c: 2, t: 'txt' },
+      { k: 'ident', l: "N° d'identification", c: 3, t: 'txt' },
+      { k: 'marque', l: 'Marque', c: 4, t: 'list', liste: 'marques' },
+      { k: 'modele', l: 'Modèle', c: 5, t: 'list', liste: 'modeles' },
+      { k: 'batt', l: 'Date des batteries', c: 6, t: 'mois' },
+      { k: 'typeb', l: 'Type de batterie', c: 7, t: 'txt' }
+    ].concat(cn.map((x, i) => ({ k: x[0], l: x[1], c: 9 + i, t: 'int' })), [
+      { k: 'fonct', l: 'Installation fonctionnelle', c: 13, t: 'fct' },
+      { k: 'obs', l: 'Observations', c: 15, t: 'obs' },
+      { k: 'prof', l: '', c: 29, t: 'hid' }
+    ]),
+    groupes: [
+      { t: 'Localisation (commune à toute la zone)', k: ['bat', 'empl', 'zone', 'ident'] },
+      { t: 'Équipement', k: ['marque', 'modele', 'batt', 'typeb'] },
+      { t: 'Matériel (quantités)', k: ck },
+      { t: 'État', k: ['fonct', 'obs'] }
+    ],
+    titre: l => [l.bat, l.empl].filter(Boolean).join(' — ') || '(sans emplacement)',
+    sous: l => [l.zone !== '' ? 'zone ' + l.zone : '', l.ident !== '' ? 'n° ' + l.ident : ''].filter(Boolean).join(' · '),
+    detail: l => [l.marque, l.modele].concat(cn.filter(x => l[x[0]] !== '').map(x => l[x[0]] + ' ' + x[1].toLowerCase())).filter(Boolean).join(' · '),
+    nouvelle: prec => ({ bat: prec ? prec.bat : '' }),
+    regles(l, f) {
+      if (f === 'marque') {
+        const L = listesDe(code);
+        if (l.modele && L) {   // un modèle d'une autre marque est effacé ; un modèle saisi librement est conservé
+          const mk = Object.keys(L.parMarque).find(k => norm(k) === norm(l.marque));
+          const dans = mk && L.parMarque[mk].some(v => norm(v) === norm(l.modele));
+          const ailleurs = Object.keys(L.parMarque).some(k => k !== mk && L.parMarque[k].some(v => norm(v) === norm(l.modele)));
+          if (ailleurs && !dans) l.modele = '';
+        }
+        profilChange(code, l, ck); return true;
+      }
+      if (f === 'modele') { profilChange(code, l, ck); return true; }
+      if (f === 'batt') { regleBatt(l); return true; }
+      return false;
+    },
+    apresFonct(l) { regleBatt(l); },
+    listes: listesAlarme,
+    datalist(L, l, c) {
+      if (!L) return [];
+      if (c.liste === 'marques') return L.marques.map(v => [v, '']);
+      if (c.liste === 'modeles') {
+        const mk = Object.keys(L.parMarque).find(k => norm(k) === norm(l.marque));
+        const lst = mk ? L.parMarque[mk] : [].concat(...Object.values(L.parMarque));
+        return lst.map(v => {
+          const p = L.profils.find(x => norm(x.m) === norm(v) && (!mk || norm(x.marque) === norm(mk))) || L.profils.find(x => norm(x.m) === norm(v));
+          return [v, p && p.ref ? p.ref : ''];
+        });
+      }
+      return [];
+    },
+    controles(l) {
+      const r = [];
+      if (!l.fonct) r.push('état non renseigné');
+      if (l.fonct === KO && !String(l.obs || '').trim()) r.push('anomalie à préciser (observations)');
+      if (battAncienne(l.batt)) r.push('batteries de plus de 4 ans');
+      return r;
+    }
+  };
+}
+SCHEMAS['63'] = schemaAlarme('63');
+SCHEMAS['65'] = schemaAlarme('65');
+
+/* ---------- 64 : une ligne = un équipement (moteur d'extraction + bouche) ---------- */
+const OBS_VB = "Vitesse d'introduction trop élevée", OBS_VSD = 'Soufflage insuffisant', OBS_VH = 'Extraction insuffisante';
+const nb64 = v => (v === '' || v == null || isNaN(Number(String(v).replace(',', '.')))) ? null : Number(String(v).replace(',', '.'));
+function surface64(l) {   // même calcul que la colonne « Surface (dm²) » du formulaire
+  const L = nb64(l.larg), H = nb64(l.haut), D = nb64(l.diam);
+  if (String(l.larg) !== '') return L * (H || 0) / 10000;
+  if (String(l.diam) !== '') return D * D / 4 * 3.1415 / 10000;
+  return null;
+}
+function debit64(l) { const v = nb64(l.vit), s = surface64(l); return (v === null || s === null) ? null : v * s * 36; }
+// Débit théorique vide = air naturel : vitesse > seuil ; sinon débit réel < théorique : observation + ✘ (une observation tapée à la main n'est jamais écrasée)
+function regle64(l) {
+  const L = listesDe('64'), seuil = (L && nb64(L.vmax)) || 5;
+  const ident = String(l.ident || '').trim().toUpperCase();
+  const v = nb64(l.vit), t = nb64(l.theo), d = debit64(l);
+  let an = '';
+  if (String(l.theo) === '') { if (v !== null && v > seuil) an = OBS_VB; }
+  else if (d !== null && t !== null && d < t) an = ident.startsWith('VSD') ? OBS_VSD : OBS_VH;
+  const cur = String(l.obs || '').trim(), auto = [OBS_VB, OBS_VH, OBS_VSD];
+  if (an) { if (!cur || cur.toUpperCase() === 'RAS' || auto.includes(cur)) l.obs = an; if (l.fonct !== KO) l.fonct = KO; }
+  else if (auto.includes(cur)) { l.obs = ''; if (l.fonct === KO) l.fonct = OK; regleFonct(l); }
+}
+SCHEMAS['64'] = {
+  titreForm: 'Désenfumage mécanique',
+  verif: ws => /Vitesse/i.test(String(txt(ws, 7, 10))) && /Largeur/i.test(String(txt(ws, 7, 11))),
+  cols: [
+    { k: 'bat', l: 'Bâtiment', c: 0, t: 'txt' },
+    { k: 'empl', l: 'Emplacement (poteau…)', c: 1, t: 'txt' },
+    { k: 'zone', l: 'Zone', c: 2, t: 'txt' },
+    { k: 'ident', l: 'Identification équipement (VED…, VSD…)', c: 3, t: 'txt' },
+    { k: 'pvmin', l: 'PV — A (mini)', c: 4, t: 'dec' },
+    { k: 'pvmax', l: 'PV — A (maxi)', c: 5, t: 'dec' },
+    { k: 'gvmin', l: 'GV — A (mini)', c: 6, t: 'dec' },
+    { k: 'gvmax', l: 'GV — A (maxi)', c: 8, t: 'dec' },
+    { k: 'vit', l: 'Vitesse (m/s)', c: 10, t: 'dec' },
+    { k: 'larg', l: 'Largeur (mm)', c: 11, t: 'dec' },
+    { k: 'haut', l: 'Hauteur (mm)', c: 12, t: 'dec' },
+    { k: 'diam', l: 'Diamètre (mm)', c: 13, t: 'dec' },
+    { k: 'theo', l: 'Débit théorique (m³/h) — vide = air naturel', c: 16, t: 'dec' },
+    { k: 'fonct', l: 'Installation fonctionnelle', c: 17, t: 'fct' },
+    { k: 'obs', l: 'Observations', c: 19, t: 'obs' },
+    { k: 'nature', l: 'Comptage manuel (ratio)', c: 20, t: 'sel', opts: ['VED', 'VSD'] }
+  ],
+  groupes: [
+    { t: 'Localisation', k: ['bat', 'empl', 'zone', 'ident'] },
+    { t: "Moteur d'extraction (ampères)", k: ['pvmin', 'pvmax', 'gvmin', 'gvmax'] },
+    { t: 'Bouche', k: ['vit', 'larg', 'haut', 'diam'], calc: l => { const s = surface64(l), d = debit64(l); return `<div class="kv"><span>Surface (dm²)</span><b>${s === null ? '—' : s.toFixed(3)}</b></div><div class="kv"><span>Débit (m³/h)</span><b>${d === null ? '—' : Math.round(d)}</b></div>`; } },
+    { t: 'Débit', k: ['theo'] },
+    { t: 'État', k: ['fonct', 'obs', 'nature'] }
+  ],
+  titre: l => [l.bat, l.empl].filter(Boolean).join(' — ') || '(sans emplacement)',
+  sous: l => [l.zone !== '' ? 'zone ' + l.zone : '', l.ident !== '' ? l.ident : ''].filter(Boolean).join(' · '),
+  detail: l => { const d = debit64(l); return [l.vit !== '' ? l.vit + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', l.theo !== '' ? 'théo. ' + l.theo : ''].filter(Boolean).join(' · '); },
+  nouvelle: prec => ({ bat: prec ? prec.bat : '' }),
+  regles(l, f) {
+    if (['vit', 'larg', 'haut', 'diam', 'theo', 'ident'].includes(f)) { regle64(l); return true; }
+    return false;
+  },
+  apresFonct() {},
+  listes: ws => ({ vmax: String(txt(ws, 1, 4) || '') }),
+  datalist: () => [],
+  controles(l) {
+    const r = [];
+    if (!l.fonct) r.push('état non renseigné');
+    if (l.fonct === KO && !String(l.obs || '').trim()) r.push('anomalie à préciser (observations)');
+    return r;
+  }
+};
+
+</script>
+
+<script>
+'use strict';
+/* =====================================================================
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.4.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
-const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
+const URL_SCRIPT = '__URL_SCRIPT__';
 
 /* ---------- Listes (identiques à la feuille « Listes » du modèle) ---------- */
 const ORGANES = ['Coffret co² OS','Coffret co² O/F','Coffret co² Bi-zone','DAD','DM','Centrale DAC','Treuil','Tirer-lâcher','Autre'];
@@ -128,9 +822,9 @@ const LS = {
   keys(prefix) { const r = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(prefix)) r.push(k); } } catch (e) {} return r; }
 };
 
-const app = { view: 'home', dossier: null, zi: 0, filtre: '', memPleine: false, enregistreA: null, clients: [], sites: [], annees: [], sel: { client: '', site: '', annee: '' } };
-// Libellé d'un dossier : « Client — Site 2026 »
-const libelle = x => x.client + (x.site ? ' — ' + x.site : '') + ' ' + x.annee;
+const app = { view: 'home', dossier: null, zi: 0, filtre: '', memPleine: false, enregistreA: null, clients: [], sites: [], annees: [], prestParAnnee: {}, sel: { client: '', site: '', annee: '', prest: '' } };
+// Libellé d'un dossier : « Client — Site 2026 » (+ « [Blocs] » hors formulaire 26)
+const libelle = x => x.client + (x.site ? ' — ' + x.site : '') + ' ' + x.annee + (x.prest && x.prest !== '26' && PRESTS[x.prest] ? ' [' + PRESTS[x.prest].court + ']' : '');
 
 /* ---------- Identité de l'appareil ---------- */
 function nomAppareil() {
@@ -331,14 +1025,16 @@ function organeVide() { return { type: '', empl: '', ouv: '', ferm: '', pression
 /* =====================================================================
    Dossiers enregistrés sur le téléphone
    ===================================================================== */
-const cleDossier = (client, annee, site) => client + '|' + (site ? site + '|' : '') + annee;
+// Le 26 garde l'ancienne clé (les saisies déjà sur le téléphone restent valables)
+const cleDossier = (client, annee, site, prest) => client + '|' + (site ? site + '|' : '') + annee + (prest && prest !== '26' ? '|P' + prest : '');
 const loadDossier = key => LS.get('sdn.d.' + key);
 function saveDossier(d) { d.meta.modifiedAt = d.meta.modifiedAt || new Date().toISOString(); return LS.set('sdn.d.' + d.key, d); }
 function listeDossiers() { return LS.keys('sdn.d.').map(k => LS.get(k)).filter(Boolean).sort((a, b) => String(b.meta.modifiedAt).localeCompare(String(a.meta.modifiedAt))); }
 
-function nouveauDossier(client, annee, saisie, extra, site) {
-  site = site || '';
-  return { key: cleDossier(client, annee, site), client, site, annee, saisie: { entete: saisie.entete, zones: saisie.zones },
+function nouveauDossier(client, annee, saisie, extra, site, prest) {
+  site = site || ''; prest = prest || '26';
+  return { key: cleDossier(client, annee, site, prest), client, site, annee, prest,
+    saisie: prest === '26' ? { entete: saisie.entete, zones: saisie.zones } : { entete: saisie.entete, lignes: saisie.lignes || [] },
     meta: Object.assign({ source: 'excel', sourceTxt: '', baseVersion: 0, sentVersion: 0, dirty: false, rev: 0, modifiedAt: new Date().toISOString(), refTime: new Date().toISOString(), xlsmModifie: null }, extra || {}) };
 }
 
@@ -370,19 +1066,23 @@ function decider(local, srv, xlsmMod) {
   return { choix: srvAttente ? 'server' : 'excel', srvAttente };
 }
 
-async function telecharger(client, annee, site) {
-  site = site || '';
+async function telecharger(client, annee, site, prest) {
+  site = site || ''; prest = prest || '26';
   attente('Téléchargement du rapport…');
   let rep;
-  try { rep = await api('rapport', { client, site, annee }, { timeout: 90000 }); }
+  try { rep = await api('rapport', { client, site, annee, prestation: prest }, { timeout: 90000 }); }
   catch (e) { attente(null); return alerte('Téléchargement impossible', e.message + '\nVérifiez le réseau et réessayez.'); }
   if (!rep.ok) { attente(null); return erreurServeur(rep); }
   let excel;
-  try { excel = parseRapport(rep.xlsm, client); }
+  try { excel = prest === '26' ? parseRapport(rep.xlsm, client) : parseTableau(prest, rep.xlsm); }
   catch (e) { attente(null); return alerte('Lecture du rapport impossible', String(e.message || e)); }
   attente(null);
+  if (excel.ancien) {
+    const ok = await confirmer('Ancien modèle de rapport', "Ce rapport n'est pas encore au modèle actuel du formulaire " + prest + ".\nOuvrez-le une fois dans Excel au bureau : il se met à jour tout seul et garde toutes ses lignes. Vous pourrez ensuite le télécharger ici avec ses lignes.\n\nCommencer maintenant avec un tableau vide ?", 'Tableau vide');
+    if (!ok) return;
+  }
 
-  const local = loadDossier(cleDossier(client, annee, site));
+  const local = loadDossier(cleDossier(client, annee, site, prest));
   const srv = rep.saisie || null;
   const dec = decider(local, srv, rep.xlsmModifie);
   let choix = dec.choix;
@@ -401,14 +1101,14 @@ async function telecharger(client, annee, site) {
   } else {
     if (local && local.meta.dirty) LS.set('sdn.bak.' + local.key, local);   // la copie écartée est conservée
     if (choix === 'server') {
-      d = nouveauDossier(client, annee, { entete: srv.entete, zones: srv.zones }, { source: 'saisie', sourceTxt: 'Reprise de votre saisie du ' + quand + (srv.appareil ? ' (' + srv.appareil + ')' : ''), baseVersion: baseV, sentVersion: baseV, xlsmModifie: rep.xlsmModifie }, site);
+      d = nouveauDossier(client, annee, { entete: srv.entete, zones: srv.zones, lignes: srv.lignes }, { source: 'saisie', sourceTxt: 'Reprise de votre saisie du ' + quand + (srv.appareil ? ' (' + srv.appareil + ')' : ''), baseVersion: baseV, sentVersion: baseV, xlsmModifie: rep.xlsmModifie }, site, prest);
     } else {
-      d = nouveauDossier(client, annee, excel, { source: 'excel', sourceTxt: 'Rapport Excel (fichier du ' + fmtDate(rep.xlsmModifie) + ')', baseVersion: baseV, xlsmModifie: rep.xlsmModifie }, site);
+      d = nouveauDossier(client, annee, excel, { source: 'excel', sourceTxt: 'Rapport Excel (fichier du ' + fmtDate(rep.xlsmModifie) + ')', baseVersion: baseV, xlsmModifie: rep.xlsmModifie }, site, prest);
     }
   }
   d.meta.refTime = maintenant;
   d.saisie.entete.date = todayISO();
-  if (!d.saisie.entete.client) d.saisie.entete.client = client;
+  if (prest === '26' && !d.saisie.entete.client) d.saisie.entete.client = client;
   saveDossier(d);
   app.dossier = d; app.zi = 0; app.filtre = '';
   if (excel.alertes.length && choix === 'excel') await alerte('Attention', excel.alertes.join('\n'));
@@ -443,7 +1143,7 @@ async function envoyer() {
   saveDossier(d);
   const ancien = q.find(x => x.key === d.key);
   q = q.filter(x => x.key !== d.key);
-  q.push({ id: Date.now() + '-' + Math.random().toString(16).slice(2, 6), key: d.key, client: d.client, site: d.site || '', annee: d.annee,
+  q.push({ id: Date.now() + '-' + Math.random().toString(16).slice(2, 6), key: d.key, client: d.client, site: d.site || '', annee: d.annee, prest: d.prest || '26',
            saisie: JSON.parse(JSON.stringify(d.saisie)), rev: d.meta.rev,
            baseVersion: ancien ? ancien.baseVersion : d.meta.baseVersion, creeLe: new Date().toISOString(), etat: 'attente' });
   if (!qSave(q)) return alerte('Mémoire pleine', "Impossible d'enregistrer l'envoi sur ce téléphone. Libérez de la place.");
@@ -472,7 +1172,7 @@ async function flush() {
       if (!it) break;
       essaye.add(it.id);
       let rep;
-      try { rep = await api('envoyer', { client: it.client, site: it.site || '', annee: it.annee, saisie: it.saisie, baseVersion: it.baseVersion, appareil: nomAppareil() }, { timeout: 60000 }); }
+      try { rep = await api('envoyer', { client: it.client, site: it.site || '', annee: it.annee, prestation: it.prest || '26', saisie: it.saisie, baseVersion: it.baseVersion, appareil: nomAppareil() }, { timeout: 60000 }); }
       catch (e) { it.erreur = e.message; qSave(q); break; }
       const q2 = qLoad(); const cur = q2.find(x => x.id === it.id);
       if (!cur) continue;
@@ -480,7 +1180,7 @@ async function flush() {
         qSave(q2.filter(x => x.id !== it.id));
         majDossierEnvoye(it, rep);
         const conf = LS.get('sdn.conf', []);
-        conf.unshift({ key: it.key, client: it.client, site: it.site || '', annee: it.annee, version: rep.version, quand: rep.envoyeLe });
+        conf.unshift({ key: it.key, client: it.client, site: it.site || '', annee: it.annee, prest: it.prest || '26', version: rep.version, quand: rep.envoyeLe });
         LS.set('sdn.conf', conf.slice(0, 30));
       } else if (rep.code === 'CONFLIT') { cur.etat = 'conflit'; cur.serveur = rep.serveur; qSave(q2); }
       else if (rep.code === 'PIN') { cur.erreur = 'Code PIN refusé'; LS.del('sdn.pin'); qSave(q2); break; }
@@ -502,7 +1202,7 @@ async function resoudreConflit(id) {
     if (choix === 'excel') return alerte('Non disponible ici', "Pour repartir de l'Excel, téléchargez à nouveau le rapport depuis l'accueil.");
     if (d) LS.set('sdn.bak.' + d.key, d);
     qSave(q.filter(x => x.id !== id));
-    const n = nouveauDossier(it.client, it.annee, { entete: srv.entete, zones: srv.zones }, { source: 'saisie', sourceTxt: 'Reprise de votre saisie du ' + fmtQuand(srv.envoyeLe), baseVersion: srv.version, sentVersion: srv.version }, it.site);
+    const n = nouveauDossier(it.client, it.annee, { entete: srv.entete, zones: srv.zones, lignes: srv.lignes }, { source: 'saisie', sourceTxt: 'Reprise de votre saisie du ' + fmtQuand(srv.envoyeLe), baseVersion: srv.version, sentVersion: srv.version }, it.site, it.prest || '26');
     saveDossier(n);
     if (app.dossier && app.dossier.key === n.key) app.dossier = n;
     render();
@@ -554,10 +1254,10 @@ function render() {
   const bar = $('#bar'); bar.classList.add('hide'); bar.innerHTML = '';
   const v = app.view;
   if (v === 'home' || !app.dossier) viewHome();
-  else if (v === 'zones') viewZones();
-  else if (v === 'zone') viewZone();
-  else if (v === 'entete') viewEntete();
-  else if (v === 'recap') viewRecap();
+  else if (v === 'zones') (estTab(app.dossier) ? viewLignes() : viewZones());
+  else if (v === 'zone') (estTab(app.dossier) ? viewLigne() : viewZone());
+  else if (v === 'entete') (estTab(app.dossier) ? viewEnteteTab() : viewEntete());
+  else if (v === 'recap') (estTab(app.dossier) ? viewRecapTab() : viewRecap());
   if (app.keepScroll) { window.scrollTo(0, y); app.keepScroll = false; }
 }
 
@@ -584,7 +1284,9 @@ function viewHome() {
       ${app.sel.client && app.sites.length ? `<label class="l" for="sels">Site</label><select id="sels" data-act="selSite">${optsSites()}</select>` : ''}
       <label class="l" for="sela">Année</label>
       <select id="sela" data-act="selAnnee">${optsAnnees()}</select>
-      <button class="btn" data-act="dl" ${app.sel.client && app.sel.annee ? '' : 'disabled'}>⬇ Télécharger le rapport</button>
+      <label class="l" for="selp">Prestation (formulaire)</label>
+      <select id="selp" data-act="selPrest">${optsPrest()}</select>
+      <button class="btn" data-act="dl" ${app.sel.client && app.sel.annee && app.sel.prest ? '' : 'disabled'}>⬇ Télécharger le rapport</button>
       <button class="btn sec small" data-act="majListe">↻ Actualiser la liste des clients</button>`;
     const ds = listeDossiers();
     h += `<h2>Sur ce téléphone (hors connexion)</h2>`;
@@ -592,7 +1294,7 @@ function viewHome() {
     ds.forEach(d => {
       const etat = d.meta.dirty ? '<span class="chip warn">Non envoyé</span>' : (d.meta.sentVersion ? `<span class="chip ok">Envoyé v${d.meta.sentVersion}</span>` : '<span class="chip gris">Intact</span>');
       h += `<div class="card"><div style="font-weight:800">${esc(d.client)}${d.site ? ' — ' + esc(d.site) : ''} — ${esc(d.annee)} ${etat}</div>
-        <div class="muted">${d.saisie.zones.length} zones · ${esc(d.meta.sourceTxt || '')}</div>
+        <div class="muted">${esc(PRESTS[d.prest || '26'].nom)} · ${estTab(d) ? d.saisie.lignes.length + ' lignes' : d.saisie.zones.length + ' zones'} · ${esc(d.meta.sourceTxt || '')}</div>
         <div class="row"><button class="btn small" data-act="open" data-key="${esc(d.key)}">Ouvrir</button><button class="btn small ko" data-act="suppr" data-key="${esc(d.key)}">Retirer</button></div></div>`;
     });
   }
@@ -616,6 +1318,21 @@ function optsAnnees() {
   if (!app.annees.length) return '<option value="">Aucune année avec rapport</option>';
   return app.annees.map(a => `<option${a === app.sel.annee ? ' selected' : ''}>${esc(a)}</option>`).join('');
 }
+// Prestations proposées pour l'année choisie (celles dont le rapport existe ET que l'appli sait remplir)
+function prestDispo() {
+  const l = (app.prestParAnnee[app.sel.annee] || ['26']).filter(c => PRESTS_APPLI.includes(c));
+  return l.length ? l : [];
+}
+function choisirPrest() {
+  const l = prestDispo();
+  if (!l.includes(app.sel.prest)) app.sel.prest = l.includes('26') ? '26' : (l[0] || '');
+}
+function optsPrest() {
+  if (!app.sel.annee) return '<option value="">—</option>';
+  const l = prestDispo();
+  if (!l.length) return '<option value="">Aucun formulaire géré par l\'appli</option>';
+  return l.map(c => `<option value="${c}"${c === app.sel.prest ? ' selected' : ''}>${esc(nomPrest(c))}</option>`).join('');
+}
 // Année proposée : l'année en cours (2026 aujourd'hui, 2027 à partir de janvier), sinon la plus récente
 function anneeDefaut(liste) { const y = String(new Date().getFullYear()); return liste.includes(y) ? y : (liste[0] || ''); }
 
@@ -636,20 +1353,23 @@ async function chargerClients(forcer, silencieux) {
 async function chargerAnnees(client, site) {
   site = site || '';
   const cle = 'sdn.annees.' + client + (site ? '|' + site : '');
-  const cleS = 'sdn.sites.' + client;
+  const cleS = 'sdn.sites.' + client, cleP = 'sdn.prestations.' + client + (site ? '|' + site : '');
   app.annees = LS.get(cle) || [];
+  app.prestParAnnee = LS.get(cleP) || {};
   if (!site) app.sites = LS.get(cleS) || [];
   if (navigator.onLine) {
     try {
       const rep = await api('annees', { client, site });
       if (rep.ok) {
         app.annees = rep.annees; LS.set(cle, rep.annees);
+        app.prestParAnnee = rep.prestations || {}; LS.set(cleP, app.prestParAnnee);
         if (!site) { app.sites = rep.sites || []; LS.set(cleS, app.sites); }
       }
       else if (rep.code === 'PIN') return erreurServeur(rep);
     } catch (e) { /* on garde la liste en mémoire */ }
   }
   app.sel.annee = anneeDefaut(app.annees);
+  choisirPrest();
   LS.set('sdn.sel', app.sel);
 }
 
@@ -816,6 +1536,7 @@ function cible(el) {
 }
 
 function appliquer(el, valeur) {
+  if (estTab(app.dossier)) return appliquerLigne(el, valeur);
   const obj = cible(el); if (!obj) return false;
   const f = el.getAttribute('data-f'), z = app.dossier.saisie.zones[app.zi];
   if (f === 'battM' || f === 'battA') {
@@ -863,7 +1584,9 @@ document.addEventListener('change', async e => {
     else await chargerAnnees(app.sel.client, '');
     LS.set('sdn.sel', app.sel); render(); return;
   }
-  if (el.id === 'sela') { app.sel.annee = el.value; LS.set('sdn.sel', app.sel); return; }
+  if (el.id === 'sela') { app.sel.annee = el.value; choisirPrest(); LS.set('sdn.sel', app.sel); render(); return; }
+  if (el.id === 'selp') { app.sel.prest = el.value; LS.set('sdn.sel', app.sel); return; }
+  if (el.tagName !== 'SELECT' && el.hasAttribute('data-s') && estTab(app.dossier)) { changeLigne(el); return; }
   if (el.tagName === 'SELECT' && el.hasAttribute('data-s') && app.dossier) { app.keepScroll = true; if (appliquer(el, el.value)) render(); }
 });
 
@@ -873,7 +1596,8 @@ document.addEventListener('click', async e => {
   if (b.tagName === 'A') e.preventDefault();
   if (b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
   const d = app.dossier;
-  const z = d && d.saisie.zones[app.zi];
+  if (await actionTab(act, b)) return;
+  const z = d && d.saisie.zones && d.saisie.zones[app.zi];
   switch (act) {
     case 'go': ouvrir(b.getAttribute('data-v')); break;
     case 'pin': {
@@ -888,7 +1612,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'majListe': await chargerClients(true); render(); break;
-    case 'dl': telecharger(app.sel.client, app.sel.annee, app.sel.site); break;
+    case 'dl': telecharger(app.sel.client, app.sel.annee, app.sel.site, app.sel.prest || '26'); break;
     case 'open': { const k = b.getAttribute('data-key'); const x = loadDossier(k); if (x) { app.dossier = x; app.zi = 0; app.filtre = ''; ouvrir('zones'); } break; }
     case 'suppr': {
       const k = b.getAttribute('data-key'); const x = loadDossier(k);
@@ -934,9 +1658,9 @@ document.addEventListener('click', async e => {
 
 function exporterJson() {
   const d = app.dossier;
-  const blob = new Blob([JSON.stringify({ client: d.client, site: d.site || '', annee: d.annee, saisie: d.saisie }, null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ prestation: d.prest || '26', client: d.client, site: d.site || '', annee: d.annee, saisie: d.saisie }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = '26-SAISIE ' + (d.client + (d.site ? '_' + d.site : '')).replace(/[^\w\-]+/g, '_') + '_' + d.annee + '.json';
+  a.download = (d.prest || '26') + '-SAISIE ' + (d.client + (d.site ? '_' + d.site : '')).replace(/[^\w\-]+/g, '_') + '_' + d.annee + '.json';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 
@@ -973,12 +1697,14 @@ setInterval(() => { if (navigator.onLine && qLoad().some(x => x.etat === 'attent
 (async function init() {
   const sel0 = LS.get('sdn.sel'); if (sel0) app.sel = sel0;
   app.clients = LS.get('sdn.clients') || [];
-  app.sel.site = app.sel.site || '';
+  app.sel.site = app.sel.site || ''; app.sel.prest = app.sel.prest || '';
   if (app.sel.client) {
     app.sites = LS.get('sdn.sites.' + app.sel.client) || [];
     if (!app.sites.includes(app.sel.site)) app.sel.site = '';
     app.annees = LS.get('sdn.annees.' + app.sel.client + (app.sel.site ? '|' + app.sel.site : '')) || [];
+    app.prestParAnnee = LS.get('sdn.prestations.' + app.sel.client + (app.sel.site ? '|' + app.sel.site : '')) || {};
     if (!app.annees.includes(app.sel.annee)) app.sel.annee = anneeDefaut(app.annees);
+    choisirPrest();
   }
   render();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
