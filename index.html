@@ -450,8 +450,7 @@ function viewLignes() {
     if (l.fonct === '') nbVides++;
   });
   const bq = (i, v, on, cls) => `<button type="button" data-act="${v}" data-i="${i}" style="flex:0 0 auto;min-width:42px;padding:7px 0;margin:0;border-radius:8px;font-size:16px;border:1px solid ${on ? (cls === 'v' ? '#97C459' : '#F09595') : 'var(--line,#c8ccd2)'};background:${on ? (cls === 'v' ? '#EAF3DE' : '#FCEBEB') : '#fff'};color:${on ? (cls === 'v' ? '#27500A' : '#791F1F') : '#555'}">${cls === 'v' ? OK : KO}</button>`;
-  let vue = ['B', 'C', 'S'].includes(LS.get('sdn.vue')) ? LS.get('sdn.vue') : 'A';
-  if (vue === 'C' && !S.zoneKeys) vue = 'A';
+  let vue = vueDe(d.prest);   // présentation choisie pour ce formulaire (Réglages)
   let aff = groupes;
   if (vue === 'C' && groupes.length) {   // une zone par écran
     app.zc = Math.max(0, Math.min(app.zc || 0, groupes.length - 1));
@@ -1032,7 +1031,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.9.2';
+const APP_VERSION = '1.10.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1911,15 +1910,39 @@ function exporterJson() {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 
+/* Présentations de liste : une par formulaire, avec un aperçu dessiné dans les Réglages */
+const FORMS_VUE = [['27', 'Blocs de secours (27)'], ['28', 'Extincteurs (28)'], ['63', 'Alarme incendie (63)'], ['64', 'Désenfumage mécanique (64)'], ['65', 'Désenfumage habitation (65)']];
+const VUES_ZONE = [['A', 'A · Une ligne par équipement, sur 3 lignes'], ['B', 'B · Zones repliables'], ['Z', 'C · Barre de zone puis lignes de matériel'], ['C', 'D · Une zone par écran'], ['S', 'Classique (grosses cartes)']];
+const VUES_SIMPLE = [['A', 'A · Lignes compactes avec numéro'], ['S', 'Classique (grosses cartes)']];
+function vueDe(P) { const z = ['63', '65'].includes(P), v = LS.get('sdn.vue.' + P); return (z ? VUES_ZONE : VUES_SIMPLE).some(x => x[0] === v) ? v : 'A'; }
+function apercuVue(P, v) {
+  const z = ['63', '65'].includes(P);
+  const bt = (t, on, k) => `<span style="border:1px solid ${on ? (k ? '#F09595' : '#97C459') : '#c8ccd2'};background:${on ? (k ? '#FCEBEB' : '#EAF3DE') : '#fff'};border-radius:6px;padding:2px 8px;font-size:12px;color:#444">${t}</span>`;
+  const pil = (t, c) => `<span style="background:${c || '#0C447C'};color:#fff;border-radius:5px;padding:2px 6px;font-weight:700;font-size:11px">${t}</span>`;
+  const row = (a, b, on, bd) => `<div style="display:flex;align-items:center;gap:6px;padding:4px 6px;border-top:1px solid #dde1e6;background:${on ? '#f1f8e8' : 'transparent'}">${bd ? pil(bd) : ''}<span style="flex:1;font-size:12px;min-width:0"><b>${a}</b>${b ? `<br><span style="color:#666;font-size:11px">${b}</span>` : ''}</span>${bt('✔', on)}${bt('✘', false, 1)}</div>`;
+  const box = x => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-radius:8px;overflow:hidden">${x}</div>`;
+  const bat = '<div style="background:#06255e;color:#fff;border-radius:6px;border-bottom:2px solid #ff8a00;padding:3px 8px;font-weight:700;font-size:12px;margin-bottom:4px">🏢 Théâtre des Variétés</div>';
+  const zh = (t, ok, ex) => `<div style="display:flex;gap:6px;align-items:center;padding:4px 7px;background:${ok ? '#e3f2d3' : '#e3ecf8'};color:${ok ? '#27500A' : '#0C447C'};border:1px solid ${ok ? '#97C459' : '#9db8de'};border-radius:7px 7px 0 0;font-weight:700;font-size:12px;margin-top:4px">${pil('01-001')}<span style="flex:1">${t}</span><span>${ex || ''}</span></div>`;
+  let x;
+  if (v === 'S') x = `<div style="border:1px solid #c8ccd2;border-radius:8px;padding:8px;background:#fff;font-size:13px"><b>${z ? 'Escalier vers RDC' : 'n° 30-002 · Hall'}</b><br><span style="color:#666;font-size:12px">Neutronic · 2 détecteurs</span></div><div style="display:flex;gap:6px;margin-top:4px"><span style="flex:1;text-align:center;border:1px solid #c8ccd2;border-radius:6px;padding:6px;background:#fff;font-size:12px">✔ RAS</span><span style="flex:1;text-align:center;border:1px solid #c8ccd2;border-radius:6px;padding:6px;background:#fff;font-size:12px">✘ Anomalie</span></div>`;
+  else if (!z) x = box(row('Hall · Bât A', 'Finsecur · EGEE II', true, '30-002') + row('Couloir 1', 'Nugelec · BAES', false, '30-003'));
+  else if (v === 'A') x = bat + box(`<div style="padding:4px 6px;background:#f1f8e8"><div style="font-weight:700;font-size:12px">Escalier vers RDC · zone SS-1</div><div style="display:flex;align-items:center;gap:6px;margin-top:3px">${pil('01-001')}<span style="flex:1;font-size:11px">Neutronic · 5710R1<br><span style="border:1px solid #c8ccd2;border-radius:99px;padding:0 5px;background:#fff;color:#555">2 détecteurs</span> <span style="border:1px solid #c8ccd2;border-radius:99px;padding:0 5px;background:#fff;color:#555">Batt. 03/2024</span></span>${bt('✔', true)}${bt('✘', false, 1)}</div></div><div style="padding:4px 6px;border-top:1px solid #dde1e6"><div style="font-weight:700;font-size:12px">Couloir SAS n°1 · zone SS-1</div><div style="display:flex;align-items:center;gap:6px;margin-top:3px">${pil('02')}<span style="flex:1;font-size:11px">Finsecur · EGEE II</span>${bt('✔')}${bt('✘', false, 1)}</div></div>`);
+  else if (v === 'B') x = bat + `<div style="background:#e3f2d3;color:#27500A;border:1px solid #97C459;border-radius:7px;padding:4px 7px;font-weight:700;font-size:12px;display:flex;justify-content:space-between"><span>${pil('01-001')} Escalier · zone SS-1</span><span>3/3 ✔ ▾</span></div>` + zh('Couloir SAS n°1', false, '1/2 ▴').replace('border-radius:7px 7px 0 0;', 'border-radius:7px 7px 0 0;') + box(row('Détecteur', 'Aviss', true) + row('Déclencheur', 'Aviss', false));
+  else if (v === 'Z') x = bat + zh('Escalier vers RDC · zone SS-1', true, '3/3 ✔') + box(row('Neutronic · 5710R1 · 2 détecteurs', '', true) + row('Panol · 2 sonores', '', true));
+  else x = `<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">‹</span><b style="flex:1;text-align:center">Zone 2 sur 8</b><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">›</span></div>` + zh('Couloir SAS n°1 · zone SS-1', false, '0/2') + box(row('Neutronic · 2 détecteurs', '', false) + row('Panol · 2 sonores', '', false)) + `<div style="background:#0C447C;color:#fff;border-radius:7px;text-align:center;padding:6px;font-size:12px;margin-top:4px">✔ Valider la zone et passer à la suivante ›</div>`;
+  return `<div style="background:#eef1f5;border-radius:8px;padding:6px;margin:4px 0 8px">${x}</div>`;
+}
 function reglages() {
+  const secVues = FORMS_VUE.map(([P, nom]) => { const z = ['63', '65'].includes(P), cur = vueDe(P); return `<label class="l">${esc(nom)}</label><select data-vue="${P}">${(z ? VUES_ZONE : VUES_SIMPLE).map(([k, t]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><div id="apv${P}">${apercuVue(P, cur)}</div>`; }).join('');
   modal(`<h3>Réglages</h3>
     <label class="l">Votre nom (technicien)</label>
     <input type="text" id="rnom" value="${esc(LS.get('sdn.nom') || '')}" placeholder="Ex. : Loïc" autocapitalize="words">
     <p class="muted">Il est enregistré avec chaque envoi et affiché lors de l'import dans Excel.</p>
     <label class="l">Taille de l'affichage</label>
     <select id="rtaille"><option value="C"${LS.get('sdn.taille') !== 'G' ? ' selected' : ''}>Compact (plus de contenu à l'écran)</option><option value="G"${LS.get('sdn.taille') === 'G' ? ' selected' : ''}>Grand (gros boutons)</option></select>
-    <label class="l">Présentation de la liste des lignes</label>
-    <select id="rvue"><option value="A"${!['B', 'C', 'S'].includes(LS.get('sdn.vue')) ? ' selected' : ''}>A · Encadré par zone (compact)</option><option value="B"${LS.get('sdn.vue') === 'B' ? ' selected' : ''}>B · Zones repliables</option><option value="C"${LS.get('sdn.vue') === 'C' ? ' selected' : ''}>C · Une zone par écran</option><option value="S"${LS.get('sdn.vue') === 'S' ? ' selected' : ''}>Classique (grosses cartes)</option></select>
+    <h3 style="margin-top:14px">Présentation des listes</h3>
+    <p class="muted">Choisissez une présentation par formulaire : l'aperçu s'affiche sous le choix.</p>
+    ${secVues}
     <label class="l">Adresse du script (Apps Script)</label>
     <input type="text" id="rurl" value="${esc(LS.get('sdn.url') || '')}" placeholder="${esc(URL_SCRIPT.startsWith('__') ? 'https://script.google.com/macros/s/…/exec' : URL_SCRIPT)}">
     <p class="muted">Laissez vide pour utiliser l'adresse intégrée à l'appli.</p>
@@ -1929,7 +1952,7 @@ function reglages() {
     <button class="btn ko small" data-pick="">Fermer</button>`, async v => {
     const u = ($('#rurl') ? $('#rurl').value : '').trim();
     const nm = ($('#rnom') ? $('#rnom').value : '').trim();
-    if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); if ($('#rvue')) LS.set('sdn.vue', $('#rvue').value); if ($('#rtaille')) LS.set('sdn.taille', $('#rtaille').value); render(); }
+    if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); document.querySelectorAll('select[data-vue]').forEach(s => LS.set('sdn.vue.' + s.getAttribute('data-vue'), s.value)); if ($('#rtaille')) LS.set('sdn.taille', $('#rtaille').value); render(); }
     if (v === 'save') { if (u) LS.set('sdn.url', u); else LS.del('sdn.url'); render(); }
     if (v === 'pin') { LS.del('sdn.pin'); render(); }
     if (v === 'test') {
@@ -1939,6 +1962,8 @@ function reglages() {
       catch (e) { attente(null); alerte('Connexion', e.message); }
     }
   });
+  const mb = $('#modalbox'); mb.style.maxHeight = '88vh'; mb.style.overflowY = 'auto';
+  mb.querySelectorAll('select[data-vue]').forEach(s => s.addEventListener('change', () => { const P = s.getAttribute('data-vue'); $('#apv' + P).innerHTML = apercuVue(P, s.value); }));
 }
 
 /* =====================================================================
