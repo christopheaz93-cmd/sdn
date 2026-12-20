@@ -77,7 +77,6 @@ body.cpt{font-size:16px;line-height:1.35}
 .cpt h2{font-size:17px;margin:14px 0 6px}
 .cpt label.l{font-size:12px;margin:10px 0 3px;letter-spacing:.02em}
 .cpt input[type=text],.cpt input[type=number],.cpt input[type=tel],.cpt input[type=password],.cpt input[type=date],.cpt input[type=month],.cpt select,.cpt textarea{min-height:44px;border-width:2px;border-radius:10px;padding:6px 10px;font-size:17px}
-.cpt input[type=date],.cpt input[type=month]{width:100%;max-width:100%;-webkit-appearance:none;appearance:none;background:#fff}
 .cpt textarea{min-height:84px}
 .cpt .btn{min-height:50px;font-size:17px;border-width:2px;border-radius:12px;padding:8px 12px;margin:8px 0;box-shadow:0 2px 0 var(--bleu2)}
 .cpt .btn.sec{box-shadow:0 2px 0 #b7c3d9}.cpt .btn.ko{box-shadow:0 2px 0 #e5b3bb}.cpt .btn.ok{box-shadow:0 2px 0 #04501d}
@@ -491,14 +490,20 @@ function viewLignes() {
   bar.innerHTML = `<button class="p" data-act="go" data-v="recap">Récap et envoi ›</button>`;
 }
 
+function affDate(t, v) {
+  if (!v) return '';
+  const m = String(v).match(t === 'mois' ? /^(\d{4})-(\d{2})/ : /^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? (t === 'mois' ? m[2] + '/' + m[1] : m[3] + '/' + m[2] + '/' + m[1]) : String(v);
+}
 function champHTML(P, l, c, L) {
   const a = `data-s="l" data-f="${c.k}"`;
   const lab = `<label class="l">${esc(c.l)}</label>`;
   switch (c.t) {
     case 'txt': return lab + `<input type="text" ${a} value="${esc(l[c.k])}">`;
     case 'year': return lab + `<input type="text" inputmode="numeric" maxlength="4" ${a} data-rule="1" value="${esc(l[c.k])}">`;
-    case 'date': return lab + `<input type="date" ${a} value="${esc(l[c.k])}">`;
-    case 'mois': return lab + `<input type="month" ${a} data-rule="1" value="${esc(l[c.k])}">`;
+    // dates saisies au clavier numérique (JJ/MM/AAAA, MM/AAAA) : les champs date natifs de l'iPhone s'affichent vides ou invisibles
+    case 'date': return lab + `<input type="text" inputmode="numeric" maxlength="10" placeholder="JJ/MM/AAAA" ${a} value="${esc(affDate('date', l[c.k]))}">`;
+    case 'mois': return lab + `<input type="text" inputmode="numeric" maxlength="7" placeholder="MM/AAAA" ${a} data-rule="1" value="${esc(affDate('mois', l[c.k]))}">`;
     case 'int': return lab + `<input type="text" inputmode="numeric" ${a} value="${esc(l[c.k])}">`;
     case 'dec': return lab + `<input type="text" inputmode="decimal" ${a} data-rule="1" value="${esc(l[c.k])}">`;
     case 'sel': return lab + `<select ${a}><option value="">—</option>${c.opts.map(o => `<option${l[c.k] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
@@ -607,6 +612,15 @@ function appliquerLigne(el, v) {
     for (let i = a; i <= b; i++) ls[i][f] = v;
     modifie(null);
     return false;
+  }
+  if (c && (c.t === 'mois' || c.t === 'date')) {   // saisie « MM/AAAA » ou « JJ/MM/AAAA » : on met les / tout seul, on range en AAAA-MM(-JJ)
+    const mois = c.t === 'mois', dg = String(v).replace(/\D/g, '').slice(0, mois ? 6 : 8);
+    el.value = mois ? (dg.length > 2 ? dg.slice(0, 2) + '/' + dg.slice(2) : dg)
+      : (dg.length > 4 ? dg.slice(0, 2) + '/' + dg.slice(2, 4) + '/' + dg.slice(4) : dg.length > 2 ? dg.slice(0, 2) + '/' + dg.slice(2) : dg);
+    let r = '';
+    if (mois && dg.length === 6 && +dg.slice(0, 2) >= 1 && +dg.slice(0, 2) <= 12) r = dg.slice(2) + '-' + dg.slice(0, 2);
+    if (!mois && dg.length === 8 && +dg.slice(2, 4) >= 1 && +dg.slice(2, 4) <= 12 && +dg.slice(0, 2) >= 1 && +dg.slice(0, 2) <= 31) r = dg.slice(4) + '-' + dg.slice(2, 4) + '-' + dg.slice(0, 2);
+    l[f] = r; modifie(null); return false;
   }
   l[f] = f === 'annee' ? String(v).replace(/\D/g, '').slice(0, 4) : (c && c.t === 'int' ? String(v).replace(/\D/g, '') : v);
   modifie(null);
@@ -986,7 +1000,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
