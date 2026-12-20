@@ -792,7 +792,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = '__URL_SCRIPT__';
@@ -1360,7 +1360,7 @@ async function chargerAnnees(client, site) {
   if (!site) app.sites = LS.get(cleS) || [];
   if (navigator.onLine) {
     try {
-      const rep = await api('annees', { client, site });
+      const rep = await api('annees', { client, site }, { timeout: 120000 });
       if (rep.ok) {
         app.annees = rep.annees; LS.set(cle, rep.annees);
         app.prestParAnnee = rep.prestations || {}; LS.set(cleP, app.prestParAnnee);
@@ -1368,7 +1368,7 @@ async function chargerAnnees(client, site) {
       }
       else if (rep.code === 'PIN') return erreurServeur(rep);
       else { app.annees = []; app.prestParAnnee = {}; if (!site) app.sites = []; app.errAnnees = (rep.code === 'INTROUVABLE') ? 'Dossier introuvable sur le Drive (renommé ?) : touchez « Actualiser la liste des clients »' : (rep.message || 'Erreur du serveur'); }
-    } catch (e) { /* on garde la liste en mémoire */ }
+    } catch (e) { app.errAnnees = (e && e.name === 'AbortError') ? 'Le Drive n\'a pas répondu à temps : réessayez' : 'Réseau : ' + (e.message || 'erreur'); }
   }
   app.sel.annee = anneeDefaut(app.annees);
   choisirPrest();
@@ -1613,7 +1613,7 @@ document.addEventListener('click', async e => {
       } catch (x) { attente(null); await alerte('Réseau', x.message); }
       break;
     }
-    case 'majListe': await chargerClients(true); render(); break;
+    case 'majListe': { await chargerClients(true); if (app.sel.client) await chargerAnnees(app.sel.client, app.sel.site); render(); await alerte('Liste actualisée', app.clients.length + ' clients.' + (app.errAnnees ? '\n' + app.errAnnees : '')); break; }
     case 'dl': telecharger(app.sel.client, app.sel.annee, app.sel.site, app.sel.prest || '26'); break;
     case 'open': { const k = b.getAttribute('data-key'); const x = loadDossier(k); if (x) { app.dossier = x; app.zi = 0; app.filtre = ''; ouvrir('zones'); } break; }
     case 'suppr': {
