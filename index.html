@@ -613,6 +613,37 @@ function appliquerLigne(el, v) {
   return false;   // pas de rafraîchissement pendant la frappe
 }
 
+// Suggestions filtrées pendant la frappe (marque, modèle, référence, emplacement…)
+function fermerSugg() { const s = document.getElementById('sugg'); if (s) s.remove(); }
+function majSugg(el) {
+  fermerSugg();
+  const d = app.dossier; if (!d || !estTab(d) || app.view !== 'zone' || el.getAttribute('data-s') !== 'l') return;
+  const l = d.saisie.lignes[app.zi], S = SCHEMAS[d.prest], f = el.getAttribute('data-f'), c = S.cols.find(x => x.k === f);
+  if (!l || !c || c.t !== 'list') return;
+  const t = norm(el.value);
+  let items = S.datalist(listesDe(d.prest), l, c);
+  if (t) {
+    const deb = items.filter(([v, x]) => norm(v).startsWith(t));
+    const ctn = items.filter(([v, x]) => !norm(v).startsWith(t) && norm(v + ' ' + (x || '')).includes(t));
+    items = deb.concat(ctn);
+  }
+  if (!items.length || (items.length === 1 && norm(items[0][0]) === t)) return;
+  const box = document.createElement('div'); box.id = 'sugg';
+  box.style.cssText = 'max-height:210px;overflow:auto;border:2px solid #0a3a8f;border-radius:10px;background:#fff;margin:3px 0 6px;box-shadow:0 4px 10px rgba(0,0,0,.18)';
+  box.innerHTML = items.slice(0, 40).map(([v, x], i) => `<div data-sg="${i}" style="padding:9px 12px;border-top:${i ? 1 : 0}px solid #e3e7ee;font-size:16px"><b>${esc(v)}</b>${x ? ` <span style="color:#666;font-size:13px">${esc(x)}</span>` : ''}</div>`).join('') + (items.length > 40 ? `<div style="padding:6px 12px;color:#666;font-size:13px">… ${items.length - 40} autres : continuez à taper</div>` : '');
+  box._items = items;
+  el.closest('.row').insertAdjacentElement('afterend', box);
+  box.addEventListener('pointerdown', e => {
+    const r = e.target.closest('[data-sg]'); if (!r) return;
+    e.preventDefault();
+    const it = box._items[+r.getAttribute('data-sg')]; if (!it) return;
+    l[f] = it[0]; fermerSugg(); reglesLigne(l, f); modifie(null); app.keepScroll = true; render();
+  });
+}
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input[data-s="l"]')) majSugg(e.target); });
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input[data-s="l"]')) majSugg(e.target); });
+document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('input[data-s="l"]')) setTimeout(fermerSugg, 200); });
+
 // Valeur validée (quitter le champ, choisir dans la liste) : on applique les règles du formulaire
 function changeLigne(el) {
   const d = app.dossier, l = d.saisie.lignes[app.zi]; if (!l) return;
@@ -955,7 +986,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
