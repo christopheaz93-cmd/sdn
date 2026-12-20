@@ -467,6 +467,21 @@ function viewLignes() {
         derBat = l0.bat;
         h += `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(l0.bat || '(bâtiment non renseigné)')}</div>`;
       }
+      if (vue === 'A') {   // 63/65 présentation A : chaque équipement sur 3 lignes, sans bandeau de zone
+        h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-radius:10px;overflow:hidden;margin-top:8px">`;
+        g.idx.forEach((i, j) => {
+          const l = ls[i], nb = String(l.ident || '');
+          const titre = [l.empl, l.zone !== '' ? 'zone ' + l.zone : ''].filter(x => x !== '' && x != null).join(' · ') || '(emplacement non renseigné)';
+          const marq = [l.marque, l.modele].filter(Boolean).join(' · ');
+          const puces = S.cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => `${l[c.k]} ${c.l.toLowerCase()}`);
+          if (l.batt) puces.push('Batt. ' + affDate('mois', l.batt) + (battAncienne(l.batt) ? ' ⚠' : ''));
+          const pu = puces.map(p => `<span style="display:inline-block;background:#fff;border:1px solid #c8ccd2;border-radius:999px;padding:1px 7px;margin:2px 3px 0 0;font-size:12px;color:#555;white-space:nowrap">${esc(p)}</span>`).join('');
+          const bdg = `<div style="flex:0 0 auto;min-width:48px;max-width:92px;text-align:center;padding:11px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 17 : nb.length <= 6 ? 15 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`;
+          h += `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:5px">${esc(titre)}</div><div style="display:flex;align-items:center;gap:8px">${bdg}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-size:13px;color:#222">${esc(marq || '(marque / modèle non renseignés)')}</div><div>${pu}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
+        });
+        h += `</div>`;
+        return;
+      }
       const nom = [l0.empl, l0.zone !== '' ? 'zone ' + l0.zone : ''].filter(x => x !== '' && x != null).join(' · ') || '(zone sans nom)';
       const idb = l0.ident !== '' && l0.ident != null ? `<span style="flex:0 0 auto;background:#0C447C;color:#fff;border-radius:7px;padding:4px 8px;font-weight:800;font-size:${String(l0.ident).length <= 6 ? 17 : 13}px;overflow-wrap:anywhere;max-width:96px;text-align:center;line-height:1.1">${esc(l0.ident)}</span>` : '';
       const fini = ok + ko === n;
@@ -1017,7 +1032,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.9.2';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
