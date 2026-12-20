@@ -457,20 +457,32 @@ function parseTableau(P, b64) {
   return { entete, lignes, alertes: [], ancien: false };
 }
 
-/* ---------- Présentations B, C, D, E du formulaire 28 (extincteurs) ---------- */
-function vue28(ls, f, vue, bq) {
+// 28 : « Remplacé » -> année de mise en service = année en cours ; « Quinquennale » -> date de dernière recharge = aujourd'hui
+function apresTick28(l, f) {
+  if (!app.dossier || app.dossier.prest !== '28' || l[f] !== OK) return;
+  const n = new Date(), p = x => String(x).padStart(2, '0');
+  if (f === 'remp') { l.annee = String(n.getFullYear()); regleAge28(l); }
+  if (f === 'quinq') l.recharge = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+}
+
+/* ---------- Présentations B, C, D, E du formulaire 28 (extincteurs) et 27 (blocs) ---------- */
+function vue28(ls, f, vue, bq, P) {
+  const p27 = P === '27';
   const vis = []; ls.forEach((l, i) => { if (!f || Object.values(l).join(' ').toLowerCase().includes(f)) vis.push(i); });
   const fond = l => l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent';
   const bdg = l => { const nb = String(l.etiq || ''); return `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
   const vieux = l => { const y = parseInt(l.annee, 10); return y >= 1900 && new Date().getFullYear() - y > 10; };
-  const desc = l => [l.marque, l.modele, l.annee].filter(x => x !== '' && x != null).join(' · ') + (vieux(l) ? ' ⚠ +10 ans' : '');
+  const typ = l => l.baes ? 'BAES' : l.baeh ? 'BAEH' : l.mixte ? 'BAES+BAEH' : '';
+  const desc = l => p27 ? [l.marque, l.ref].filter(x => x !== '' && x != null).join(' · ') : [l.marque, l.modele, l.annee].filter(x => x !== '' && x != null).join(' · ') + (vieux(l) ? ' ⚠ +10 ans' : '');
+  const chip = (t, k) => `<span style="display:inline-block;padding:2px 7px;border-radius:5px;font-size:12px;font-weight:700;border:1px solid ${k ? '#8cc7e8' : '#e5c76b'};background:${k ? '#dff3ff' : '#fff3cd'};color:${k ? '#0a4a6b' : '#6b5200'}">${t}</span>`;
+  const chips = (l, g) => `<div style="display:flex;gap:6px;margin-top:${g ? 10 : 5}px;flex-wrap:wrap">${typ(l) ? chip(typ(l)) : '<span style="font-size:12px;color:#b45309">⚠ type non renseigné (choisir la référence)</span>'}${l.sati === OK ? chip('SATI', 1) : ''}</div>`;
   const pil = (i, l, k, t, g) => `<button type="button" data-act="tickL" data-i="${i}" data-f="${k}" style="flex:1 1 0;min-width:0;margin:0;padding:${g ? 12 : 6}px 2px;border-radius:8px;font-size:${g ? 14 : 13}px;border:1px solid ${l[k] === OK ? '#97C459' : '#c8ccd2'};background:${l[k] === OK ? '#EAF3DE' : '#fff'};color:${l[k] === OK ? '#27500A' : '#555'}">${t}</button>`;
-  const pils = (i, l, g) => `<div style="display:flex;gap:5px;margin-top:${g ? 10 : 5}px">${pil(i, l, 'ann', 'Annuelle', g)}${pil(i, l, 'quinq', 'Quinq.', g)}${pil(i, l, 'corr', 'Corr.', g)}${pil(i, l, 'remp', 'Remplacé', g)}</div>`;
-  const titre = l => esc(l.empl || '(sans emplacement)') + (l.niveau !== '' && l.niveau != null ? ` <span style="font-weight:400;color:#555">niv. ${esc(l.niveau)}</span>` : '');
+  const pils = (i, l, g) => p27 ? chips(l, g) : `<div style="display:flex;gap:5px;margin-top:${g ? 10 : 5}px">${pil(i, l, 'ann', 'Annuelle', g)}${pil(i, l, 'quinq', 'Quinq.', g)}${pil(i, l, 'corr', 'Corr.', g)}${pil(i, l, 'remp', 'Remplacé', g)}</div>`;
+  const titre = l => esc(l.empl || (p27 && l.autre) || '(sans emplacement)') + (l.niveau !== '' && l.niveau != null ? ` <span style="font-weight:400;color:#555">niv. ${esc(l.niveau)}</span>` : '');
   const compact = (i, j) => { const l = ls[i]; return `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit"><div style="font-weight:600;font-size:15px;line-height:1.25">${titre(l)}</div><div style="font-size:12px;color:#666">${esc(desc(l))}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`; };
   const box = (x, haut) => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;${haut ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:8px'};overflow:hidden">${x}</div>`;
   const band = b => `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
-  if (!vis.length) return '<div class="muted" style="margin:12px 0">Aucun extincteur.</div>';
+  if (!vis.length) return '<div class="muted" style="margin:12px 0">Aucune ligne.</div>';
   let h = '';
   if (vue === 'B') {
     let der = null, buf = '';
@@ -499,8 +511,8 @@ function vue28(ls, f, vue, bq) {
   if (vue === 'D') {
     app.zc = Math.max(0, Math.min(app.zc || 0, vis.length - 1));
     const i = vis[app.zc], l = ls[i];
-    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Extincteur ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
-    h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-radius:10px;padding:10px;margin-top:8px"><div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${titre(l)}</div><div style="font-size:13px;color:#555">${esc([l.bat, desc(l)].filter(Boolean).join(' · '))}${l.pression === OK ? ' · pression permanente' : ''}</div></div></div>${pils(i, l, true)}<div style="display:flex;gap:6px;margin-top:10px"><button type="button" data-act="qok" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === OK ? '#97C459' : '#c8ccd2'};background:${l.fonct === OK ? '#EAF3DE' : '#fff'}">${OK} Fonctionnel</button><button type="button" data-act="qko" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === KO ? '#F09595' : '#c8ccd2'};background:${l.fonct === KO ? '#FCEBEB' : '#fff'}">${KO} Anomalie</button></div><button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:8px">Ouvrir la fiche complète</button></div>`;
+    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">${p27 ? 'Bloc' : 'Extincteur'} ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
+    h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-radius:10px;padding:10px;margin-top:8px"><div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${titre(l)}</div><div style="font-size:13px;color:#555">${esc([l.bat, desc(l)].filter(Boolean).join(' · '))}${!p27 && l.pression === OK ? ' · pression permanente' : ''}</div></div></div>${pils(i, l, true)}<div style="display:flex;gap:6px;margin-top:10px"><button type="button" data-act="qok" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === OK ? '#97C459' : '#c8ccd2'};background:${l.fonct === OK ? '#EAF3DE' : '#fff'}">${OK} Fonctionnel</button><button type="button" data-act="qko" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === KO ? '#F09595' : '#c8ccd2'};background:${l.fonct === KO ? '#FCEBEB' : '#fff'}">${KO} Anomalie</button></div><button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:8px">Ouvrir la fiche complète</button></div>`;
     h += `<button type="button" class="btn" data-act="okSuiv" data-i="${i}" style="margin-top:10px">${OK} Valider et passer au suivant ›</button>`;
     return h;
   }
@@ -544,7 +556,7 @@ function viewLignes() {
   const bq = (i, v, on, cls) => `<button type="button" data-act="${v}" data-i="${i}" style="flex:0 0 auto;min-width:42px;padding:7px 0;margin:0;border-radius:8px;font-size:16px;border:1px solid ${on ? (cls === 'v' ? '#97C459' : '#F09595') : 'var(--line,#c8ccd2)'};background:${on ? (cls === 'v' ? '#EAF3DE' : '#FCEBEB') : '#fff'};color:${on ? (cls === 'v' ? '#27500A' : '#791F1F') : '#555'}">${cls === 'v' ? OK : KO}</button>`;
   let vue = vueDe(d.prest);   // présentation choisie pour ce formulaire (Réglages)
   let aff = groupes;
-  if (d.prest === '28' && 'BCDE'.includes(vue)) { h += vue28(ls, f, vue, bq); aff = []; }
+  if ((d.prest === '28' || d.prest === '27') && 'BCDE'.includes(vue)) { h += vue28(ls, f, vue, bq, d.prest); aff = []; }
   else if (vue === 'C' && S.zoneKeys && groupes.length) {   // une zone par écran
     app.zc = Math.max(0, Math.min(app.zc || 0, groupes.length - 1));
     aff = [groupes[app.zc]];
@@ -832,12 +844,14 @@ async function actionTab(act, b) {
       const f = b.getAttribute('data-f');
       l[f] = l[f] === OK ? '' : OK;
       if (l[f] === OK) (S.excl || []).forEach(g => { if (g.includes(f)) g.forEach(k => { if (k !== f) l[k] = ''; }); });
+      apresTick28(l, f);
       modifie(null); app.keepScroll = true; render(); return true;
     }
     case 'tickL': {   // pastille de vérification (28, présentations B/D) sur une ligne de la liste
       const x = ls[+b.getAttribute('data-i')], f = b.getAttribute('data-f'); if (!x) return true;
       x[f] = x[f] === OK ? '' : OK;
       if (x[f] === OK) (S.excl || []).forEach(g => { if (g.includes(f)) g.forEach(k => { if (k !== f) x[k] = ''; }); });
+      apresTick28(x, f);
       modifie(null); app.keepScroll = true; render(); return true;
     }
     case 'plie28': { const k = b.getAttribute('data-k'); app.plie28 = app.plie28 || {}; app.plie28[k] = b.getAttribute('data-r') !== '1'; app.keepScroll = true; render(); return true; }
@@ -1146,7 +1160,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.14.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2059,7 +2073,8 @@ const FORMS_VUE = [['27', 'Blocs de secours (27)'], ['28', 'Extincteurs (28)'], 
 const VUES_ZONE = [['A', 'A · Une ligne par équipement, sur 3 lignes'], ['B', 'B · Zones repliables'], ['Z', 'C · Barre de zone puis lignes de matériel'], ['C', 'D · Une zone par écran'], ['S', 'Classique (grosses cartes)']];
 const VUES_SIMPLE = [['A', 'A · Lignes compactes avec numéro'], ['S', 'Classique (grosses cartes)']];
 const VUES_28 = [['A', 'A · Lignes compactes avec numéro'], ['B', 'B · Les 4 vérifications sur la ligne'], ['C', 'C · Par niveau (bandeaux repliables)'], ['D', 'D · Un extincteur par écran'], ['E', 'E · Onglets À faire / Faits'], ['S', 'Classique (grosses cartes)']];
-const vuesDe = P => ['63', '65'].includes(P) ? VUES_ZONE : P === '28' ? VUES_28 : VUES_SIMPLE;
+const VUES_27 = [['A', 'A · Lignes compactes avec numéro'], ['B', 'B · Type et SATI sur la ligne'], ['C', 'C · Par niveau (bandeaux repliables)'], ['D', 'D · Un bloc par écran'], ['E', 'E · Onglets À faire / Faits'], ['S', 'Classique (grosses cartes)']];
+const vuesDe = P => ['63', '65'].includes(P) ? VUES_ZONE : P === '28' ? VUES_28 : P === '27' ? VUES_27 : VUES_SIMPLE;
 function vueDe(P) { const v = LS.get('sdn.vue.' + P); return vuesDe(P).some(x => x[0] === v) ? v : 'A'; }
 const APERCU_DATA = {
   '63': { bat: 'Théâtre des Variétés', z1: 'Escalier vers RDC · zone SS-1', z2: 'Couloir SAS n°1 · zone SS-1', id1: '01-001', id2: '02', e1: 'Neutronic · 5710R1', p1: ['2 détecteurs', 'Batt. 03/2024'], e2: 'Finsecur · EGEE II', p2: [], b1: ['Détecteur', 'Aviss'], b2: ['Déclencheur', 'Aviss'], r1: 'Neutronic · 5710R1 · 2 détecteurs', r2: 'Panol · 2 sonores', n: 'Zone 2 sur 8' },
@@ -2079,13 +2094,13 @@ function apercuVue(P, v) {
   const pills = a => a.map(t => ` <span style="border:1px solid #c8ccd2;border-radius:99px;padding:0 5px;background:#fff;color:#555">${t}</span>`).join('');
   let x;
   if (v === 'S') x = `<div style="border:1px solid #c8ccd2;border-radius:8px;padding:8px;background:#fff;font-size:13px"><b>${z ? D.z1.split(' · ')[0] : D.l1}</b><br><span style="color:#666;font-size:12px">${z ? D.r1 : D.d1}</span></div><div style="display:flex;gap:6px;margin-top:4px"><span style="flex:1;text-align:center;border:1px solid #c8ccd2;border-radius:6px;padding:6px;background:#fff;font-size:12px">✔ RAS</span><span style="flex:1;text-align:center;border:1px solid #c8ccd2;border-radius:6px;padding:6px;background:#fff;font-size:12px">✘ Anomalie</span></div>`;
-  else if (P === '28' && ['B', 'C', 'D', 'E'].includes(v)) {
+  else if ((P === '28' || P === '27') && ['B', 'C', 'D', 'E'].includes(v)) {
     const ch = (t, on) => `<span style="flex:1;text-align:center;border:1px solid ${on ? '#97C459' : '#c8ccd2'};background:${on ? '#EAF3DE' : '#fff'};border-radius:6px;padding:${v === 'D' ? 8 : 3}px 0;font-size:11px">${t}</span>`;
-    const quat = on => `<div style="display:flex;gap:4px;margin-top:3px">${ch('Annuelle', on)}${ch('Quinq.')}${ch('Corr.')}${ch('Remplacé')}</div>`;
+    const quat = on => P === '27' ? `<div style="display:flex;gap:4px;margin-top:3px"><span style="border:1px solid #e5c76b;background:#fff3cd;color:#6b5200;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700">${on ? 'BAES' : 'BAEH'}</span>${on ? '<span style="border:1px solid #8cc7e8;background:#dff3ff;color:#0a4a6b;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700">SATI</span>' : ''}</div>` : `<div style="display:flex;gap:4px;margin-top:3px">${ch('Annuelle', on)}${ch('Quinq.')}${ch('Corr.')}${ch('Remplacé')}</div>`;
     const bnd = '<div style="background:#06255e;color:#fff;border-radius:6px;border-bottom:2px solid #ff8a00;padding:3px 8px;font-weight:700;font-size:12px;margin-bottom:4px">🏢 Bât A</div>';
-    if (v === 'B') x = bnd + box(`<div style="padding:4px 6px;background:#f1f8e8"><div style="font-weight:700;font-size:12px">${D.l1}</div><div style="display:flex;align-items:center;gap:6px;margin-top:3px">${pil(D.i1)}<span style="flex:1;font-size:11px">${D.d1}</span>${bt('✔', true)}${bt('✘', false, 1)}</div>${quat(true)}</div><div style="padding:4px 6px;border-top:1px solid #dde1e6"><div style="font-weight:700;font-size:12px">${D.l2}</div><div style="display:flex;align-items:center;gap:6px;margin-top:3px">${pil(D.i2)}<span style="flex:1;font-size:11px">${D.d2} ⚠ +10 ans</span>${bt('✔')}${bt('✘', false, 1)}</div>${quat(false)}</div>`);
+    if (v === 'B') x = bnd + box(`<div style="padding:4px 6px;background:#f1f8e8"><div style="font-weight:700;font-size:12px">${D.l1}</div><div style="display:flex;align-items:center;gap:6px;margin-top:3px">${pil(D.i1)}<span style="flex:1;font-size:11px">${D.d1}</span>${bt('✔', true)}${bt('✘', false, 1)}</div>${quat(true)}</div><div style="padding:4px 6px;border-top:1px solid #dde1e6"><div style="font-weight:700;font-size:12px">${D.l2}</div><div style="display:flex;align-items:center;gap:6px;margin-top:3px">${pil(D.i2)}<span style="flex:1;font-size:11px">${D.d2}${P === '28' ? ' ⚠ +10 ans' : ''}</span>${bt('✔')}${bt('✘', false, 1)}</div>${quat(false)}</div>`);
     else if (v === 'C') x = bnd + zh('Niveau 0', true, '3/3 ✔ ▾', '') .replace(pil(''), '') + zh('Niveau −1', false, '1/4 ▴', '').replace(pil(''), '') + box(row(D.l2, D.d2, false, D.i2) + row('Local vélos', 'Desautel · PP 6 kg', false, 'A-016'));
-    else if (v === 'D') x = `<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">‹</span><b style="flex:1;text-align:center">Extincteur 14 sur 38</b><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">›</span></div><div style="background:#fff;border:1px solid #c8ccd2;border-radius:8px;padding:6px;margin-top:4px">${pil(D.i1)} <b style="font-size:12px">${D.l1}</b><div style="font-size:11px;color:#666">${D.d1}</div>${quat(true)}<div style="display:flex;gap:4px;margin-top:4px">${ch('✔ Fonctionnel', true)}${ch('✘ Anomalie')}</div></div><div style="background:#0C447C;color:#fff;border-radius:7px;text-align:center;padding:6px;font-size:12px;margin-top:4px">✔ Valider et passer au suivant ›</div>`;
+    else if (v === 'D') x = `<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">‹</span><b style="flex:1;text-align:center">${P === '27' ? 'Bloc 12 sur 52' : 'Extincteur 14 sur 38'}</b><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">›</span></div><div style="background:#fff;border:1px solid #c8ccd2;border-radius:8px;padding:6px;margin-top:4px">${pil(D.i1)} <b style="font-size:12px">${D.l1}</b><div style="font-size:11px;color:#666">${D.d1}</div>${quat(true)}<div style="display:flex;gap:4px;margin-top:4px">${ch('✔ Fonctionnel', true)}${ch('✘ Anomalie')}</div></div><div style="background:#0C447C;color:#fff;border-radius:7px;text-align:center;padding:6px;font-size:12px;margin-top:4px">✔ Valider et passer au suivant ›</div>`;
     else x = `<div style="display:flex;gap:4px">${ch('À faire (35)', true)}${ch('Faits (3)')}</div>` + box(row(D.l2, D.d2, false, D.i2) + row('Local vélos', 'Desautel · PP 6 kg', false, 'A-016'));
   }
   else if (!z) x = box(row(D.l1, D.d1, true, D.i1) + row(D.l2, D.d2, false, D.i2));
