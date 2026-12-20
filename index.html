@@ -211,7 +211,8 @@ const SCHEMAS = {
     ],
     excl: [['baes', 'baeh', 'mixte']],
     titre: l => l.empl || l.autre || '(sans emplacement)',
-    sous: l => [l.bat, l.niveau !== '' ? 'niv. ' + l.niveau : '', l.etiq !== '' ? 'étiq. ' + l.etiq : ''].filter(Boolean).join(' · '),
+    num: l => l.etiq,
+    sous: l => [l.bat, l.niveau !== '' ? 'niv. ' + l.niveau : ''].filter(Boolean).join(' · '),
     detail: l => [l.marque, l.ref, l.baes ? 'BAES' : '', l.baeh ? 'BAEH' : '', l.mixte ? 'BAES+BAEH' : '', l.sati ? 'SATI' : ''].filter(Boolean).join(' · '),
     nouvelle: (prec) => ({ bat: prec ? prec.bat : '' }),
     regles(l, f) {
@@ -290,7 +291,8 @@ const SCHEMAS = {
     ],
     excl: [['corr', 'ann', 'quinq', 'remp']],
     titre: l => l.empl || '(sans emplacement)',
-    sous: l => [l.bat, l.niveau !== '' ? 'niv. ' + l.niveau : '', l.etiq !== '' ? 'étiq. ' + l.etiq : ''].filter(Boolean).join(' · '),
+    num: l => l.etiq,
+    sous: l => [l.bat, l.niveau !== '' ? 'niv. ' + l.niveau : ''].filter(Boolean).join(' · '),
     detail: l => [l.marque, l.modele, l.annee, l.corr ? 'corrective' : '', l.ann ? 'annuelle' : '', l.quinq ? 'quinquennale' : '', l.remp ? 'remplacé' : ''].filter(Boolean).join(' · '),
     nouvelle: (prec) => ({ bat: prec ? prec.bat : '' }),
     regles(l, f) {
@@ -468,14 +470,16 @@ function viewLignes() {
       g.idx.forEach(i => {
         const l = ls[i];
         const chip = l.fonct === OK ? '<span class="chip ok">✔</span>' : l.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
-        h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${esc(S.detail(l))}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
+        h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${S.num && S.num(l) ? 'n° ' + esc(S.num(l)) + ' · ' : ''}${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${esc(S.detail(l))}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
       });
       return;
     }
     h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;${S.zoneKeys ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:10px'};overflow:hidden">`;
     g.idx.forEach((i, j) => {
       const l = ls[i];
-      h += `<div style="display:flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}"><button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit"><div style="font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.titre(l))} <span style="font-weight:400;color:#555">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
+      const nb = S.num && !S.zoneKeys ? String(S.num(l) || '') : null;   // n° d'étiquette / d'identification bien visible à gauche
+      const badge = nb === null ? '' : `<div style="flex:0 0 auto;min-width:46px;max-width:70px;text-align:center;padding:9px 4px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length > 4 ? 14 : 19}px;line-height:1;overflow:hidden">${nb ? esc(nb) : '—'}</div>`;
+      h += `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit"><div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.titre(l))} <span style="font-weight:400;color:#555">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
     });
     if (S.zoneKeys && n > 1 && ok + ko < n) h += `<div style="padding:5px 6px;border-top:1px solid #dde1e6"><button type="button" data-act="okZone" data-i="${g.idx[0]}" style="width:100%;margin:0;padding:7px;border-radius:8px;border:1px solid #97C459;background:#fff;color:#27500A;font-size:14px">${OK} Toute la zone RAS</button></div>`;
     h += `</div>`;
@@ -974,7 +978,8 @@ SCHEMAS['64'] = {
     { t: 'État', k: ['fonct', 'obs', 'nature'] }
   ],
   titre: l => [l.bat, l.empl].filter(Boolean).join(' — ') || '(sans emplacement)',
-  sous: l => [l.zone !== '' ? 'zone ' + l.zone : '', l.ident !== '' ? l.ident : ''].filter(Boolean).join(' · '),
+  num: l => l.ident,
+  sous: l => [l.zone !== '' ? 'zone ' + l.zone : ''].filter(Boolean).join(' · '),
   detail: l => { const d = debit64(l); return [l.vit !== '' ? l.vit + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', l.theo !== '' ? 'théo. ' + l.theo : ''].filter(Boolean).join(' · '); },
   nouvelle: prec => ({ bat: prec ? prec.bat : '' }),
   regles(l, f) {
@@ -1000,7 +1005,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.8.3';
+const APP_VERSION = '1.8.4';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
