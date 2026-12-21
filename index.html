@@ -873,7 +873,7 @@ function affDate(t, v) {
 function avantL(l, k, unite) {
   const a = l.avant && l.avant[k];
   if (a == null || String(a) === '' || String(l[k]) !== '') return '';
-  return `<div style="display:flex;align-items:center;gap:8px;margin:3px 0 6px;font-size:13px;color:#888"><span style="flex:1;white-space:nowrap">Année passée : <b>${esc(String(a).replace('.', ','))}</b>${unite ? ' ' + unite : ''}</span><button type="button" class="btn sec small" data-act="idemL" data-f="${k}" style="margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
+  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:3px 0 6px;font-size:13px;color:#888;max-width:100%"><span style="flex:1 1 auto;min-width:0">Année passée : <b>${esc(String(a).replace('.', ','))}</b>${unite ? ' ' + unite : ''}</span><button type="button" class="btn sec small" data-act="idemL" data-f="${k}" style="flex:0 0 auto;width:auto;margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
 }
 function champHTML(P, l, c, L) {
   const a = `data-s="l" data-f="${c.k}"`;
@@ -929,7 +929,7 @@ function viewLigne() {
       const sans = Object.assign({}, l, { avant: {} }), p = g.t.startsWith('Petite') ? 'pv' : 'gv';
       h += `<div class="fl w" style="display:flex;gap:8px">${cles.map(c => `<div style="flex:1;min-width:0">${champHTML(P, sans, Object.assign({}, c, { l: c.s || c.l }), L)}</div>`).join('')}</div>`;
       const av = l.avant || {}, vals = cles.map(c => !vide(av[c.k]) && String(l[c.k]) === '' ? String(av[c.k]).replace('.', ',') : null);
-      if (vals.some(x => x !== null)) h += `<div class="fl w" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#888"><span style="flex:1;min-width:0">Année passée : <b>${vals.map(x => x === null ? '—' : esc(x)).join(' · ')}</b></span><button type="button" class="btn sec small" data-act="idemRang" data-i="${app.zi}" data-p="${p}" style="flex:0 0 auto;width:auto;margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
+      if (vals.some(x => x !== null)) h += `<div class="fl w" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:#888"><span style="flex:1 1 auto;min-width:0">Année passée : <b>${vals.map(x => x === null ? '—' : esc(x)).join(' · ')}</b></span><button type="button" class="btn sec small" data-act="idemRang" data-i="${app.zi}" data-p="${p}" style="flex:0 0 auto;width:auto;margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
     } else if (P === '66' && /^(Bouche|Débit)/.test(g.t)) {
       h += `<div class="fl w" style="display:flex;gap:8px">${cles.map(c => `<div style="flex:1;min-width:0">${champHTML(P, l, Object.assign({}, c, { l: c.s || c.l }), L)}</div>`).join('')}</div>`;
     } else if (P === '64' && g.t === 'Bouche') {   // vitesse seule, puis largeur / hauteur / diametre sur une seule ligne
@@ -1732,7 +1732,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.21.1';
+const APP_VERSION = '1.21.2';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1995,7 +1995,7 @@ function zoneVide() { return { batiment: (app.dossier && app.dossier.saisie.ente
 // Pression de l'an passe : lue dans le rapport de l'annee precedente au telechargement (o.avant) ; proposee tant que la case est vide.
 function avantPr(o, oi, i) {
   if (vide(o.avant) || !vide(o.pression)) return '';
-  return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0 0;font-size:13px;color:#666">Année passée : <b style="color:#333">${esc(o.avant)}</b> bar<button type="button" data-act="idem26" data-i="${i === undefined ? app.zi : i}" data-oi="${oi}" style="width:auto;min-height:0;margin:0;padding:5px 12px;font-size:13px;font-weight:600;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C">Identique</button></div>`;
+  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 0;font-size:13px;color:#666">Année passée : <b style="color:#333">${esc(o.avant)}</b> bar<button type="button" data-act="idem26" data-i="${i === undefined ? app.zi : i}" data-oi="${oi}" style="width:auto;min-height:0;margin:0;padding:5px 12px;font-size:13px;font-weight:600;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C">Identique</button></div>`;
 }
 function organeVide() { return { type: '', empl: '', ouv: '', ferm: '', pression: '', dad: '', batt: '' }; }
 
