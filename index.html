@@ -144,10 +144,11 @@ const PRESTS = {
   '28': { nom: 'Extincteurs', court: 'Extincteurs' },
   '63': { nom: 'Alarme incendie', court: 'Alarme' },
   '64': { nom: 'Désenfumage mécanique', court: 'Désenf. méca.' },
-  '65': { nom: 'Désenfumage habitation', court: 'Désenf. habit.' }
+  '65': { nom: 'Désenfumage habitation', court: 'Désenf. habit.' },
+  '66': { nom: 'Désenfumage mécanique parking', court: 'Désenf. parking' }
 };
 // Prestations que l'appli sait remplir (les autres suivront)
-const PRESTS_APPLI = ['26', '27', '28', '63', '64', '65'];
+const PRESTS_APPLI = ['26', '27', '28', '63', '64', '65', '66'];
 const estTab = d => !!d && !!d.prest && d.prest !== '26';
 const nomPrest = c => (c || '26') + ' — ' + (PRESTS[c] ? PRESTS[c].nom : c);
 
@@ -562,8 +563,9 @@ function zones64(ls, vis) {
       if (r < RATIO_MIN || r > RATIO_MAX) { g.txt = `ratio VSD/VED ${rt} ✘ hors 0,45–0,75`; g.etat = 'k'; g.ko = true; }
       else { g.txt = `ratio VSD/VED ${rt} ✔`; g.etat = 'o'; }
     }
+    if (/moteur/i.test(g.z)) { g.txt = ''; g.etat = 'n'; g.ko = false; }
     g.idx = g.all.filter(i => !vis || vis.includes(i));
-    const mes = i => nb64(ls[i].vit) !== null || ls[i].fonct !== '';
+    const mes = i => (estMoteur64(ls[i]) ? ampSaisi64(ls[i]) : nb64(ls[i].vit) !== null) || ls[i].fonct !== '';
     g.mes = g.idx.filter(mes).length;
     g.done = g.idx.length > 0 && g.mes === g.idx.length;
     g.lko = g.idx.some(i => ls[i].fonct === KO);
@@ -591,13 +593,26 @@ function vue64(ls, f, vue) {
   const chip = l => `<span style="flex:0 0 auto;min-width:30px;text-align:center;font-size:18px;font-weight:700;color:${l.fonct === OK ? '#27500A' : l.fonct === KO ? '#a32d2d' : '#999'}">${l.fonct === OK ? OK : l.fonct === KO ? KO : '·'}</span>`;
   const fond = l => l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent';
   const detail = (l, long) => {
+    if (estMoteur64(l)) { const a = (p) => [num(l[p + 'min']), num(l[p + 'max'])].some(Boolean) ? p.toUpperCase() + ' ' + (num(l[p + 'min']) || '—') + ' – ' + (num(l[p + 'max']) || '—') + ' A' : ''; return ampSaisi64(l) ? [a('pv'), a('gv')].filter(Boolean).join(' · ') : '<span style="color:#b45309">ampérages à saisir</span>'; }
     const d = debit64(l), v = num(l.vit);
     const dim = String(l.larg) !== '' ? `${num(l.larg)}×${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
     const t = String(l.theo) === '' ? 'air naturel' : 'théo. ' + num(l.theo);
     return v === '' ? '<span style="color:#b45309">vitesse à saisir</span>' : [v + ' m/s', long ? dim : '', d !== null ? Math.round(d) + ' m³/h' : '', t].filter(Boolean).join(' · ');
   };
   // B : la vitesse se saisit directement sur la ligne (on fait defiler la liste au lieu de changer d'ecran)
+  // ligne « Moteur n » : 4 ampérages (PV mini / maxi, GV mini / maxi) à la place de la vitesse
+  const ampRang = (i, l, p, gros) => {
+    const ks = [p + 'min', p + 'max'], lab = ['A mini', 'A maxi'], av = l.avant || {};
+    const idem = ks.some(k => !vide(av[k]) && String(l[k]) === '') ? `<button type="button" data-act="idemRang" data-i="${i}" data-p="${p}" style="flex:0 0 auto;width:34px;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C" title="Reprendre l'an passé">=</button>` : '';
+    return `<div style="display:flex;align-items:flex-end;gap:5px;margin-top:${gros ? 8 : 4}px"><span style="flex:0 0 auto;width:${gros ? 34 : 28}px;font-weight:800;font-size:${gros ? 16 : 14}px;color:#0C447C;padding-bottom:${gros ? 14 : 10}px">${p.toUpperCase()}</span>` +
+      ks.map((k, n) => `<div style="flex:1;min-width:0">${gros ? `<div style="font-size:12px;color:#555">${lab[n]}</div>` : ''}<input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-li="${i}" data-rule="1" value="${esc(l[k])}" placeholder="${esc(!vide(av[k]) ? String(av[k]).replace('.', ',') : lab[n])}" aria-label="${p.toUpperCase()} ${lab[n]}" style="width:100%;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0 2px;text-align:center;font-size:${gros ? 22 : 17}px;font-weight:700;border-radius:8px"></div>`).join('') + idem + `</div>`;
+  };
+  const ligneMoteur = (i, j) => {
+    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
+    return `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}"><div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;width:auto;text-align:left;padding:0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><div style="font-weight:700;font-size:15px;line-height:1.25">${esc(S64titre(l))}</div><div style="font-size:12px;color:#666">${esc(l.zone || '')}</div></button>${chip(l)}</div>${ampRang(i, l, 'pv')}${ampRang(i, l, 'gv')}${obs}</div>`;
+  };
   const ligneSaisie = (i, j) => {
+    if (estMoteur64(ls[i])) return ligneMoteur(i, j);
     const l = ls[i], av = l.avant && !vide(l.avant.vit) ? String(l.avant.vit).replace('.', ',') : ''; const dq = debit64(l), tq = nb64(l.theo), pq = dq !== null && tq ? Math.min(100, Math.round(dq / tq * 100)) : 0;
     const barre = tq && dq !== null ? `<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:7px;background:#dde1e6;border-radius:4px;overflow:hidden"><div style="height:100%;width:${pq}%;background:${dq < tq ? '#e24b4a' : '#97C459'}"></div></div><span style="font-size:11px;color:#555;white-space:nowrap">${Math.round(dq)} / ${num(l.theo)} m³/h</span></div>` : '';
     const obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
@@ -629,7 +644,7 @@ function vue64(ls, f, vue) {
     h += band(l0.bat);
     h += bande64(g, '');
     if (g.ved || g.vsd) h += `<div style="font-size:12px;color:#555;padding:3px 10px;border:1px solid #c8ccd2;border-top:0;background:#fff">VED ${Math.round(g.ved)} m³/h · VSD ${Math.round(g.vsd)} m³/h</div>`;
-    h += box(g.idx.map((i, j) => ligne(i, j, true)).join(''));
+    h += box(g.idx.map((i, j) => estMoteur64(ls[i]) ? ligneMoteur(i, j) : ligne(i, j, true)).join(''));
     if (app.zc < gs.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Zone suivante ›</button>`;
     return h;
   }
@@ -642,6 +657,13 @@ function vue64(ls, f, vue) {
   if (g) h += bande64(g, '');
   const pct = d !== null && t ? Math.min(100, Math.round(d / t * 100)) : 0;
   h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(S64titre(l))}</div><div style="font-size:13px;color:#555">${esc(l.bat || '')}</div></div>${chip(l)}</div>`;
+  if (estMoteur64(l)) {
+    h += ampRang(i, l, 'pv', true) + ampRang(i, l, 'gv', true);
+    if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:#a32d2d;font-weight:700">${KO} ${esc(l.obs)}</div>`;
+    h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
+    if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
+    return h;
+  }
   h += `<div style="display:flex;margin-top:10px">${ch('vit', 'Vitesse (m/s)')}</div>`;
   h += avantL(l, 'vit', 'm/s');
   const dimTxt = String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
@@ -653,6 +675,91 @@ function vue64(ls, f, vue) {
   return h;
 }
 const S64titre = l => SCHEMAS['64'].titre(l) + (l.zone !== '' && l.zone != null ? '' : '');
+
+/* ---------- 66 : parking — présentations B (zones repliables), C (une zone par écran), D (un équipement par écran) ---------- */
+function zones66(ls, vis) {
+  const gs = [];
+  ls.forEach((l, i) => {
+    const z = String(l.zone || '').trim(), p = gs[gs.length - 1];
+    if (p && p.z === z && p.fin === i - 1) { p.fin = i; p.all.push(i); } else gs.push({ z, fin: i, all: [i] });
+  });
+  gs.forEach(g => {
+    g.idx = g.all.filter(i => !vis || vis.includes(i));
+    g.mes = g.idx.filter(i => vit66(ls[i]) !== null || ls[i].fonct !== '').length;
+    g.done = g.idx.length > 0 && g.mes === g.idx.length;
+    g.lko = g.idx.some(i => ls[i].fonct === KO);
+  });
+  return gs.filter(g => g.idx.length);
+}
+function vue66(ls, f, vue) {
+  const vis = []; ls.forEach((l, i) => { if (!f || Object.values(l).join(' ').toLowerCase().includes(f)) vis.push(i); });
+  if (!vis.length) return '<div class="muted" style="margin:12px 0">Aucune ligne.</div>';
+  const gs = zones66(ls, vis);
+  const num = v => nb64(v) === null ? '' : String(v).replace('.', ',');
+  const band = b => `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
+  const box = x => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;overflow:hidden">${x}</div>`;
+  const chip = l => `<span style="flex:0 0 auto;min-width:30px;text-align:center;font-size:18px;font-weight:700;color:${l.fonct === OK ? '#27500A' : l.fonct === KO ? '#a32d2d' : '#999'}">${l.fonct === OK ? OK : l.fonct === KO ? KO : '·'}</span>`;
+  const fond = l => l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent';
+  const bandeZ = (g, droite, replie, attr) => {
+    const etat = g.lko ? ['#fde3e0', '#8a2d17', '#e9a79c'] : g.done ? ['#e3f2d3', '#27500A', '#97C459'] : ['#e3ecf8', '#0C447C', '#9db8de'];
+    return `<div ${attr || ''} style="margin:8px 0 0;padding:5px 10px;background:${etat[0]};color:${etat[1]};border:1px solid ${etat[2]};border-radius:${replie ? '8px' : '8px 8px 0 0'};font-weight:700;font-size:13px;display:flex;justify-content:space-between;gap:8px"><span>${g.z ? 'Zone ' + esc(g.z) : '(sans zone)'}</span><span style="white-space:nowrap">${droite || ''}</span></div>`;
+  };
+  // une rangée de trois champs : vitesse, A mini, A maxi (PV ou GV)
+  const rangee = (i, l, p, gros) => {
+    const ks = [p + 'v', p + 'min', p + 'max'], ph = ['m/s', 'A mini', 'A maxi'];
+    const av = l.avant || {}, a1 = ks.filter(k => !vide(av[k]) && String(l[k]) === '');
+    const idem = a1.length ? `<button type="button" data-act="idemRang" data-i="${i}" data-p="${p}" style="flex:0 0 auto;width:34px;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C" title="Reprendre l'an passé">=</button>` : '';
+    return `<div style="display:flex;align-items:flex-end;gap:5px;margin-top:${gros ? 8 : 4}px"><span style="flex:0 0 auto;width:${gros ? 34 : 28}px;font-weight:800;font-size:${gros ? 16 : 14}px;color:#0C447C;padding-bottom:${gros ? 14 : 10}px">${p.toUpperCase()}</span>` +
+      ks.map((k, n) => `<div style="flex:1;min-width:0">${gros ? `<div style="font-size:12px;color:#555">${['Vitesse (m/s)', 'A mini', 'A maxi'][n]}</div>` : ''}<input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-li="${i}" data-rule="1" value="${esc(l[k])}" placeholder="${esc(!vide(av[k]) ? String(av[k]).replace('.', ',') : ph[n])}" aria-label="${p.toUpperCase()} ${ph[n]}" style="width:100%;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0 2px;text-align:center;font-size:${gros ? 22 : 17}px;font-weight:700;border-radius:8px"></div>`).join('') + idem + `</div>`;
+  };
+  const barre = l => {
+    const d = debit66(l), t = nb64(l.theo); if (!t || d === null) return '';
+    const p = Math.min(100, Math.round(d / t * 100));
+    return `<div style="display:flex;align-items:center;gap:6px;margin-top:5px"><div style="flex:1;height:7px;background:#dde1e6;border-radius:4px;overflow:hidden"><div style="height:100%;width:${p}%;background:${d < t ? '#e24b4a' : '#97C459'}"></div></div><span style="font-size:11px;color:#555;white-space:nowrap">${Math.round(d)} / ${num(l.theo)} m³/h</span></div>`;
+  };
+  const dimTxt = l => String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
+  const ligne = (i, j) => {
+    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
+    return `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}"><div style="display:flex;align-items:center;gap:8px"><button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;width:auto;text-align:left;padding:0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><div style="font-weight:700;font-size:15px;line-height:1.25">${esc(SCHEMAS['66'].titre(l))}</div><div style="font-size:12px;color:#666">${[dimTxt(l), String(l.theo) !== '' ? 'théo. ' + num(l.theo) : ''].filter(Boolean).join(' · ') || '<span style="color:#b45309">dimensions à saisir (fiche)</span>'}</div></button>${chip(l)}</div>${rangee(i, l, 'pv')}${rangee(i, l, 'gv')}${barre(l)}${obs}</div>`;
+  };
+  let h = '';
+  if (vue === 'B') {
+    app.plie28 = app.plie28 || {};
+    let der = null;
+    gs.forEach(g => {
+      const l0 = ls[g.idx[0]], k = '66|' + g.all[0], n = g.idx.length;
+      if (l0.bat !== der) { der = l0.bat; h += band(l0.bat); }
+      const replie = app.plie28[k] !== undefined ? app.plie28[k] : (g.done && !g.lko);
+      h += bandeZ(g, `${g.mes}/${n}${g.done ? (g.lko ? ' ✘' : ' ✔') : ''} ${replie ? '▾' : '▴'}`, replie, `data-act="plie28" data-k="${esc(k)}" data-r="${replie ? 1 : 0}"`);
+      if (!replie) h += box(g.idx.map((i, j) => ligne(i, j)).join(''));
+    });
+    return h;
+  }
+  const nav = (lib, pos, total) => `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${pos ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">${lib} ${pos + 1} sur ${total}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${pos < total - 1 ? '' : ' disabled'}>›</button></div>`;
+  if (vue === 'C') {
+    app.zc = Math.max(0, Math.min(app.zc || 0, gs.length - 1));
+    const g = gs[app.zc], l0 = ls[g.idx[0]];
+    h += nav('Zone', app.zc, gs.length) + band(l0.bat) + bandeZ(g, `${g.mes}/${g.idx.length}${g.done ? (g.lko ? ' ✘' : ' ✔') : ''}`) + box(g.idx.map((i, j) => ligne(i, j)).join(''));
+    if (app.zc < gs.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Zone suivante ›</button>`;
+    return h;
+  }
+  // D : un équipement par écran
+  app.zc = Math.max(0, Math.min(app.zc || 0, vis.length - 1));
+  const i = vis[app.zc], l = ls[i]; app.zi = i;
+  const g = gs.find(x => x.idx.includes(i)), d = debit66(l), t = nb64(l.theo);
+  h += nav('Équipement', app.zc, vis.length);
+  if (g) h += bandeZ(g, '');
+  h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(SCHEMAS['66'].titre(l))}</div></div>${chip(l)}</div>`;
+  h += rangee(i, l, 'pv', true) + rangee(i, l, 'gv', true);
+  h += dimTxt(l) ? `<div style="margin-top:10px;font-size:14px;color:#555">Bouche : <b>${esc(dimTxt(l))}</b></div>` : `<div style="margin-top:10px;font-size:14px;color:#b45309">Dimensions de la bouche à saisir dans la fiche complète</div>`;
+  h += `<div style="margin-top:8px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${t === null ? 'théorique à saisir (fiche)' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
+  if (t && d !== null) h += `<div style="height:8px;background:#dde1e6;border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.round(d / t * 100))}%;background:${d < t ? '#e24b4a' : '#97C459'}"></div></div>`;
+  if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:#a32d2d;font-weight:700">${KO} ${esc(l.obs)}</div>`;
+  h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
+  if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
+  return h;
+}
+
 
 /* ---------- Écrans ---------- */
 function viewLignes() {
@@ -681,6 +788,7 @@ function viewLignes() {
   let aff = groupes;
   if ((d.prest === '28' || d.prest === '27') && 'BCDE'.includes(vue)) { h += vue28(ls, f, vue, bq, d.prest); aff = []; }
   else if (d.prest === '64' && 'BCD'.includes(vue)) { h += vue64(ls, f, vue); aff = []; nbVides = 0; }
+  else if (d.prest === '66' && 'BCD'.includes(vue)) { h += vue66(ls, f, vue); aff = []; nbVides = 0; }
   else if (vue === 'C' && S.zoneKeys && groupes.length) {   // une zone par écran
     app.zc = Math.max(0, Math.min(app.zc || 0, groupes.length - 1));
     aff = [groupes[app.zc]];
@@ -741,7 +849,7 @@ function viewLignes() {
     h += `</div>`;
     if (vue === 'C') h += `<button type="button" class="btn" data-act="okZone" data-next="1" data-i="${g.idx[0]}" style="margin-top:10px">${OK} Valider la zone et passer à la suivante ›</button>`;
   });
-  if (nbVides && d.prest !== '64') h = h.slice(0, hautListe) + `<button class="btn" data-act="okTous">${OK} Tout valider (RAS) : ${nbVides} ligne${nbVides > 1 ? 's' : ''} non traitée${nbVides > 1 ? 's' : ''}</button>` + h.slice(hautListe);
+  if (nbVides && d.prest !== '64' && d.prest !== '66') h = h.slice(0, hautListe) + `<button class="btn" data-act="okTous">${OK} Tout valider (RAS) : ${nbVides} ligne${nbVides > 1 ? 's' : ''} non traitée${nbVides > 1 ? 's' : ''}</button>` + h.slice(hautListe);
   h += `<div class="muted">${ls.length} ligne${ls.length > 1 ? 's' : ''}</div>
         <button class="btn" data-act="addLig">+ Ajouter une ligne</button>
         <button class="btn sec" data-act="go" data-v="entete">Modifier l'en-tête du rapport</button>`;
@@ -771,7 +879,7 @@ function champHTML(P, l, c, L) {
     case 'date': return lab + `<input type="text" inputmode="numeric" maxlength="10" placeholder="JJ/MM/AAAA" ${a} value="${esc(affDate('date', l[c.k]))}">`;
     case 'mois': return lab + `<input type="text" inputmode="numeric" maxlength="7" placeholder="MM/AAAA" ${a} data-rule="1" value="${esc(affDate('mois', l[c.k]))}">`;
     case 'int': return lab + `<input type="text" inputmode="numeric" ${a} value="${esc(l[c.k])}">`;
-    case 'dec': return lab + `<input type="text" inputmode="decimal" ${a} data-rule="1" value="${esc(l[c.k])}">` + avantL(l, c.k, c.k === 'vit' ? 'm/s' : c.k.startsWith('pv') || c.k.startsWith('gv') ? 'A' : '');
+    case 'dec': return lab + `<input type="text" inputmode="decimal" ${a} data-rule="1" value="${esc(l[c.k])}">` + avantL(l, c.k, c.k === 'vit' || c.k === 'pvv' || c.k === 'gvv' ? 'm/s' : c.k.startsWith('pv') || c.k.startsWith('gv') ? 'A' : '');
     case 'sel': return lab + `<select ${a}><option value="">—</option>${c.opts.map(o => `<option${l[c.k] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     case 'list': {
       // saisie libre + bouton « ▾ Liste » : sur iPhone la liste native (datalist) n'apparaît que dans la barre au-dessus du clavier
@@ -798,7 +906,9 @@ function viewLigne() {
   let h = '';
   const COURTS = ['year', 'date', 'mois', 'int', 'dec', 'sel'], COURTS_K = ['bat', 'niveau', 'zone', 'ident', 'etiq', 'annee'];
   const fl = c => `<div class="fl${COURTS.includes(c.t) || (c.t === 'txt' && COURTS_K.includes(c.k)) ? '' : ' w'}">${champHTML(P, l, c, L)}</div>`;
+  const mot64 = P === '64' && estMoteur64(l);
   S.groupes.forEach(g => {
+    if (mot64 && /^(Bouche|Débit)/.test(g.t)) return;
     const loc = /^Localisation/.test(g.t);
     const cles = g.k.map(k => S.cols.find(x => x.k === k)).filter(c => c && c.t !== 'hid');
     if (loc) {   // la localisation se replie quand elle est déjà renseignée : on gagne un demi-écran
@@ -809,7 +919,14 @@ function viewLigne() {
       if (!ouvert) return;
     } else h += `<h2>${esc(g.t)}</h2>`;
     h += `<div class="card fiche">`;
-    if (P === '64' && g.t === 'Bouche') {   // vitesse seule, puis largeur / hauteur / diametre sur une seule ligne
+    if (P === '66' && /^(Petite|Grande)/.test(g.t)) {   // vitesse, A mini, A maxi sur une seule ligne ; l'an passe en une ligne dessous
+      const sans = Object.assign({}, l, { avant: {} }), p = g.t.startsWith('Petite') ? 'pv' : 'gv';
+      h += `<div class="fl w" style="display:flex;gap:8px">${cles.map(c => `<div style="flex:1;min-width:0">${champHTML(P, sans, Object.assign({}, c, { l: c.s || c.l }), L)}</div>`).join('')}</div>`;
+      const av = l.avant || {}, vals = cles.map(c => !vide(av[c.k]) && String(l[c.k]) === '' ? String(av[c.k]).replace('.', ',') : null);
+      if (vals.some(x => x !== null)) h += `<div class="fl w" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#888"><span style="flex:1;min-width:0">Année passée : <b>${vals.map(x => x === null ? '—' : esc(x)).join(' · ')}</b></span><button type="button" class="btn sec small" data-act="idemRang" data-i="${app.zi}" data-p="${p}" style="flex:0 0 auto;width:auto;margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
+    } else if (P === '66' && /^(Bouche|Débit)/.test(g.t)) {
+      h += `<div class="fl w" style="display:flex;gap:8px">${cles.map(c => `<div style="flex:1;min-width:0">${champHTML(P, l, Object.assign({}, c, { l: c.s || c.l }), L)}</div>`).join('')}</div>`;
+    } else if (P === '64' && g.t === 'Bouche') {   // vitesse seule, puis largeur / hauteur / diametre sur une seule ligne
       const cv = cles.find(c => c.k === 'vit'), dims = cles.filter(c => c.k !== 'vit');
       if (cv) h += `<div class="fl w">${champHTML(P, l, cv, L)}</div>`;
       h += `<div class="fl w" style="display:flex;gap:8px">${dims.map(c => `<div style="flex:1;min-width:0">${champHTML(P, l, c, L)}</div>`).join('')}</div>`;
@@ -1059,6 +1176,18 @@ async function actionTab(act, b) {
       if (l.fonct === OK && S.apresOK) S.apresOK(l);
       modifie(null); app.keepScroll = true; render(); return true;
     }
+    case 'typeBat66': {
+      d.saisie.entete.typeBat = b.getAttribute('data-v');
+      ls.forEach(x => { if (!vide(x.places)) { recalcTheo66(x); regle66(x); } });
+      modifie(null); app.keepScroll = true; render(); return true;
+    }
+    case 'idemRang': {
+      const L2 = ls[+b.getAttribute('data-i')], p = b.getAttribute('data-p');
+      if (!L2) return true;
+      [p + 'v', p + 'min', p + 'max'].forEach(k => { const a = L2.avant && L2.avant[k]; if (a != null && String(a) !== '' && String(L2[k]) === '') L2[k] = String(a); });
+      if (S.regles) S.regles(L2, p + 'v');
+      modifie(null); app.keepScroll = true; render(); return true;
+    }
     case 'idemL': {
       const f = b.getAttribute('data-f'), L2 = b.hasAttribute('data-i') ? ls[+b.getAttribute('data-i')] : l, a = L2 && L2.avant && L2.avant[f];
       if (a == null || String(a) === '') return true;
@@ -1234,6 +1363,9 @@ SCHEMAS['65'] = schemaAlarme('65');
 /* ---------- 64 : une ligne = un équipement (moteur d'extraction + bouche) ---------- */
 const OBS_VB = "Vitesse d'introduction trop élevée", OBS_VSD = 'Soufflage insuffisant', OBS_VH = 'Extraction insuffisante';
 const nb64 = v => (v === '' || v == null || isNaN(Number(String(v).replace(',', '.')))) ? null : Number(String(v).replace(',', '.'));
+// Zone « Moteur 1 », « Moteur 2 »... : ligne de moteur seul, on relève les ampérages (PV / GV) et non la vitesse
+const estMoteur64 = l => /moteur/i.test(String(l.zone || ''));
+const ampSaisi64 = l => ['pvmin', 'pvmax', 'gvmin', 'gvmax'].some(k => nb64(l[k]) !== null);
 function surface64(l) {   // même calcul que la colonne « Surface (dm²) » du formulaire
   const L = nb64(l.larg), H = nb64(l.haut), D = nb64(l.diam);
   if (String(l.larg) !== '') return L * (H || 0) / 10000;
@@ -1243,6 +1375,7 @@ function surface64(l) {   // même calcul que la colonne « Surface (dm²) » du
 function debit64(l) { const v = nb64(l.vit), s = surface64(l); return (v === null || s === null) ? null : v * s * 36; }
 // Débit théorique vide = air naturel : vitesse > seuil ; sinon débit réel < théorique : observation + ✘ (une observation tapée à la main n'est jamais écrasée)
 function regle64(l) {
+  if (estMoteur64(l)) { if (ampSaisi64(l) && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); } return; }
   const L = listesDe('64'), seuil = (L && nb64(L.vmax)) || 5;
   const ident = String(l.ident || '').trim().toUpperCase();
   const v = nb64(l.vit), t = nb64(l.theo), d = debit64(l);
@@ -1288,7 +1421,7 @@ SCHEMAS['64'] = {
   detail: l => { const d = debit64(l); return [l.vit !== '' ? l.vit + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', l.theo !== '' ? 'théo. ' + l.theo : ''].filter(Boolean).join(' · '); },
   nouvelle: prec => ({ bat: prec ? prec.bat : '' }),
   regles(l, f) {
-    if (['vit', 'larg', 'haut', 'diam', 'theo', 'ident'].includes(f)) { regle64(l); return true; }
+    if (['vit', 'larg', 'haut', 'diam', 'theo', 'ident', 'zone', 'pvmin', 'pvmax', 'gvmin', 'gvmax'].includes(f)) { regle64(l); return true; }
     return false;
   },
   apresFonct() {},
@@ -1296,7 +1429,85 @@ SCHEMAS['64'] = {
   datalist: () => [],
   controles(l) {
     const r = [];
-    if (!l.fonct && nb64(l.vit) === null) r.push('vitesse non saisie');
+    if (estMoteur64(l) && !l.fonct && !ampSaisi64(l)) r.push('ampérages non saisis');
+    else if (!l.fonct && nb64(l.vit) === null && !estMoteur64(l)) r.push('vitesse non saisie');
+    else if (!l.fonct) r.push('état non renseigné');
+    if (l.fonct === KO && !String(l.obs || '').trim()) r.push('anomalie à préciser (observations)');
+    return r;
+  }
+};
+
+/* ---------- 66 : désenfumage mécanique de PARKING : une ligne = un moteur d'extraction (PV + GV) et sa bouche ---------- */
+// Débit théorique = nombre de places x 900 m3/h (ERP) ou 600 m3/h (habitation) : saisi dans la colonne « théorique » du rapport.
+// Débit mesuré : grande vitesse si elle est saisie, sinon petite vitesse ; surface en m2 (largeur x hauteur ou disque).
+function surface66(l) {
+  const L = nb64(l.larg), H = nb64(l.haut), D = nb64(l.diam);
+  if (String(l.larg) !== '') return L * (H || 0) / 1000000;
+  if (String(l.diam) !== '') return D * D / 4 * 3.1415 / 1000000;
+  return null;
+}
+function vit66(l) { const g = nb64(l.gvv), p = nb64(l.pvv); return String(l.gvv) !== '' && g !== null ? g : p; }
+function debit66(l) { const v = vit66(l), s = surface66(l); return (v === null || s === null) ? null : v * s * 3600; }
+// Débit théorique = nombre de places x 900 (ERP) ou 600 (habitation) ; le type est choisi une fois pour tout le rapport (en-tête de la saisie)
+const TAUX66 = { ERP: 900, 'Habitation': 600 };
+function recalcTheo66(l) {
+  const e = (app.dossier && app.dossier.saisie.entete) || {}, taux = TAUX66[e.typeBat], p = nb64(l.places);
+  if (taux && p !== null) l.theo = String(Math.round(p * taux * 100) / 100);
+}
+function regle66(l) {
+  const t = nb64(l.theo), d = debit66(l);
+  const cur = String(l.obs || '').trim();
+  if (t !== null && d !== null && d < t) {
+    if (!cur || cur.toUpperCase() === 'RAS' || cur === OBS_VH) l.obs = OBS_VH;
+    if (l.fonct !== KO) l.fonct = KO;
+  } else if (cur === OBS_VH) { l.obs = ''; if (l.fonct === KO) l.fonct = OK; regleFonct(l); }
+  else if (vit66(l) !== null && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); }
+}
+SCHEMAS['66'] = {
+  titreForm: 'Désenfumage mécanique parking',
+  verif: ws => /Largeur/i.test(String(txt(ws, 7, 11))) && /Vitesse/i.test(String(txt(ws, 8, 3))),
+  cols: [
+    { k: 'bat', l: 'Bâtiment', c: 0, t: 'txt' },
+    { k: 'empl', l: 'Emplacement / armoire électrique', c: 1, t: 'txt' },
+    { k: 'zone', l: 'Zone', c: 2, t: 'txt' },
+    { k: 'pvv', l: 'PV — Vitesse (m/s)', s: 'Vitesse m/s', c: 3, t: 'dec' },
+    { k: 'pvmin', l: 'PV — A (mini)', s: 'A mini', c: 4, t: 'dec' },
+    { k: 'pvmax', l: 'PV — A (maxi)', s: 'A maxi', c: 5, t: 'dec' },
+    { k: 'gvv', l: 'GV — Vitesse (m/s)', s: 'Vitesse m/s', c: 6, t: 'dec' },
+    { k: 'gvmin', l: 'GV — A (mini)', s: 'A mini', c: 7, t: 'dec' },
+    { k: 'gvmax', l: 'GV — A (maxi)', s: 'A maxi', c: 9, t: 'dec' },
+    { k: 'larg', l: 'Largeur (mm)', s: 'Largeur', c: 11, t: 'dec' },
+    { k: 'haut', l: 'Hauteur (mm)', s: 'Hauteur', c: 12, t: 'dec' },
+    { k: 'diam', l: 'Diamètre (mm)', s: 'Diamètre', c: 13, t: 'dec' },
+    { k: 'places', l: 'Nombre de places de parking', s: 'Nb de places', c: 99, t: 'dec' },
+    { k: 'theo', l: 'Débit théorique (m³/h)', s: 'Théorique m³/h', c: 16, t: 'dec' },
+    { k: 'fonct', l: 'Installation fonctionnelle', c: 17, t: 'fct' },
+    { k: 'obs', l: 'Observations', c: 19, t: 'obs' }
+  ],
+  groupes: [
+    { t: 'Localisation', k: ['bat', 'empl', 'zone'] },
+    { t: 'Petite vitesse (PV)', k: ['pvv', 'pvmin', 'pvmax'] },
+    { t: 'Grande vitesse (GV)', k: ['gvv', 'gvmin', 'gvmax'] },
+    { t: 'Bouche', k: ['larg', 'haut', 'diam'], calc: l => { const s = surface66(l), d = debit66(l); return `<div class="kv"><span>Surface (m²)</span><b>${s === null ? '—' : s.toFixed(3)}</b></div><div class="kv"><span>Débit (m³/h)</span><b>${d === null ? '—' : Math.round(d)}</b></div>`; } },
+    { t: 'Débit théorique', k: ['places', 'theo'], calc: l => { const e = (app.dossier && app.dossier.saisie.entete) || {}; const b = t => `<button type="button" data-act="typeBat66" data-v="${t}" style="flex:1;margin:0;padding:11px 4px;border-radius:8px;font-size:15px;font-weight:700;border:2px solid ${e.typeBat === t ? '#0C447C' : '#c8ccd2'};background:${e.typeBat === t ? '#e3ecf8' : '#fff'};color:#222">${t} · ${TAUX66[t]} m³/h par place</button>`; return `<div style="font-size:13px;color:#555;margin-bottom:4px">Type de bâtiment (pour tout le rapport)</div><div style="display:flex;gap:8px">${b('ERP')}${b('Habitation')}</div>${e.typeBat ? '' : '<div style="font-size:13px;color:#b45309;margin-top:4px">Choisir ERP ou habitation : le débit théorique = places × débit par place.</div>'}`; } },
+    { t: 'État', k: ['fonct', 'obs'] }
+  ],
+  titre: l => [l.bat, l.empl].filter(Boolean).join(' — ') || '(sans emplacement)',
+  num: l => l.zone,
+  sous: l => [l.zone !== '' ? 'zone ' + l.zone : ''].filter(Boolean).join(' · '),
+  detail: l => { const d = debit66(l), v = vit66(l); return [v !== null ? String(v).replace('.', ',') + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', l.theo !== '' ? 'théo. ' + l.theo : ''].filter(Boolean).join(' · '); },
+  nouvelle: prec => ({ bat: prec ? prec.bat : '' }),
+  regles(l, f) {
+    if (f === 'places') { recalcTheo66(l); regle66(l); return true; }
+    if (['pvv', 'gvv', 'larg', 'haut', 'diam', 'theo'].includes(f)) { regle66(l); return true; }
+    return false;
+  },
+  apresFonct() {},
+  listes: () => ({}),
+  datalist: () => [],
+  controles(l) {
+    const r = [];
+    if (!l.fonct && vit66(l) === null) r.push('vitesse non saisie');
     else if (!l.fonct) r.push('état non renseigné');
     if (l.fonct === KO && !String(l.obs || '').trim()) r.push('anomalie à préciser (observations)');
     return r;
@@ -1515,7 +1726,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.20.2';
+const APP_VERSION = '1.21.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1839,10 +2050,11 @@ function reporterAvant26(zones, prec) {
   });
 }
 // 64 : vitesse et amperes de l'an passe, rapprochees par identification (VED.../VSD...) + emplacement, sinon par identification seule. Ne touche jamais a la saisie.
-function reporterAvant64(lignes, prec) {
+function reporterAvant64(lignes, prec, P) {
   const n = s => String(s == null ? '' : s).trim().toLowerCase();
-  const K = ['vit', 'pvmin', 'pvmax', 'gvmin', 'gvmax'];
-  const kA = l => n(l.ident) ? n(l.bat) + '|' + n(l.empl) + '|' + n(l.ident) : '', kB = l => n(l.ident);
+  const p66 = P === '66', K = p66 ? ['pvv', 'pvmin', 'pvmax', 'gvv', 'gvmin', 'gvmax'] : ['vit', 'pvmin', 'pvmax', 'gvmin', 'gvmax'];
+  const idf = l => p66 ? (n(l.empl) ? n(l.empl) + '|' + n(l.zone) : '') : n(l.ident);   // 66 : pas d'identification, on prend emplacement + zone
+  const kA = l => idf(l) ? n(l.bat) + '|' + n(l.empl) + '|' + idf(l) : '', kB = l => idf(l);
   const mA = new Map(), cB = new Map();
   prec.forEach(l => { if (kA(l) && !mA.has(kA(l))) mA.set(kA(l), l); if (kB(l)) cB.set(kB(l), (cB.get(kB(l)) || []).concat([l])); });
   lignes.forEach(l => {
@@ -1909,7 +2121,7 @@ async function telecharger(client, annee, site, prest) {
   d.meta.refTime = maintenant;
   d.saisie.entete.date = todayISO();
   if (prest === '26' && navigator.onLine) { const prec = await lirePrecedent26(client, annee, site); if (prec) reporterAvant26(d.saisie.zones, prec); }   // pression de l'an passe
-  if (prest === '64' && navigator.onLine) { const prec = await lirePrecedentTab(client, annee, site, '64'); if (prec) reporterAvant64(d.saisie.lignes, prec); }   // vitesse / amperes de l'an passe
+  if ((prest === '64' || prest === '66') && navigator.onLine) { const prec = await lirePrecedentTab(client, annee, site, prest); if (prec) reporterAvant64(d.saisie.lignes, prec, prest); }   // vitesse / amperes de l'an passe
   if (prest === '26' && !d.saisie.entete.client) d.saisie.entete.client = client;
   saveDossier(d);
   app.dossier = d; app.zi = 0; app.filtre = '';
@@ -2477,19 +2689,21 @@ function exporterJson() {
 }
 
 /* Présentations de liste : une par formulaire, avec un aperçu dessiné dans les Réglages */
-const FORMS_VUE = [['27', 'Blocs de secours (27)'], ['28', 'Extincteurs (28)'], ['63', 'Alarme incendie (63)'], ['64', 'Désenfumage mécanique (64)'], ['65', 'Désenfumage habitation (65)']];
+const FORMS_VUE = [['27', 'Blocs de secours (27)'], ['28', 'Extincteurs (28)'], ['63', 'Alarme incendie (63)'], ['64', 'Désenfumage mécanique (64)'], ['65', 'Désenfumage habitation (65)'], ['66', 'Désenfumage parking (66)']];
 const VUES_ZONE = [['A', 'A · Une ligne par équipement, sur 3 lignes'], ['B', 'B · Zones repliables'], ['Z', 'C · Barre de zone puis lignes de matériel'], ['C', 'D · Une zone par écran'], ['S', 'Classique (grosses cartes)']];
 const VUES_SIMPLE = [['A', 'A · Lignes compactes avec numéro'], ['S', 'Classique (grosses cartes)']];
 const VUES_28 = [['A', 'A · Lignes compactes avec numéro'], ['B', 'B · Les 4 vérifications sur la ligne'], ['C', 'C · Par niveau (bandeaux repliables)'], ['D', 'D · Un extincteur par écran'], ['E', 'E · Onglets À faire / Faits'], ['S', 'Classique (grosses cartes)']];
 const VUES_27 = [['A', 'A · Lignes compactes avec numéro'], ['B', 'B · Type et SATI sur la ligne'], ['C', 'C · Par niveau (bandeaux repliables)'], ['D', 'D · Un bloc par écran'], ['E', 'E · Onglets À faire / Faits'], ['S', 'Classique (grosses cartes)']];
 const VUES_64 = [['A', 'A · Lignes compactes avec bande de zone'], ['B', 'B · Zones repliables (ratio et avancement)'], ['C', 'C · Une zone par écran'], ['D', 'D · Un équipement par écran (saisie des mesures)']];
-const vuesDe = P => P === '26' ? VUES_26 : P === '26f' ? VUES_26F : ['63', '65'].includes(P) ? VUES_ZONE : P === '28' ? VUES_28 : P === '27' ? VUES_27 : P === '64' ? VUES_64 : VUES_SIMPLE;
+const VUES_66 = [['A', 'A · Lignes compactes avec numéro de zone'], ['B', 'B · Zones repliables, PV et GV saisis sur la ligne'], ['C', 'C · Une zone par écran (PV et GV sur la ligne)'], ['D', 'D · Un moteur par écran (saisie PV / GV)']];
+const vuesDe = P => P === '26' ? VUES_26 : P === '26f' ? VUES_26F : ['63', '65'].includes(P) ? VUES_ZONE : P === '28' ? VUES_28 : P === '27' ? VUES_27 : P === '64' ? VUES_64 : P === '66' ? VUES_66 : VUES_SIMPLE;
 function vueDe(P) { const v = LS.get('sdn.vue.' + P); return vuesDe(P).some(x => x[0] === v) ? v : 'A'; }
 const APERCU_DATA = {
   '63': { bat: 'Théâtre des Variétés', z1: 'Escalier vers RDC · zone SS-1', z2: 'Couloir SAS n°1 · zone SS-1', id1: '01-001', id2: '02', e1: 'Neutronic · 5710R1', p1: ['2 détecteurs', 'Batt. 03/2024'], e2: 'Finsecur · EGEE II', p2: [], b1: ['Détecteur', 'Aviss'], b2: ['Déclencheur', 'Aviss'], r1: 'Neutronic · 5710R1 · 2 détecteurs', r2: 'Panol · 2 sonores', n: 'Zone 2 sur 8' },
   '65': { bat: 'Cabinet Betti', z1: 'Palier 2e étage · zone 2', z2: 'Local ventilation · zone 1', id1: '02-001', id2: '01-001', e1: 'BEA · EGEE II', p1: ['1 déclencheur', '2 volets'], e2: 'Panol · Volets CF', p2: [], b1: ['Déclencheur', 'BEA'], b2: ['Volets CF', 'Panol'], r1: 'BEA · EGEE II · 1 déclencheur', r2: 'Panol · 2 volets CF', n: 'Zone 2 sur 5' },
   '27': { l1: 'Escalier - Pallier · Bât A', d1: 'Eaton · 10102 · BAES', i1: '12', l2: 'Cave', d2: 'Kaufel · BAEH', i2: '13' },
   '28': { l1: 'Hall · Bât A', d1: 'Anaf · PP 6 kg · 2021', i1: 'A-014', l2: 'Parking -1', d2: 'Chubb · PP 2 kg', i2: 'A-015' },
+  '66': { l1: 'Parking -1 · Armoire A', d1: 'Extraction PV / GV', i1: 'ZF 1', l2: 'Parking -2 · Armoire B', d2: 'Extraction PV / GV', i2: 'ZF 2' },
   '64': { l1: 'Bouche R+1 · Bât A', d1: 'Aldes · extraction', i1: '64-01', l2: 'Bouche R+2 · Bât A', d2: 'Aldes · extraction', i2: '64-02' }
 };
 function apercuVue(P, v) {
@@ -2515,6 +2729,21 @@ function apercuBrut(P, v) {
     else if (v === 'C') x = bnd + zh('Niveau 0', true, '3/3 ✔ ▾', '') .replace(pil(''), '') + zh('Niveau −1', false, '1/4 ▴', '').replace(pil(''), '') + box(row(D.l2, D.d2, false, D.i2) + row('Local vélos', 'Desautel · PP 6 kg', false, 'A-016') + row('Garage', D.d1, false, 'A-017') + row('Cave', D.d2, false, 'A-018')) + zh('Niveau −2', false, '0/3 ▾', '').replace(pil(''), '');
     else if (v === 'D') x = `<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">‹</span><b style="flex:1;text-align:center">${P === '27' ? 'Bloc 12 sur 52' : 'Extincteur 14 sur 38'}</b><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">›</span></div><div style="background:#fff;border:1px solid #c8ccd2;border-radius:8px;padding:6px;margin-top:4px">${pil(D.i1)} <b style="font-size:12px">${D.l1}</b><div style="font-size:11px;color:#666">${D.d1}</div>${quat(true)}<div style="display:flex;gap:4px;margin-top:4px">${ch('✔ Fonctionnel', true)}${ch('✘ Anomalie')}</div></div><div style="background:#0C447C;color:#fff;border-radius:7px;text-align:center;padding:6px;font-size:12px;margin-top:4px">✔ Valider et passer au suivant ›</div>`;
     else x = `<div style="display:flex;gap:4px">${ch('À faire (35)', true)}${ch('Faits (3)')}</div>` + box(row(D.l2, D.d2, false, D.i2) + row('Local vélos', 'Desautel · PP 6 kg', false, 'A-016') + row('Garage', D.d1, false, 'A-017') + row('Cave', D.d2, false, 'A-018'));
+  }
+  else if (P === '66') {
+    const inp = (t, ph) => `<span style="flex:1;min-width:0;text-align:center;border:1.5px solid ${t ? '#0C447C' : '#c8ccd2'};background:#fff;border-radius:6px;padding:5px 0;font-size:13px;font-weight:700;color:${t ? '#111' : '#999'}">${t || ph}</span>`;
+    const rg = (p, a, b, c) => `<div style="display:flex;align-items:center;gap:4px;margin-top:3px"><b style="width:22px;font-size:12px;color:#0C447C">${p}</b>${inp(a, 'm/s')}${inp(b, 'A mini')}${inp(c, 'A maxi')}</div>`;
+    const bar = (p, ok, txt) => `<div style="display:flex;align-items:center;gap:5px;margin-top:4px"><div style="flex:1;min-width:40px;height:6px;background:#dde1e6;border-radius:3px;overflow:hidden"><div style="width:${p}%;height:100%;background:${ok ? '#97C459' : '#e24b4a'}"></div></div><span style="font-size:10px;color:#555;white-space:nowrap">${txt}</span></div>`;
+    const ln = (t, sub, on, a, b) => `<div style="padding:5px 7px;border-top:1px solid #dde1e6;background:${on === 1 ? '#f1f8e8' : on === 0 ? '#fdeeee' : 'transparent'}"><div style="display:flex;justify-content:space-between"><div><b style="font-size:12px">${t}</b><div style="font-size:11px;color:#666">${sub}</div></div><span style="font-size:15px;color:${on === 1 ? '#27500A' : on === 0 ? '#a32d2d' : '#999'}">${on === 1 ? '✔' : on === 0 ? '✘' : '·'}</span></div>${a}${b || ''}</div>`;
+    const bz = (z, t, k) => `<div style="background:${k ? '#e3f2d3' : '#e3ecf8'};color:${k ? '#27500A' : '#0C447C'};border:1px solid ${k ? '#97C459' : '#9db8de'};border-radius:7px 7px 0 0;padding:3px 7px;font-weight:700;font-size:12px;display:flex;justify-content:space-between;margin-top:4px"><span>${z}</span><span>${t}</span></div>`;
+    const bat66 = '<div style="background:#06255e;color:#fff;border-radius:6px;border-bottom:2px solid #ff8a00;padding:3px 8px;font-weight:700;font-size:12px;margin-bottom:4px">🏢 Résidence du Parc</div>';
+    const l1 = ln('Parking -1 · Armoire A', '490 × 640 mm · théo. 16200', 1, rg('PV', '4,1', '3,2', '3,6'), rg('GV', '8,2', '6,1', '6,9') + bar(100, 1, '18590 / 16200'));
+    const l2 = ln('Parking -1 · Armoire B', '490 × 640 mm · théo. 16200', 0, rg('PV', '3,0', '3,1', '3,5'), rg('GV', '5,9', '5,8', '6,7') + bar(72, 0, '11700 / 16200'));
+    const l3 = ln('Parking -2 · Armoire C', '<span style="color:#b45309">dimensions à saisir (fiche)</span>', null, rg('PV', '', '', ''), rg('GV', '', '', ''));
+    if (v === 'B') x = bat66 + bz('Zone ZF 1', '2/2 ✘ ▴', 0) + box(l1 + l2) + bz('Zone ZF 2', '0/1 ▴', 0) + box(l3 + ln('Parking -2 · Armoire D', 'dimensions à saisir', null, rg('PV', '', '', ''), rg('GV', '', '', '')));
+    else if (v === 'C') x = `<div style="font-size:12px;text-align:center;font-weight:600">Zone 1 sur 4</div>` + bz('Zone ZF 1', '2/2 ✘', 0) + box(l1 + l2 + l3) + `<div style="background:#0C447C;color:#fff;border-radius:7px;text-align:center;padding:6px;font-size:12px;margin-top:4px">Zone suivante ›</div>`;
+    else if (v === 'D') x = `<div style="font-size:12px;text-align:center;font-weight:600">Équipement 2 sur 9</div><div style="background:#fff;border:1px solid #c8ccd2;border-radius:8px;padding:6px;margin-top:4px"><b style="font-size:12px">Parking -1 · Armoire B</b>${rg('PV', '3,0', '3,1', '3,5')}${rg('GV', '5,9', '5,8', '6,7')}<div style="font-size:11px;margin-top:4px">Débit relevé <b>11700</b> · théorique <b>16200</b></div>${bar(72, 0, '72 %')}</div><div style="background:#0C447C;color:#fff;border-radius:7px;text-align:center;padding:6px;font-size:12px;margin-top:4px">Suivant ›</div>`;
+    else x = bz('Zone ZF 1', '', 0) + box(row(D.l1, D.d1, true, D.i1) + row(D.l2, D.d2, false, D.i2) + row('Parking -2 · Armoire C', D.d1, false, 'ZF 2'));
   }
   else if (P === '64') {
     const bz = (t, k) => `<div style="background:${k ? '#e3f2d3' : '#e3ecf8'};color:${k ? '#27500A' : '#0C447C'};border:1px solid ${k ? '#97C459' : '#9db8de'};border-radius:7px 7px 0 0;padding:3px 7px;font-weight:700;font-size:12px;display:flex;justify-content:space-between;margin-top:4px"><span>Zone ZF 1.1</span><span>${t}</span></div>`;
@@ -2572,7 +2801,7 @@ function apercu26(K, v) {
   }
   return `<div style="background:#eef1f5;border-radius:8px;padding:6px;margin:4px 0 8px">${x}</div>`;
 }
-const NOM_FORM = { '26': 'Désenfumage SDN (26)', '27': 'Blocs de secours (27)', '28': 'Extincteurs (28)', '63': 'Alarme incendie (63)', '64': 'Désenfumage mécanique (64)', '65': 'Désenfumage habitation (65)' };
+const NOM_FORM = { '26': 'Désenfumage SDN (26)', '27': 'Blocs de secours (27)', '28': 'Extincteurs (28)', '63': 'Alarme incendie (63)', '64': 'Désenfumage mécanique (64)', '65': 'Désenfumage habitation (65)', '66': 'Désenfumage parking (66)' };
 const lib26v = k => { const t = vuesDe(k).find(x => x[0] === vueDe(k)); return t ? t[1] : ''; };
 function resumeVueForm(P) { return P === '26' ? `Liste : ${lib26v('26')}\nFiche : ${lib26v('26f')}` : lib26v(P); }
 function reglagesVue(P) {
@@ -2591,7 +2820,7 @@ function reglagesVue(P) {
   });
 }
 function reglages() {
-  const secVues = ['26', '27', '28', '63', '64', '65'].map(P => `<button type="button" class="btn sec small" data-pick="vue:${P}" style="text-align:left;margin:8px 0 0"><div>${esc(NOM_FORM[P])} ›</div><div class="muted" style="font-weight:600;white-space:pre-line;font-size:17px">${esc(resumeVueForm(P))}</div></button>`).join('');
+  const secVues = ['26', '27', '28', '63', '64', '65', '66'].map(P => `<button type="button" class="btn sec small" data-pick="vue:${P}" style="text-align:left;margin:8px 0 0"><div>${esc(NOM_FORM[P])} ›</div><div class="muted" style="font-weight:600;white-space:pre-line;font-size:17px">${esc(resumeVueForm(P))}</div></button>`).join('');
   modal(`<h3>Réglages</h3>
     <label class="l">Votre nom (technicien)</label>
     <input type="text" id="rnom" value="${esc(LS.get('sdn.nom') || '')}" placeholder="Ex. : Loïc" autocapitalize="words">
