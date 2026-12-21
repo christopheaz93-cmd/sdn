@@ -1282,11 +1282,11 @@ const coffrets26 = z => z.organes.map((o, oi) => ({ o, oi })).filter(x => estCof
 const court26 = t => String(t || 'Organe').replace(/^Coffret co² /, 'Coffret CO₂ ');
 const battKo26 = z => z.organes.some(o => !vide(o.batt) && battAlerte(o.batt));
 const fond26 = z => z.fonct === OK ? '#f1f8e8' : z.fonct === KO ? '#fdeeee' : '#fff';
-const badge26 = z => { const nb = String(z.etiq || ''); return `<div style="flex:0 0 auto;min-width:58px;max-width:100px;text-align:center;padding:10px 6px;border-radius:10px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 22 : nb.length <= 6 ? 18 : 14}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
+const badge26 = z => { const nb = String(z.etiq || ''); return `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : 12}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
 const titre26 = z => esc(z.empl || '(sans emplacement)') + (z.zone !== '' && z.zone != null ? ` <span style="font-weight:400;color:#555">zone ${esc(z.zone)}</span>` : '');
-const band26 = b => `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:19px;border-bottom:3px solid #ff8a00">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
+const band26 = b => `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
 const COUL26 = { o: ['#fff3cd', '#e5c76b', '#6b5200'], d: ['#dff3ff', '#8cc7e8', '#0a4a6b'], a: ['#e8f5e0', '#b5d99c', '#27500A'], w: ['#fde3e0', '#e9a79c', '#8a2d17'], n: ['#fff', '#c8ccd2', '#555'] };
-const past26 = (t, k) => { const [f, b, c] = COUL26[k || 'n']; return `<span style="display:inline-block;border:2px solid ${b};background:${f};color:${c};border-radius:999px;padding:2px 10px;margin:4px 6px 0 0;font-size:16px;font-weight:700">${t}</span>`; };
+const past26 = (t, k) => { const [f, b, c] = COUL26[k || 'n']; return `<span style="display:inline-block;border:1px solid ${b};background:${f};color:${c};border-radius:999px;padding:1px 8px;margin:3px 4px 0 0;font-size:12px;font-weight:700">${t}</span>`; };
 function pastilles26(z) {
   let h = '';
   z.organes.forEach(o => { h += past26(esc(court26(o.type)) + (!vide(o.batt) && battAlerte(o.batt) ? ' ⚠ batt.' : ''), battAlerte(o.batt) ? 'w' : 'o'); });
@@ -1295,14 +1295,14 @@ function pastilles26(z) {
   if (!z.organes.length && !nbDas26(z)) h += past26('à renseigner', 'n');
   return h;
 }
-const q26 = (i, z) => ['✔', '✘'].map(v => { const on = z.fonct === v, ok = v === OK; return `<button type="button" data-act="q26" data-i="${i}" data-v="${v}" style="flex:0 0 auto;min-width:54px;min-height:58px;padding:0;margin:0;border-radius:12px;font-size:26px;font-weight:800;border:3px solid ${on ? (ok ? '#97C459' : '#F09595') : '#c8ccd2'};background:${on ? (ok ? '#EAF3DE' : '#FCEBEB') : '#fff'};color:${on ? (ok ? '#27500A' : '#791F1F') : '#555'}">${v}</button>`; }).join('');
+const q26 = (i, z) => ['✔', '✘'].map(v => { const on = z.fonct === v, ok = v === OK; return `<button type="button" data-act="q26" data-i="${i}" data-v="${v}" style="flex:0 0 auto;min-width:42px;min-height:0;padding:7px 0;margin:0;border-radius:8px;font-size:16px;font-weight:400;border:1px solid ${on ? (ok ? '#97C459' : '#F09595') : '#c8ccd2'};background:${on ? (ok ? '#EAF3DE' : '#FCEBEB') : '#fff'};color:${on ? (ok ? '#27500A' : '#791F1F') : '#555'}">${v}</button>`; }).join('');
 function pression26(i, z) {
   const cs = coffrets26(z); if (!cs.length) return '';
-  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">` + cs.map(x => `<label style="display:flex;align-items:center;gap:6px;font-size:16px;color:#444">${cs.length > 1 ? esc(court26(x.o.type)) + ' ' : 'Pression'}<input type="text" inputmode="decimal" data-pz="${i}" data-oi="${x.oi}" value="${esc(x.o.pression)}" placeholder="bar" style="width:104px;font-size:26px;font-weight:800;text-align:center;border:3px solid #0C447C;border-radius:12px;padding:8px;margin:0;background:#fff"></label>`).join('') + `</div>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">` + cs.map(x => `<label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#444">${cs.length > 1 ? esc(court26(x.o.type)) + ' ' : 'Pression'}<input type="text" inputmode="decimal" data-pz="${i}" data-oi="${x.oi}" value="${esc(x.o.pression)}" placeholder="bar" style="width:84px;font-size:18px;font-weight:700;text-align:center;border:2px solid #0C447C;border-radius:8px;padding:5px;margin:0;background:#fff"></label>`).join('') + `</div>`;
 }
 function row26(i, z, saisie) {
-  const obs = z.fonct === KO && z.obs ? `<div style="font-size:16px;color:#a32d2d;font-weight:700">${esc(z.obs)}</div>` : '';
-  return `<div style="padding:8px 10px;border-top:1px solid #dde1e6;background:${fond26(z)}"><div style="display:flex;align-items:center;gap:10px">${badge26(z)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-weight:700;font-size:20px;line-height:1.25">${titre26(z)}</div><div>${pastilles26(z)}</div>${obs}</button>${q26(i, z)}</div>${saisie ? pression26(i, z) : ''}</div>`;
+  const obs = z.fonct === KO && z.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(z.obs)}</div>` : '';
+  return `<div style="padding:5px 6px 5px 8px;border-top:1px solid #dde1e6;background:${fond26(z)}"><div style="display:flex;align-items:center;gap:8px">${badge26(z)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-weight:600;font-size:15px;line-height:1.25">${titre26(z)}</div><div>${pastilles26(z)}</div>${obs}</button>${q26(i, z)}</div>${saisie ? pression26(i, z) : ''}</div>`;
 }
 const box26 = x => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 12px 12px;overflow:hidden">${x}</div>`;
 function liste26(vue, f) {
@@ -1314,7 +1314,7 @@ function liste26(vue, f) {
   if (vue === 'L3') {
     const faits = vis.filter(i => zs[i].fonct !== ''), faire = vis.filter(i => zs[i].fonct === '');
     const ong = app.ong26 === 'faits' ? 'faits' : 'faire', liste = ong === 'faits' ? faits : faire;
-    const tab = (v, t, n) => `<button type="button" data-act="ong26" data-v="${v}" style="flex:1;margin:0;padding:12px;border-radius:12px;font-size:20px;font-weight:800;border:3px solid ${ong === v ? '#97C459' : '#c8ccd2'};background:${ong === v ? '#EAF3DE' : '#fff'};color:${ong === v ? '#27500A' : '#555'}">${t} (${n})</button>`;
+    const tab = (v, t, n) => `<button type="button" data-act="ong26" data-v="${v}" style="flex:1;margin:0;padding:9px;border-radius:8px;font-size:15px;font-weight:700;border:1px solid ${ong === v ? '#97C459' : '#c8ccd2'};background:${ong === v ? '#EAF3DE' : '#fff'};color:${ong === v ? '#27500A' : '#555'}">${t} (${n})</button>`;
     h += `<div style="display:flex;gap:8px;margin-top:10px">${tab('faire', 'À faire', faire.length)}${tab('faits', 'Faits', faits.length)}</div>`;
     if (!liste.length) h += `<div class="muted" style="margin:12px 0">${ong === 'faire' ? '✔ Toutes les zones sont traitées.' : 'Aucune zone traitée pour l\'instant.'}</div>`;
     else { let der = null; liste.forEach(i => { const b = zs[i].batiment || ''; if (b !== der) { der = b; h += band26(b); } h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0">${row26(i, zs[i], false)}</div>`; }); }
@@ -1327,7 +1327,7 @@ function liste26(vue, f) {
     if (vue === 'L2') {
       const k = g.bat || '?', replie = app.plie26[k] !== undefined ? app.plie26[k] : (fini && !ko);
       const [fo, te, bo] = fini ? (ko ? ['#fde3e0', '#8a2d17', '#e9a79c'] : ['#e3f2d3', '#27500A', '#97C459']) : ['#e3ecf8', '#0C447C', '#9db8de'];
-      h += `<div data-act="pl26" data-k="${esc(k)}" data-r="${replie ? 1 : 0}" style="margin:14px 0 0;padding:10px 12px;background:${fo};color:${te};border:2px solid ${bo};border-radius:${replie ? '12px' : '12px 12px 0 0'};font-weight:800;font-size:19px;display:flex;justify-content:space-between;gap:8px"><span>🏢 ${esc(g.bat || '(bâtiment non renseigné)')}</span><span style="white-space:nowrap">${ok + ko}/${n}${fini ? (ko ? ' ✘' : ' ✔') : ''} ${replie ? '▾' : '▴'}</span></div>`;
+      h += `<div data-act="pl26" data-k="${esc(k)}" data-r="${replie ? 1 : 0}" style="margin:14px 0 0;padding:7px 10px;background:${fo};color:${te};border:1px solid ${bo};border-radius:${replie ? '10px' : '10px 10px 0 0'};font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:8px"><span>🏢 ${esc(g.bat || '(bâtiment non renseigné)')}</span><span style="white-space:nowrap">${ok + ko}/${n}${fini ? (ko ? ' ✘' : ' ✔') : ''} ${replie ? '▾' : '▴'}</span></div>`;
       if (!replie) h += box26(g.idx.map(i => row26(i, zs[i], false)).join(''));
     } else {   // L1 et R2
       h += band26(g.bat) + box26(g.idx.map(i => row26(i, zs[i], vue === 'R2')).join(''));
@@ -1337,7 +1337,7 @@ function liste26(vue, f) {
 }
 
 /* ----- fiche d'une zone ----- */
-const chip26 = (t, on, attrs) => `<button type="button" ${attrs} style="min-height:56px;padding:6px 16px;margin:0;border-radius:14px;border:3px solid ${on ? '#0C447C' : '#c8ccd2'};background:${on ? '#0C447C' : '#fff'};color:${on ? '#fff' : '#222'};font-weight:800;font-size:19px">${esc(t)}</button>`;
+const chip26 = (t, on, attrs) => `<button type="button" ${attrs} style="min-height:0;padding:8px 12px;margin:0;border-radius:8px;border:1px solid ${on ? '#0C447C' : '#c8ccd2'};background:${on ? '#0C447C' : '#fff'};color:${on ? '#fff' : '#222'};font-weight:600;font-size:15px">${esc(t)}</button>`;
 function locHtml26(z) {
   const a = f => `data-s="z" data-f="${f}"`;
   return `<div class="card"><label class="l" style="margin-top:0">Bâtiment</label><input type="text" ${a('batiment')} value="${esc(z.batiment)}">
@@ -1371,10 +1371,10 @@ function orgHtml26(z, chips) {
 function dasHtml26(z, chips) {
   if (chips) {
     const types = TYPES_DAS.concat(z.das.map(x => x.type).filter(t => t && !TYPES_DAS.includes(t)));
-    const bt = (t, d, s) => `<button type="button" data-act="f3das" data-t="${esc(t)}" data-d="${d}" style="min-width:52px;min-height:56px;margin:0;border:0;background:transparent;font-size:28px;font-weight:800;color:#27500A">${s}</button>`;
+    const bt = (t, d, s) => `<button type="button" data-act="f3das" data-t="${esc(t)}" data-d="${d}" style="min-width:36px;min-height:0;padding:6px 0;margin:0;border:0;background:transparent;font-size:20px;font-weight:700;color:#27500A">${s}</button>`;
     return `<div style="display:flex;flex-wrap:wrap;gap:8px">` + types.map(t => {
       const x = z.das.find(y => y.type === t), n = x ? Number(x.nb) || 0 : 0;
-      return n ? `<span style="display:inline-flex;align-items:center;border:3px solid #97C459;border-radius:14px;background:#EAF3DE;overflow:hidden">${bt(t, -1, '−')}<b style="font-size:19px;padding:0 4px">${esc(t)} ${n}</b>${bt(t, 1, '+')}</span>` : chip26(t, false, `data-act="f3das" data-t="${esc(t)}" data-d="1"`);
+      return n ? `<span style="display:inline-flex;align-items:center;border:1px solid #97C459;border-radius:8px;background:#EAF3DE;overflow:hidden">${bt(t, -1, '−')}<b style="font-size:15px;padding:0 4px">${esc(t)} ${n}</b>${bt(t, 1, '+')}</span>` : chip26(t, false, `data-act="f3das" data-t="${esc(t)}" data-d="1"`);
     }).join('') + `</div>`;
   }
   let h = '';
@@ -1399,11 +1399,11 @@ function resume26(z) {
   const org = z.organes.length ? z.organes.map(o => esc(court26(o.type)) + (o.empl ? ' (' + esc(o.empl) + ')' : '') + (!vide(o.batt) ? ` · batt. ${esc(o.batt)}${battAlerte(o.batt) ? ' ⚠' : ''}` : '')).join('<br>') : '—';
   const das = z.das.filter(x => Number(x.nb) > 0).map(x => `${esc(x.nb)} ${esc(x.type || 'DAS')}`).join(' · ') || '—';
   const aer = z.aer === OK ? 'oui' + (z.aerEmpl ? ' (' + esc(z.aerEmpl) + ')' : '') : z.aer === KO ? 'non' : '—';
-  return `<div style="background:#f4f6f9;border:2px dashed #b8c0cc;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:18px;line-height:1.5;color:#333">${L('Organes :', org)}${L('DAS :', das)}${L('Aération asservie :', aer)}</div>`;
+  return `<div style="background:#f4f6f9;border:1px dashed #b8c0cc;border-radius:8px;padding:7px 10px;margin-top:8px;font-size:14px;line-height:1.5;color:#333">${L('Organes :', org)}${L('DAS :', das)}${L('Aération asservie :', aer)}</div>`;
 }
 function r1Html26(z) {
-  let h = `<div class="card"><div style="display:flex;gap:12px;align-items:center">${badge26(z)}<div><div style="font-weight:800;font-size:23px;line-height:1.2">${esc(z.empl || '(sans emplacement)')}</div><div style="color:#555;font-size:17px">${z.zone !== '' ? 'zone ' + esc(z.zone) + ' · ' : ''}${esc(z.batiment || '')}</div></div></div>${resume26(z)}`;
-  coffrets26(z).forEach(x => { h += `<label class="l">Pression de service — ${esc(court26(x.o.type))}${x.o.empl ? ' (' + esc(x.o.empl) + ')' : ''} (bar)</label><input type="text" inputmode="decimal" data-s="o" data-oi="${x.oi}" data-f="pression" value="${esc(x.o.pression)}" style="font-size:30px;font-weight:800;text-align:center">`; });
+  let h = `<div class="card"><div style="display:flex;gap:12px;align-items:center">${badge26(z)}<div><div style="font-weight:700;font-size:17px;line-height:1.2">${esc(z.empl || '(sans emplacement)')}</div><div style="color:#555;font-size:13px">${z.zone !== '' ? 'zone ' + esc(z.zone) + ' · ' : ''}${esc(z.batiment || '')}</div></div></div>${resume26(z)}`;
+  coffrets26(z).forEach(x => { h += `<label class="l">Pression de service — ${esc(court26(x.o.type))}${x.o.empl ? ' (' + esc(x.o.empl) + ')' : ''} (bar)</label><input type="text" inputmode="decimal" data-s="o" data-oi="${x.oi}" data-f="pression" value="${esc(x.o.pression)}" style="font-size:22px;font-weight:700;text-align:center">`; });
   if (!coffrets26(z).length) h += `<div class="muted" style="margin-top:10px">Pas de coffret dans cette zone : rien à mesurer.</div>`;
   h += `<label class="l">Fonctionnel</label>${seg('z', 'fonct', z.fonct)}
     <label class="l">Observations (facultatif si ✔)</label><textarea data-s="z" data-f="obs">${esc(z.obs)}</textarea>
@@ -1424,7 +1424,7 @@ function viewZone() {
   if (vue === 'R1') h = r1Html26(z);
   else if (vue === 'F1') {
     app.sec26 = app.sec26 || { org: true, das: true, etat: false };
-    const sec = (k, titre, resu, corps) => { const rep = app.sec26[k]; return `<div style="border:3px solid #c8ccd2;border-radius:14px;margin-top:12px;overflow:hidden"><button type="button" data-act="sec26" data-k="${k}" data-r="${rep ? 1 : 0}" style="display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:12px 14px;border:0;border-radius:0;background:#e3ecf8;color:#0C447C;font-size:21px;font-weight:800;text-align:left"><span>${titre}<br><span style="font-weight:500;font-size:16px;color:#333">${resu}</span></span><span>${rep ? '▾' : '▴'}</span></button>${rep ? '' : `<div style="padding:4px 10px 10px">${corps}</div>`}</div>`; };
+    const sec = (k, titre, resu, corps) => { const rep = app.sec26[k]; return `<div style="border:1px solid #c8ccd2;border-radius:10px;margin-top:10px;overflow:hidden"><button type="button" data-act="sec26" data-k="${k}" data-r="${rep ? 1 : 0}" style="display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:8px 12px;border:0;border-radius:0;background:#e3ecf8;color:#0C447C;font-size:16px;font-weight:700;text-align:left"><span>${titre}<br><span style="font-weight:400;font-size:13px;color:#333">${resu}</span></span><span>${rep ? '▾' : '▴'}</span></button>${rep ? '' : `<div style="padding:4px 10px 10px">${corps}</div>`}</div>`; };
     h = locHtml26(z)
       + sec('org', `Organes de commande (${z.organes.length})`, esc(z.organes.map(o => court26(o.type)).join(' · ') || '—'), orgHtml26(z))
       + sec('das', `DAS (${nbDas26(z)})`, esc(z.das.filter(x => Number(x.nb) > 0).map(x => x.nb + ' ' + x.type).join(' · ') || '—'), dasHtml26(z))
@@ -1432,7 +1432,7 @@ function viewZone() {
       + `<button class="btn ko" data-act="delZone">Supprimer cette zone</button>`;
   } else if (vue === 'F2') {
     const st = app.etp26 && app.etp26.zi === app.zi ? app.etp26.n : 0, noms = ['Localisation', 'Organes de commande', 'DAS (désenfumage)', 'Aération et état'];
-    h = `<div style="display:flex;gap:6px;margin-top:10px">${noms.map((x, k) => `<i style="flex:1;height:9px;border-radius:5px;background:${k <= st ? '#0C447C' : '#c8d6ee'}"></i>`).join('')}</div><div style="font-weight:800;font-size:21px;margin-top:6px">Étape ${st + 1} sur 4 — ${noms[st]}</div>`;
+    h = `<div style="display:flex;gap:6px;margin-top:10px">${noms.map((x, k) => `<i style="flex:1;height:6px;border-radius:3px;background:${k <= st ? '#0C447C' : '#c8d6ee'}"></i>`).join('')}</div><div style="font-weight:700;font-size:16px;margin-top:6px">Étape ${st + 1} sur 4 — ${noms[st]}</div>`;
     h += [locHtml26(z), orgHtml26(z), dasHtml26(z), etatHtml26(z)][st];
     h += `<div style="display:flex;gap:10px;margin-top:10px"><button type="button" class="btn sec" data-act="etp26" data-d="-1" style="margin:0"${st ? '' : ' disabled'}>‹ Retour</button>` + (st < 3 ? `<button type="button" class="btn" data-act="etp26" data-d="1" style="margin:0">Étape suivante ›</button>` : `<button type="button" class="btn ok" data-act="valz" style="margin:0">✔ Valider la zone ›</button>`) + `</div>`;
   } else {   // F3 : pastilles
@@ -1483,7 +1483,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.17.4';
+const APP_VERSION = '1.17.5';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1717,7 +1717,7 @@ const estBizone = t => /Bi-zone/.test(t || '');
 const avecFermeture = t => /O\/F|Bi-zone/.test(t || '');
 // détecteur de fumée (Avec / Sans) : uniquement pour le type DAD. Batteries : tous sauf treuil et tirer-lâcher.
 const avecDAD = t => t === 'DAD';
-const avecBatt = t => !(t === 'Treuil' || t === 'Tirer-lâcher');
+const avecBatt = t => !(t === 'Treuil' || t === 'Tirer-lâcher' || t === 'DM (OSM)' || t === 'DM');
 
 function moisEcoules(batt) {
   const m = String(batt || '').match(/^(\d{2})\/(\d{4})$/);
