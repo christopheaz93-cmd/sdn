@@ -444,7 +444,13 @@ function parseTableau(P, b64) {
     const l = ligneVide(P); let any = false;
     S.cols.forEach(c => { l[c.k] = lireCol(ws, r, c); if (!vide(l[c.k])) any = true; });
     if (P === '64' && String(l.nature).toUpperCase() === 'RATIO') continue;   // lignes de commentaire de ratio insérées par Excel : recalculées, pas des équipements
-    if (any) { l.__r = r; lignes.push(l); }
+    if (any) {
+      // ligne de commentaire pour le client (texte seul dans les observations, ou cellules fusionnées en largeur) : pas un équipement à saisir
+      const rempli = S.cols.filter(c => !vide(l[c.k])).map(c => c.k);
+      const large = (ws['!merges'] || []).some(m => m.s.r === r && m.e.c - m.s.c >= 4);
+      if ((rempli.length === 1 && rempli[0] === 'obs') || (large && rempli.length <= 2)) continue;
+      l.__r = r; lignes.push(l);
+    }
   }
   if (S.zoneKeys) {   // colonnes de zone fusionnées sur plusieurs lignes : la valeur n'est que dans la 1re ligne
     const cz = S.zoneKeys.map(k => S.cols.find(c => c.k === k));
@@ -1726,7 +1732,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.21.0';
+const APP_VERSION = '1.21.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
