@@ -1272,6 +1272,209 @@ SCHEMAS['64'] = {
   }
 };
 
+
+/* =====================================================================
+   26 (désenfumage SDN) : présentations de la liste des zones (A, L1, L2, L3, R2)
+   et de la fiche d'une zone (A, F1, F2, F3, R1). Réglages : « 26 » = liste, « 26f » = fiche.
+   ===================================================================== */
+const nbDas26 = z => z.das.reduce((s, d) => s + (Number(d.nb) || 0), 0);
+const coffrets26 = z => z.organes.map((o, oi) => ({ o, oi })).filter(x => estCoffret(x.o.type));
+const court26 = t => String(t || 'Organe').replace(/^Coffret co² /, 'Coffret CO₂ ');
+const battKo26 = z => z.organes.some(o => !vide(o.batt) && battAlerte(o.batt));
+const fond26 = z => z.fonct === OK ? '#f1f8e8' : z.fonct === KO ? '#fdeeee' : '#fff';
+const badge26 = z => { const nb = String(z.etiq || ''); return `<div style="flex:0 0 auto;min-width:58px;max-width:100px;text-align:center;padding:10px 6px;border-radius:10px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 22 : nb.length <= 6 ? 18 : 14}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
+const titre26 = z => esc(z.empl || '(sans emplacement)') + (z.zone !== '' && z.zone != null ? ` <span style="font-weight:400;color:#555">zone ${esc(z.zone)}</span>` : '');
+const band26 = b => `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:19px;border-bottom:3px solid #ff8a00">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
+const COUL26 = { o: ['#fff3cd', '#e5c76b', '#6b5200'], d: ['#dff3ff', '#8cc7e8', '#0a4a6b'], a: ['#e8f5e0', '#b5d99c', '#27500A'], w: ['#fde3e0', '#e9a79c', '#8a2d17'], n: ['#fff', '#c8ccd2', '#555'] };
+const past26 = (t, k) => { const [f, b, c] = COUL26[k || 'n']; return `<span style="display:inline-block;border:2px solid ${b};background:${f};color:${c};border-radius:999px;padding:2px 10px;margin:4px 6px 0 0;font-size:16px;font-weight:700">${t}</span>`; };
+function pastilles26(z) {
+  let h = '';
+  z.organes.forEach(o => { h += past26(esc(court26(o.type)) + (!vide(o.batt) && battAlerte(o.batt) ? ' ⚠ batt.' : ''), battAlerte(o.batt) ? 'w' : 'o'); });
+  z.das.filter(x => Number(x.nb) > 0).forEach(x => { h += past26(`${esc(x.nb)} ${esc(x.type || 'DAS')}`, 'd'); });
+  if (z.aer === OK) h += past26('Aération', 'a');
+  if (!z.organes.length && !nbDas26(z)) h += past26('à renseigner', 'n');
+  return h;
+}
+const q26 = (i, z) => ['✔', '✘'].map(v => { const on = z.fonct === v, ok = v === OK; return `<button type="button" data-act="q26" data-i="${i}" data-v="${v}" style="flex:0 0 auto;min-width:54px;min-height:58px;padding:0;margin:0;border-radius:12px;font-size:26px;font-weight:800;border:3px solid ${on ? (ok ? '#97C459' : '#F09595') : '#c8ccd2'};background:${on ? (ok ? '#EAF3DE' : '#FCEBEB') : '#fff'};color:${on ? (ok ? '#27500A' : '#791F1F') : '#555'}">${v}</button>`; }).join('');
+function pression26(i, z) {
+  const cs = coffrets26(z); if (!cs.length) return '';
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">` + cs.map(x => `<label style="display:flex;align-items:center;gap:6px;font-size:16px;color:#444">${cs.length > 1 ? esc(court26(x.o.type)) + ' ' : 'Pression'}<input type="text" inputmode="decimal" data-pz="${i}" data-oi="${x.oi}" value="${esc(x.o.pression)}" placeholder="bar" style="width:104px;font-size:26px;font-weight:800;text-align:center;border:3px solid #0C447C;border-radius:12px;padding:8px;margin:0;background:#fff"></label>`).join('') + `</div>`;
+}
+function row26(i, z, saisie) {
+  const obs = z.fonct === KO && z.obs ? `<div style="font-size:16px;color:#a32d2d;font-weight:700">${esc(z.obs)}</div>` : '';
+  return `<div style="padding:8px 10px;border-top:1px solid #dde1e6;background:${fond26(z)}"><div style="display:flex;align-items:center;gap:10px">${badge26(z)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-weight:700;font-size:20px;line-height:1.25">${titre26(z)}</div><div>${pastilles26(z)}</div>${obs}</button>${q26(i, z)}</div>${saisie ? pression26(i, z) : ''}</div>`;
+}
+const box26 = x => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 12px 12px;overflow:hidden">${x}</div>`;
+function liste26(vue, f) {
+  const zs = app.dossier.saisie.zones, vis = [];
+  zs.forEach((z, i) => { const hay = [z.empl, z.etiq, z.zone, z.batiment, z.obs].join(' ').toLowerCase(); if (!f || hay.includes(f)) vis.push(i); });
+  if (!vis.length) return '<div class="muted" style="margin:12px 0">Aucune zone.</div>';
+  let h = '';
+  const groupes = []; vis.forEach(i => { const g = groupes[groupes.length - 1], b = zs[i].batiment || ''; if (g && g.bat === b) g.idx.push(i); else groupes.push({ bat: b, idx: [i] }); });
+  if (vue === 'L3') {
+    const faits = vis.filter(i => zs[i].fonct !== ''), faire = vis.filter(i => zs[i].fonct === '');
+    const ong = app.ong26 === 'faits' ? 'faits' : 'faire', liste = ong === 'faits' ? faits : faire;
+    const tab = (v, t, n) => `<button type="button" data-act="ong26" data-v="${v}" style="flex:1;margin:0;padding:12px;border-radius:12px;font-size:20px;font-weight:800;border:3px solid ${ong === v ? '#97C459' : '#c8ccd2'};background:${ong === v ? '#EAF3DE' : '#fff'};color:${ong === v ? '#27500A' : '#555'}">${t} (${n})</button>`;
+    h += `<div style="display:flex;gap:8px;margin-top:10px">${tab('faire', 'À faire', faire.length)}${tab('faits', 'Faits', faits.length)}</div>`;
+    if (!liste.length) h += `<div class="muted" style="margin:12px 0">${ong === 'faire' ? '✔ Toutes les zones sont traitées.' : 'Aucune zone traitée pour l\'instant.'}</div>`;
+    else { let der = null; liste.forEach(i => { const b = zs[i].batiment || ''; if (b !== der) { der = b; h += band26(b); } h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0">${row26(i, zs[i], false)}</div>`; }); }
+    if (faire.length) h += `<button type="button" class="btn" data-act="suiv26" style="margin-top:12px">Zone suivante à faire ›</button>`;
+    return h;
+  }
+  app.plie26 = app.plie26 || {};
+  groupes.forEach(g => {
+    const ok = g.idx.filter(i => zs[i].fonct === OK).length, ko = g.idx.filter(i => zs[i].fonct === KO).length, n = g.idx.length, fini = ok + ko === n;
+    if (vue === 'L2') {
+      const k = g.bat || '?', replie = app.plie26[k] !== undefined ? app.plie26[k] : (fini && !ko);
+      const [fo, te, bo] = fini ? (ko ? ['#fde3e0', '#8a2d17', '#e9a79c'] : ['#e3f2d3', '#27500A', '#97C459']) : ['#e3ecf8', '#0C447C', '#9db8de'];
+      h += `<div data-act="pl26" data-k="${esc(k)}" data-r="${replie ? 1 : 0}" style="margin:14px 0 0;padding:10px 12px;background:${fo};color:${te};border:2px solid ${bo};border-radius:${replie ? '12px' : '12px 12px 0 0'};font-weight:800;font-size:19px;display:flex;justify-content:space-between;gap:8px"><span>🏢 ${esc(g.bat || '(bâtiment non renseigné)')}</span><span style="white-space:nowrap">${ok + ko}/${n}${fini ? (ko ? ' ✘' : ' ✔') : ''} ${replie ? '▾' : '▴'}</span></div>`;
+      if (!replie) h += box26(g.idx.map(i => row26(i, zs[i], false)).join(''));
+    } else {   // L1 et R2
+      h += band26(g.bat) + box26(g.idx.map(i => row26(i, zs[i], vue === 'R2')).join(''));
+    }
+  });
+  return h;
+}
+
+/* ----- fiche d'une zone ----- */
+const chip26 = (t, on, attrs) => `<button type="button" ${attrs} style="min-height:56px;padding:6px 16px;margin:0;border-radius:14px;border:3px solid ${on ? '#0C447C' : '#c8ccd2'};background:${on ? '#0C447C' : '#fff'};color:${on ? '#fff' : '#222'};font-weight:800;font-size:19px">${esc(t)}</button>`;
+function locHtml26(z) {
+  const a = f => `data-s="z" data-f="${f}"`;
+  return `<div class="card"><label class="l" style="margin-top:0">Bâtiment</label><input type="text" ${a('batiment')} value="${esc(z.batiment)}">
+    <label class="l">Emplacement (cage, hall…)</label><input type="text" ${a('empl')} value="${esc(z.empl)}">
+    <div class="row"><div><label class="l">Zone</label><input type="text" inputmode="numeric" ${a('zone')} value="${esc(z.zone)}"></div>
+    <div><label class="l">N° étiquette</label><input type="text" inputmode="numeric" ${a('etiq')} value="${esc(z.etiq)}"></div></div></div>`;
+}
+function orgHtml26(z, chips) {
+  let h = '';
+  z.organes.forEach((o, oi) => {
+    const oa = f => `data-s="o" data-oi="${oi}" data-f="${f}"`, cof = estCoffret(o.type);
+    h += `<div class="card sub"><label class="l" style="margin-top:0">Organe n°${oi + 1}</label>`;
+    h += chips ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${ORGANES.map(t => chip26(t, o.type === t, `data-act="f3org" data-oi="${oi}" data-t="${esc(t)}"`)).join('')}</div>` : sel(ORGANES, o.type, oa('type'), "— type d'organe —");
+    h += `<label class="l">Emplacement de l'organe</label><input type="text" ${oa('empl')} value="${esc(o.empl)}">`;
+    if (cof || !vide(o.ouv)) {
+      h += `<label class="l">Ouverture</label>${sel(estBizone(o.type) ? CO2_2 : CO2, o.ouv, oa('ouv'))}`;
+      if (avecFermeture(o.type) || !vide(o.ferm)) h += `<label class="l">Fermeture</label>${sel(CO2, o.ferm, oa('ferm'))}`;
+    }
+    if (cof || !vide(o.pression)) h += `<label class="l">Pression de service (bar)</label><input type="text" inputmode="decimal" ${oa('pression')} value="${esc(o.pression)}">`;
+    if (avecDAD(o.type) || !vide(o.dad)) h += `<label class="l">DAD : détecteur fumée</label>${segDad(o, oi)}`;
+    if (avecBatt(o.type) || !vide(o.batt)) {
+      const m = (o.batt || '').split('/')[0] || '', y = (o.batt || '').split('/')[1] || '';
+      const an = new Date().getFullYear(), ans = []; for (let i = an + 1; i >= an - 15; i--) ans.push(String(i));
+      h += `<label class="l">Date batteries (mois / année)</label><div class="row">${sel(MOIS, m, oa('battM'), 'mois')}${sel(ans, y, oa('battA'), 'année')}</div>`;
+      if (battAlerte(o.batt)) h += `<div class="banner ko">⚠ Batteries de ${moisEcoules(o.batt)} mois (4 ans ou plus) : à remplacer.</div>`;
+    }
+    h += `<button class="btn ko small del" data-act="delOrgane" data-oi="${oi}">Supprimer cet organe</button></div>`;
+  });
+  return h + `<button class="btn sec" data-act="addOrgane">+ Ajouter un organe</button>`;
+}
+function dasHtml26(z, chips) {
+  if (chips) {
+    const types = TYPES_DAS.concat(z.das.map(x => x.type).filter(t => t && !TYPES_DAS.includes(t)));
+    const bt = (t, d, s) => `<button type="button" data-act="f3das" data-t="${esc(t)}" data-d="${d}" style="min-width:52px;min-height:56px;margin:0;border:0;background:transparent;font-size:28px;font-weight:800;color:#27500A">${s}</button>`;
+    return `<div style="display:flex;flex-wrap:wrap;gap:8px">` + types.map(t => {
+      const x = z.das.find(y => y.type === t), n = x ? Number(x.nb) || 0 : 0;
+      return n ? `<span style="display:inline-flex;align-items:center;border:3px solid #97C459;border-radius:14px;background:#EAF3DE;overflow:hidden">${bt(t, -1, '−')}<b style="font-size:19px;padding:0 4px">${esc(t)} ${n}</b>${bt(t, 1, '+')}</span>` : chip26(t, false, `data-act="f3das" data-t="${esc(t)}" data-d="1"`);
+    }).join('') + `</div>`;
+  }
+  let h = '';
+  z.das.forEach((x, di) => {
+    h += `<div class="card sub"><label class="l" style="margin-top:0">Type de DAS</label>${sel(TYPES_DAS, x.type, `data-s="d" data-di="${di}" data-f="type"`, '— type —')}
+      <label class="l">Nombre</label><div class="step"><button type="button" data-act="nb" data-di="${di}" data-d="-1">−</button>
+      <input type="text" inputmode="numeric" data-s="d" data-di="${di}" data-f="nb" value="${esc(x.nb)}"><button type="button" data-act="nb" data-di="${di}" data-d="1">+</button></div>
+      <button class="btn ko small del" data-act="delDas" data-di="${di}">Supprimer ce DAS</button></div>`;
+  });
+  return h + `<button class="btn sec" data-act="addDas">+ Ajouter un DAS</button>`;
+}
+function etatHtml26(z) {
+  const a = f => `data-s="z" data-f="${f}"`;
+  return `<div class="card"><label class="l" style="margin-top:0">Aération asservie</label>${seg('z', 'aer', z.aer)}
+    <label class="l">Emplacement de l'aération</label><input type="text" ${a('aerEmpl')} value="${esc(z.aerEmpl)}">
+    <label class="l">Fonctionnel</label>${seg('z', 'fonct', z.fonct)}
+    <label class="l">Observations</label><textarea ${a('obs')}>${esc(z.obs)}</textarea>
+    <button class="btn sec small" data-act="ras">Écrire « RAS »</button></div>`;
+}
+function resume26(z) {
+  const L = (t, v) => `<div><b>${t}</b> ${v}</div>`;
+  const org = z.organes.length ? z.organes.map(o => esc(court26(o.type)) + (o.empl ? ' (' + esc(o.empl) + ')' : '') + (!vide(o.batt) ? ` · batt. ${esc(o.batt)}${battAlerte(o.batt) ? ' ⚠' : ''}` : '')).join('<br>') : '—';
+  const das = z.das.filter(x => Number(x.nb) > 0).map(x => `${esc(x.nb)} ${esc(x.type || 'DAS')}`).join(' · ') || '—';
+  const aer = z.aer === OK ? 'oui' + (z.aerEmpl ? ' (' + esc(z.aerEmpl) + ')' : '') : z.aer === KO ? 'non' : '—';
+  return `<div style="background:#f4f6f9;border:2px dashed #b8c0cc;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:18px;line-height:1.5;color:#333">${L('Organes :', org)}${L('DAS :', das)}${L('Aération asservie :', aer)}</div>`;
+}
+function r1Html26(z) {
+  let h = `<div class="card"><div style="display:flex;gap:12px;align-items:center">${badge26(z)}<div><div style="font-weight:800;font-size:23px;line-height:1.2">${esc(z.empl || '(sans emplacement)')}</div><div style="color:#555;font-size:17px">${z.zone !== '' ? 'zone ' + esc(z.zone) + ' · ' : ''}${esc(z.batiment || '')}</div></div></div>${resume26(z)}`;
+  coffrets26(z).forEach(x => { h += `<label class="l">Pression de service — ${esc(court26(x.o.type))}${x.o.empl ? ' (' + esc(x.o.empl) + ')' : ''} (bar)</label><input type="text" inputmode="decimal" data-s="o" data-oi="${x.oi}" data-f="pression" value="${esc(x.o.pression)}" style="font-size:30px;font-weight:800;text-align:center">`; });
+  if (!coffrets26(z).length) h += `<div class="muted" style="margin-top:10px">Pas de coffret dans cette zone : rien à mesurer.</div>`;
+  h += `<label class="l">Fonctionnel</label>${seg('z', 'fonct', z.fonct)}
+    <label class="l">Observations (facultatif si ✔)</label><textarea data-s="z" data-f="obs">${esc(z.obs)}</textarea>
+    <button class="btn ok" data-act="valz" style="margin-top:12px">✔ Valider et zone suivante ›</button>
+    <button class="btn sec small" data-act="full26">Modifier l'installation de cette zone</button></div>`;
+  return h;
+}
+function viewZone() {
+  const d = app.dossier, z = d.saisie.zones[app.zi];
+  if (!z) return ouvrir('zones');
+  const vue = vueDe('26f');
+  if (vue === 'A') return viewZoneClassique();
+  if (vue === 'R1' && app.full26 === app.zi) { viewZoneClassique(); $('#main').insertAdjacentHTML('afterbegin', `<button class="btn sec small" data-act="quick26">‹ Retour à la saisie rapide</button>`); return; }
+  const n = d.saisie.zones.length;
+  topbar('Zone ' + (app.zi + 1) + '/' + n, 'zones');
+  let h = '';
+  const Hh = t => `<h2>${t}</h2>`;
+  if (vue === 'R1') h = r1Html26(z);
+  else if (vue === 'F1') {
+    app.sec26 = app.sec26 || { org: true, das: true, etat: false };
+    const sec = (k, titre, resu, corps) => { const rep = app.sec26[k]; return `<div style="border:3px solid #c8ccd2;border-radius:14px;margin-top:12px;overflow:hidden"><button type="button" data-act="sec26" data-k="${k}" data-r="${rep ? 1 : 0}" style="display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:12px 14px;border:0;border-radius:0;background:#e3ecf8;color:#0C447C;font-size:21px;font-weight:800;text-align:left"><span>${titre}<br><span style="font-weight:500;font-size:16px;color:#333">${resu}</span></span><span>${rep ? '▾' : '▴'}</span></button>${rep ? '' : `<div style="padding:4px 10px 10px">${corps}</div>`}</div>`; };
+    h = locHtml26(z)
+      + sec('org', `Organes de commande (${z.organes.length})`, esc(z.organes.map(o => court26(o.type)).join(' · ') || '—'), orgHtml26(z))
+      + sec('das', `DAS (${nbDas26(z)})`, esc(z.das.filter(x => Number(x.nb) > 0).map(x => x.nb + ' ' + x.type).join(' · ') || '—'), dasHtml26(z))
+      + sec('etat', 'Aération et état', `Aération : ${z.aer || '—'} · Fonctionnel : ${z.fonct || '—'}`, etatHtml26(z))
+      + `<button class="btn ko" data-act="delZone">Supprimer cette zone</button>`;
+  } else if (vue === 'F2') {
+    const st = app.etp26 && app.etp26.zi === app.zi ? app.etp26.n : 0, noms = ['Localisation', 'Organes de commande', 'DAS (désenfumage)', 'Aération et état'];
+    h = `<div style="display:flex;gap:6px;margin-top:10px">${noms.map((x, k) => `<i style="flex:1;height:9px;border-radius:5px;background:${k <= st ? '#0C447C' : '#c8d6ee'}"></i>`).join('')}</div><div style="font-weight:800;font-size:21px;margin-top:6px">Étape ${st + 1} sur 4 — ${noms[st]}</div>`;
+    h += [locHtml26(z), orgHtml26(z), dasHtml26(z), etatHtml26(z)][st];
+    h += `<div style="display:flex;gap:10px;margin-top:10px"><button type="button" class="btn sec" data-act="etp26" data-d="-1" style="margin:0"${st ? '' : ' disabled'}>‹ Retour</button>` + (st < 3 ? `<button type="button" class="btn" data-act="etp26" data-d="1" style="margin:0">Étape suivante ›</button>` : `<button type="button" class="btn ok" data-act="valz" style="margin:0">✔ Valider la zone ›</button>`) + `</div>`;
+  } else {   // F3 : pastilles
+    h = locHtml26(z) + Hh('Organes de commande') + orgHtml26(z, true) + Hh('DAS (désenfumage)') + `<div class="card">${dasHtml26(z, true)}</div>` + Hh('Aération et état') + etatHtml26(z) + `<button class="btn ko" data-act="delZone">Supprimer cette zone</button>`;
+  }
+  $('#main').innerHTML = h;
+  const bar = $('#bar'); bar.classList.remove('hide');
+  bar.innerHTML = `<button data-act="prev" ${app.zi <= 0 ? 'disabled' : ''}>‹ Préc.</button><button class="p" data-act="go" data-v="zones">Liste</button><button data-act="next" ${app.zi >= n - 1 ? 'disabled' : ''}>Suiv. ›</button>`;
+}
+
+function act26(act, b) {
+  const d = app.dossier, zs = d.saisie.zones, num = a => +b.getAttribute(a), rr = () => { app.keepScroll = true; render(); };
+  switch (act) {
+    case 'q26': { const z = zs[num('data-i')], v = b.getAttribute('data-v'); z.fonct = z.fonct === v ? '' : v; if (z.fonct === OK && !String(z.obs || '').trim()) z.obs = 'RAS'; modifie(z); rr(); break; }
+    case 'pl26': { app.plie26 = app.plie26 || {}; app.plie26[b.getAttribute('data-k')] = b.getAttribute('data-r') !== '1'; rr(); break; }
+    case 'ong26': app.ong26 = b.getAttribute('data-v'); rr(); break;
+    case 'suiv26': { const i = zs.findIndex(z => z.fonct === ''); if (i < 0) alerte('Terminé', 'Toutes les zones sont traitées.'); else { app.zi = i; ouvrir('zone', i); } break; }
+    case 'sec26': { app.sec26 = app.sec26 || { org: true, das: true, etat: false }; app.sec26[b.getAttribute('data-k')] = b.getAttribute('data-r') !== '1'; rr(); break; }
+    case 'etp26': { const cur = app.etp26 && app.etp26.zi === app.zi ? app.etp26.n : 0; app.etp26 = { zi: app.zi, n: Math.max(0, Math.min(3, cur + num('data-d'))) }; render(); window.scrollTo(0, 0); break; }
+    case 'full26': app.full26 = app.zi; render(); window.scrollTo(0, 0); break;
+    case 'quick26': app.full26 = -1; render(); window.scrollTo(0, 0); break;
+    case 'f3org': { const z = zs[app.zi], o = z.organes[num('data-oi')], t = b.getAttribute('data-t'); o.type = o.type === t ? '' : t; if (!estCoffret(o.type)) { o.ouv = ''; o.ferm = ''; o.pression = ''; } modifie(z); rr(); break; }
+    case 'f3das': { const z = zs[app.zi], t = b.getAttribute('data-t'), dl = num('data-d'), x = z.das.find(y => y.type === t); if (!x) { if (dl > 0) z.das.push({ type: t, nb: 1 }); } else { x.nb = Math.max(0, (Number(x.nb) || 0) + dl); if (!x.nb) z.das.splice(z.das.indexOf(x), 1); } modifie(z); rr(); break; }
+    case 'valz': {
+      const z = zs[app.zi];
+      if (z.fonct === '') { alerte('Fonctionnel', 'Choisissez ✔ ou ✘ avant de valider.'); break; }
+      if (z.fonct === KO && !String(z.obs || '').trim()) { alerte('Observations', "Précisez l'anomalie dans les observations."); break; }
+      if (z.fonct === OK && !String(z.obs || '').trim()) z.obs = 'RAS';
+      modifie(z); app.full26 = -1; app.etp26 = null;
+      if (app.zi < zs.length - 1) ouvrir('zone', app.zi + 1); else ouvrir('zones');
+      break;
+    }
+  }
+}
+// R2 : pression tapée directement dans la liste
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.getAttribute || !el.hasAttribute('data-pz') || !app.dossier) return;
+  const z = app.dossier.saisie.zones[+el.getAttribute('data-pz')], o = z && z.organes[+el.getAttribute('data-oi')]; if (!o) return;
+  const t = el.value.replace(',', '.').trim(); o.pression = (t !== '' && !isNaN(Number(t))) ? Number(t) : el.value;
+  modifie(z);
+});
+
 </script>
 
 <script>
@@ -1280,7 +1483,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1913,7 +2116,9 @@ function viewZones() {
   if (st && st.etat === 'conflit') h += `<div class="banner ko">⚠ Conflit : deux versions.<button class="btn small" data-act="conflit" data-id="${st.id}">Choisir</button></div>`;
   h += `<input type="text" id="filtre" placeholder="🔍 Chercher une zone (emplacement, n° étiquette)" value="${esc(app.filtre)}" data-act="filtre" style="margin-bottom:6px">`;
   const f = app.filtre.trim().toLowerCase();
-  d.saisie.zones.forEach((z, i) => {
+  const vue26 = vueDe('26');
+  if (vue26 !== 'A') h += liste26(vue26, f);
+  else d.saisie.zones.forEach((z, i) => {
     const hay = [z.empl, z.etiq, z.zone, z.batiment, z.obs].join(' ').toLowerCase();
     if (f && !hay.includes(f)) return;
     const chip = z.fonct === OK ? '<span class="chip ok">✔</span>' : z.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
@@ -1945,7 +2150,7 @@ function segDad(o, oi) {
   return `<div class="seg">${b('Avec')}${b('Sans')}</div>`;
 }
 
-function viewZone() {
+function viewZoneClassique() {
   const d = app.dossier, z = d.saisie.zones[app.zi];
   if (!z) return ouvrir('zones');
   topbar('Zone ' + (app.zi + 1) + '/' + d.saisie.zones.length, 'zones');
@@ -2144,7 +2349,8 @@ document.addEventListener('click', async e => {
       if (await confirmer('Retirer du téléphone', msg, 'Retirer', true)) { if (x) LS.set('sdn.bak.' + k, x); LS.del('sdn.d.' + k); render(); }
       break;
     }
-    case 'zone': app.zi = +b.getAttribute('data-i'); ouvrir('zone', app.zi); break;
+    case 'zone': app.zi = +b.getAttribute('data-i'); app.full26 = -1; ouvrir('zone', app.zi); break;
+    case 'q26': case 'pl26': case 'ong26': case 'suiv26': case 'sec26': case 'etp26': case 'full26': case 'quick26': case 'f3org': case 'f3das': case 'valz': act26(act, b); break;
     case 'prev': ouvrir('zone', Math.max(0, app.zi - 1)); break;
     case 'next': ouvrir('zone', Math.min(d.saisie.zones.length - 1, app.zi + 1)); break;
     case 'addZone': d.saisie.zones.push(zoneVide()); app.zi = d.saisie.zones.length - 1; modifie(); ouvrir('zone', app.zi); break;
@@ -2195,7 +2401,7 @@ const VUES_SIMPLE = [['A', 'A · Lignes compactes avec numéro'], ['S', 'Classiq
 const VUES_28 = [['A', 'A · Lignes compactes avec numéro'], ['B', 'B · Les 4 vérifications sur la ligne'], ['C', 'C · Par niveau (bandeaux repliables)'], ['D', 'D · Un extincteur par écran'], ['E', 'E · Onglets À faire / Faits'], ['S', 'Classique (grosses cartes)']];
 const VUES_27 = [['A', 'A · Lignes compactes avec numéro'], ['B', 'B · Type et SATI sur la ligne'], ['C', 'C · Par niveau (bandeaux repliables)'], ['D', 'D · Un bloc par écran'], ['E', 'E · Onglets À faire / Faits'], ['S', 'Classique (grosses cartes)']];
 const VUES_64 = [['A', 'A · Lignes compactes avec bande de zone'], ['B', 'B · Zones repliables (ratio et avancement)'], ['C', 'C · Une zone par écran'], ['D', 'D · Un équipement par écran (saisie des mesures)']];
-const vuesDe = P => ['63', '65'].includes(P) ? VUES_ZONE : P === '28' ? VUES_28 : P === '27' ? VUES_27 : P === '64' ? VUES_64 : VUES_SIMPLE;
+const vuesDe = P => P === '26' ? VUES_26 : P === '26f' ? VUES_26F : ['63', '65'].includes(P) ? VUES_ZONE : P === '28' ? VUES_28 : P === '27' ? VUES_27 : P === '64' ? VUES_64 : VUES_SIMPLE;
 function vueDe(P) { const v = LS.get('sdn.vue.' + P); return vuesDe(P).some(x => x[0] === v) ? v : 'A'; }
 const APERCU_DATA = {
   '63': { bat: 'Théâtre des Variétés', z1: 'Escalier vers RDC · zone SS-1', z2: 'Couloir SAS n°1 · zone SS-1', id1: '01-001', id2: '02', e1: 'Neutronic · 5710R1', p1: ['2 détecteurs', 'Batt. 03/2024'], e2: 'Finsecur · EGEE II', p2: [], b1: ['Détecteur', 'Aviss'], b2: ['Déclencheur', 'Aviss'], r1: 'Neutronic · 5710R1 · 2 détecteurs', r2: 'Panol · 2 sonores', n: 'Zone 2 sur 8' },
@@ -2205,6 +2411,7 @@ const APERCU_DATA = {
   '64': { l1: 'Bouche R+1 · Bât A', d1: 'Aldes · extraction', i1: '64-01', l2: 'Bouche R+2 · Bât A', d2: 'Aldes · extraction', i2: '64-02' }
 };
 function apercuVue(P, v) {
+  if (P === '26' || P === '26f') return apercu26(P, v);
   const z = ['63', '65'].includes(P), D = APERCU_DATA[P] || APERCU_DATA['63'];
   const bt = (t, on, k) => `<span style="border:1px solid ${on ? (k ? '#F09595' : '#97C459') : '#c8ccd2'};background:${on ? (k ? '#FCEBEB' : '#EAF3DE') : '#fff'};border-radius:6px;padding:2px 8px;font-size:12px;color:#444">${t}</span>`;
   const pil = (t, c) => `<span style="background:${c || '#0C447C'};color:#fff;border-radius:5px;padding:2px 6px;font-weight:700;font-size:11px">${t}</span>`;
@@ -2240,8 +2447,60 @@ function apercuVue(P, v) {
   else x = `<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">‹</span><b style="flex:1;text-align:center">${D.n}</b><span style="border:1px solid #c8ccd2;border-radius:6px;padding:2px 8px">›</span></div>` + zh(D.z2, false, '0/2', D.id2) + box(row(D.r1, '', false) + row(D.r2, '', false)) + `<div style="background:#0C447C;color:#fff;border-radius:7px;text-align:center;padding:6px;font-size:12px;margin-top:4px">✔ Valider la zone et passer à la suivante ›</div>`;
   return `<div style="background:#eef1f5;border-radius:8px;padding:6px;margin:4px 0 8px">${x}</div>`;
 }
+const VUES_26 = [['A', 'Classique (grosses cartes)'], ['L1', 'L1 · Pastilles de contenu'], ['L2', 'L2 · Par bâtiment, repliable'], ['L3', 'L3 · Onglets À faire / Faits'], ['R2', 'R2 · Saisie directe : pression et ✔/✘ dans la liste']];
+const VUES_26F = [['A', 'Classique (tout sur un écran)'], ['F1', 'F1 · Sections repliables'], ['F2', 'F2 · Étapes (assistant)'], ['F3', 'F3 · Pastilles à toucher'], ['R1', 'R1 · Résumé de l\'installation + saisie rapide']];
+function apercu26(K, v) {
+  const p = t => `<span style="display:inline-block;background:#0C447C;color:#fff;border-radius:6px;padding:2px 7px;font-weight:800;font-size:13px;min-width:30px;text-align:center">${t}</span>`;
+  const c = (t, k) => { const m = { o: ['#fff3cd', '#e5c76b', '#6b5200'], d: ['#dff3ff', '#8cc7e8', '#0a4a6b'], a: ['#e8f5e0', '#b5d99c', '#27500A'], w: ['#fde3e0', '#e9a79c', '#8a2d17'] }[k || 'o']; return `<span style="display:inline-block;border:1px solid ${m[1]};background:${m[0]};color:${m[2]};border-radius:99px;padding:0 7px;font-size:11px;font-weight:700;margin:2px 3px 0 0">${t}</span>`; };
+  const bt = (t, on, k) => `<span style="border:1px solid ${on ? (k ? '#F09595' : '#97C459') : '#c8ccd2'};background:${on ? (k ? '#FCEBEB' : '#EAF3DE') : '#fff'};border-radius:6px;padding:3px 9px;font-size:13px;color:#444">${t}</span>`;
+  const bat = '<div style="background:#06255e;color:#fff;border-radius:6px;border-bottom:2px solid #ff8a00;padding:3px 8px;font-weight:700;font-size:12px;margin:4px 0 0">🏢 Bât A — 12 rue des Lilas</div>';
+  const box = x => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 8px 8px;overflow:hidden">${x}</div>`;
+  const rw = (b, t, ch, on, ko, extra) => `<div style="padding:5px 7px;border-top:1px solid #dde1e6;background:${ko ? '#fdeeee' : on ? '#f1f8e8' : 'transparent'}"><div style="display:flex;align-items:center;gap:7px">${p(b)}<span style="flex:1;font-size:13px"><b>${t}</b><br>${ch}</span>${bt('✔', on)}${bt('✘', ko, 1)}</div>${extra || ''}</div>`;
+  const pi = (val) => `<span style="display:inline-block;width:62px;border:2px solid ${val ? '#0C447C' : '#c8ccd2'};border-radius:7px;background:#fff;text-align:center;font-weight:700;font-size:14px;padding:3px 0;color:${val ? '#222' : '#bbb'}">${val || 'bar'}</span>`;
+  const ch1 = c('Coffret CO₂') + c('Boîtier') + c('2 lanterneaux', 'd') + c('Aération', 'a');
+  const ch2 = c('Coffret CO₂ ⚠ batt.', 'w') + c('1 volet', 'd');
+  const ch3 = c('Boîtier') + c('3 lames', 'd');
+  const sh = (t, r, open) => `<div style="background:#e3ecf8;color:#0C447C;font-weight:700;font-size:13px;padding:6px 9px;display:flex;justify-content:space-between;border:1px solid #9db8de;border-radius:7px ${'7px'} ${open ? '0 0' : '7px 7px'};margin-top:5px"><span>${t}<br><span style="font-weight:400;font-size:11px;color:#333">${r}</span></span><span>${open ? '▴' : '▾'}</span></div>`;
+  const loc = `<div style="background:#fff;border:1px solid #c8ccd2;border-radius:8px;padding:6px 8px;font-size:13px;margin-top:4px">${p('101')} <b>Cage escalier A</b> · zone 1</div>`;
+  const inp = (l, v, big) => `<div style="font-size:11px;color:#555;margin-top:5px">${l}</div><div style="border:${big ? 2 : 1}px solid ${big ? '#0C447C' : '#c8ccd2'};border-radius:6px;background:#fff;padding:${big ? 7 : 4}px 8px;font-size:${big ? 18 : 12}px;${big ? 'font-weight:700;text-align:center' : ''}">${v}</div>`;
+  const seg = (a, b, on) => `<div style="display:flex;gap:5px;margin-top:3px"><span style="flex:1;text-align:center;border:1px solid ${on ? '#97C459' : '#c8ccd2'};background:${on ? '#EAF3DE' : '#fff'};border-radius:7px;padding:8px 0;font-size:13px">${a}</span><span style="flex:1;text-align:center;border:1px solid #c8ccd2;background:#fff;border-radius:7px;padding:8px 0;font-size:13px">${b}</span></div>`;
+  const btn = (t, ok) => `<div style="background:${ok ? '#1a7a3a' : '#0C447C'};color:#fff;border-radius:8px;text-align:center;padding:9px;font-size:13px;font-weight:700;margin-top:6px">${t}</div>`;
+  let x;
+  if (K === '26') {
+    if (v === 'A') x = `<div style="border:1px solid #c8ccd2;border-left:6px solid #1a7a3a;border-radius:8px;padding:8px;background:#fff"><b style="font-size:14px">${p('101')} Cage escalier A</b> <span style="font-size:12px;color:#555">zone 1</span><div style="font-size:12px;color:#444">2 organes · 3 DAS</div></div><div style="border:1px solid #c8ccd2;border-left:6px solid #e0a800;border-radius:8px;padding:8px;background:#fff;margin-top:4px"><b style="font-size:14px">${p('102')} Hall RDC</b> <span style="font-size:12px;color:#555">zone 1</span><div style="font-size:12px;color:#444">1 organe · 1 DAS</div></div>`;
+    else if (v === 'L1') x = bat + box(rw('101', 'Cage escalier A · zone 1', ch1, true) + rw('102', 'Hall RDC · zone 1', ch2, false, true) + rw('103', 'Cage escalier B · zone 2', ch3 + c('à renseigner', 'n')));
+    else if (v === 'L2') x = `<div style="background:#e3f2d3;color:#27500A;border:1px solid #97C459;border-radius:8px;padding:6px 9px;font-weight:700;font-size:13px;display:flex;justify-content:space-between;margin-top:4px"><span>🏢 Bât A — 12 rue des Lilas</span><span>7/7 ✔ ▾</span></div><div style="background:#e3ecf8;color:#0C447C;border:1px solid #9db8de;border-radius:8px 8px 0 0;padding:6px 9px;font-weight:700;font-size:13px;display:flex;justify-content:space-between;margin-top:6px"><span>🏢 Bât B — 14 rue des Lilas</span><span>2/5 ▴</span></div>` + box(rw('201', 'Cage A · zone 1', ch1, true) + rw('202', 'Hall · zone 1', ch3));
+    else if (v === 'L3') x = `<div style="display:flex;gap:5px"><span style="flex:1;text-align:center;border:1px solid #97C459;background:#EAF3DE;color:#27500A;border-radius:8px;padding:7px;font-size:13px;font-weight:700">À faire (12)</span><span style="flex:1;text-align:center;border:1px solid #c8ccd2;background:#fff;border-radius:8px;padding:7px;font-size:13px;font-weight:700">Faits (9)</span></div>${bat}${box(rw('103', 'Cage escalier B · zone 2', ch3) + rw('104', 'Local TGBT · zone 2', ch3))}${btn('Zone suivante à faire ›')}`;
+    else x = bat + box(rw('101', 'Cage escalier A', c('Coffret CO₂') + c('2 lanterneaux', 'd'), true, false, `<div style="margin-top:5px;font-size:12px;color:#444">Pression ${pi('52')}</div>`) + rw('102', 'Hall RDC', c('Coffret CO₂ ⚠ batt.', 'w'), false, true, `<div style="margin-top:5px;font-size:12px;color:#444">Pression ${pi('41')}</div>`) + rw('103', 'Cage escalier B', c('Coffret CO₂') + c('3 lames', 'd'), false, false, `<div style="margin-top:5px;font-size:12px;color:#444">Pression ${pi('')}</div>`));
+  } else {
+    if (v === 'A') x = loc.replace('margin-top:4px', '') + `<div style="font-weight:700;font-size:12px;margin-top:6px">Organes de commande</div>${inp('Type', 'Coffret co² OS')}${inp('Emplacement', 'Palier RDC')}<div style="font-weight:700;font-size:12px;margin-top:6px">DAS (désenfumage)</div>${inp('Type de DAS', 'Lanterneau')}<div style="font-weight:700;font-size:12px;margin-top:6px">Aération et état</div>${seg('✔', '✘', true)}`;
+    else if (v === 'F1') x = loc + sh('Organes de commande (2)', 'Coffret CO₂ · Boîtier', false) + sh('DAS (3)', '2 lanterneaux · 1 volet', false) + sh('Aération et état', 'Aération : ✔ · Fonctionnel : ✔', true) + `<div style="border:1px solid #9db8de;border-top:0;border-radius:0 0 7px 7px;padding:4px 8px 8px;background:#fff">${seg('✔ Aération', '✘', true)}${seg('✔ Fonctionnel', '✘', true)}</div>`;
+    else if (v === 'F2') x = `<div style="display:flex;gap:4px"><i style="flex:1;height:7px;border-radius:4px;background:#0C447C"></i><i style="flex:1;height:7px;border-radius:4px;background:#0C447C"></i><i style="flex:1;height:7px;border-radius:4px;background:#c8d6ee"></i><i style="flex:1;height:7px;border-radius:4px;background:#c8d6ee"></i></div><div style="font-weight:700;font-size:13px;margin-top:4px">Étape 2 sur 4 — Organes de commande</div><div style="background:#fff;border:1px solid #c8ccd2;border-radius:8px;padding:6px 8px;margin-top:4px">${inp('Organe n°1', 'Coffret co² OS')}${inp('Emplacement', 'Palier RDC')}${inp('Pression (bar)', '52')}</div><div style="display:flex;gap:6px;margin-top:6px"><span style="flex:1;text-align:center;border:1px solid #c8ccd2;background:#fff;border-radius:8px;padding:8px;font-size:13px">‹ Retour</span><span style="flex:1;text-align:center;background:#0C447C;color:#fff;border-radius:8px;padding:8px;font-size:13px;font-weight:700">Étape suivante ›</span></div>`;
+    else if (v === 'F3') x = loc + `<div style="font-weight:700;font-size:12px;margin-top:6px">Organes</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${['Coffret CO₂ ✔', 'Boîtier', 'DAD', 'Treuil', 'Autre'].map((t, k) => `<span style="border:2px solid ${k ? '#c8ccd2' : '#0C447C'};background:${k ? '#fff' : '#0C447C'};color:${k ? '#222' : '#fff'};border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700">${t}</span>`).join('')}</div><div style="font-weight:700;font-size:12px;margin-top:6px">DAS</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px"><span style="border:2px solid #97C459;background:#EAF3DE;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700">− Lanterneau 2 +</span>${['Lames', 'Châssis', 'Volet', 'Velux'].map(t => `<span style="border:2px solid #c8ccd2;background:#fff;border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700">${t}</span>`).join('')}</div>${seg('✔ Fonctionnel', '✘ Anomalie', true)}`;
+    else x = `<div style="background:#fff;border:1px solid #c8ccd2;border-radius:8px;padding:7px 8px;margin-top:2px"><div style="display:flex;gap:8px;align-items:center">${p('101')}<div><b style="font-size:14px">Cage escalier A</b><div style="font-size:11px;color:#555">zone 1 · Bât A</div></div></div><div style="background:#f4f6f9;border:1px dashed #b8c0cc;border-radius:7px;padding:5px 7px;margin-top:5px;font-size:11px;line-height:1.5"><b>Organes :</b> Coffret CO₂ (palier RDC) · Boîtier (hall)<br><b>DAS :</b> 2 lanterneaux · 1 volet<br><b>Aération :</b> oui</div>${inp('Pression de service — Coffret CO₂ (bar)', '52', 1)}<div style="font-size:11px;color:#555;margin-top:5px">Fonctionnel</div>${seg('✔ Oui', '✘ Non', true)}${btn('✔ Valider et zone suivante ›', 1)}<div style="text-align:center;font-size:11px;color:#0C447C;text-decoration:underline;margin-top:6px">Modifier l'installation de cette zone</div></div>`;
+  }
+  return `<div style="background:#eef1f5;border-radius:8px;padding:6px;margin:4px 0 8px">${x}</div>`;
+}
+const NOM_FORM = { '26': 'Désenfumage SDN (26)', '27': 'Blocs de secours (27)', '28': 'Extincteurs (28)', '63': 'Alarme incendie (63)', '64': 'Désenfumage mécanique (64)', '65': 'Désenfumage habitation (65)' };
+const lib26v = k => { const t = vuesDe(k).find(x => x[0] === vueDe(k)); return t ? t[1] : ''; };
+function resumeVueForm(P) { return P === '26' ? `Liste : ${lib26v('26')}\nFiche : ${lib26v('26f')}` : lib26v(P); }
+function reglagesVue(P) {
+  const groupes = P === '26' ? [['26', 'Liste des zones'], ['26f', "Fiche d'une zone"]] : [[P, '']];
+  const opts = K => vuesDe(K).map(([k, t]) => { const on = vueDe(K) === k; return `<button type="button" data-vs="${K}" data-v="${k}" style="display:block;width:100%;text-align:left;margin:6px 0 0;padding:12px 14px;min-height:54px;border-radius:12px;font-size:18px;font-weight:${on ? 800 : 600};border:3px solid ${on ? '#0C447C' : '#c8ccd2'};background:${on ? '#e3ecf8' : '#fff'};color:#222">${on ? '● ' : '○ '}${esc(t)}</button>`; }).join('');
+  const bloc = ([K, t]) => `${t ? `<h3 style="margin-top:16px">${esc(t)}</h3>` : ''}<div id="vo${K}">${opts(K)}</div><div style="font-size:13px;color:#555;margin:10px 0 0">Aperçu :</div><div id="apv${K}" style="zoom:1.4">${apercuVue(K, vueDe(K))}</div>`;
+  modal(`<h3>${esc(NOM_FORM[P])}</h3><p class="muted">Touchez une présentation : elle est enregistrée tout de suite.</p>${groupes.map(bloc).join('')}<button class="btn" data-pick="retour" style="margin-top:14px">‹ Retour aux réglages</button>`, () => reglages());
+  const mb = $('#modalbox'); mb.style.maxHeight = '90vh'; mb.style.overflowY = 'auto';
+  groupes.forEach(([K]) => {
+    const c = $('#vo' + K);
+    c.addEventListener('click', e => {
+      const b = e.target.closest('[data-vs]'); if (!b) return; e.stopPropagation();
+      LS.set('sdn.vue.' + K, b.getAttribute('data-v'));
+      c.innerHTML = opts(K); $('#apv' + K).innerHTML = apercuVue(K, vueDe(K));
+    });
+  });
+}
 function reglages() {
-  const secVues = FORMS_VUE.map(([P, nom]) => { const cur = vueDe(P); return `<label class="l">${esc(nom)}</label><select data-vue="${P}">${vuesDe(P).map(([k, t]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><div id="apv${P}">${apercuVue(P, cur)}</div>`; }).join('');
+  const secVues = ['26', '27', '28', '63', '64', '65'].map(P => `<button type="button" class="btn sec small" data-pick="vue:${P}" style="text-align:left;margin:8px 0 0"><div>${esc(NOM_FORM[P])} ›</div><div class="muted" style="font-weight:600;white-space:pre-line;font-size:17px">${esc(resumeVueForm(P))}</div></button>`).join('');
   modal(`<h3>Réglages</h3>
     <label class="l">Votre nom (technicien)</label>
     <input type="text" id="rnom" value="${esc(LS.get('sdn.nom') || '')}" placeholder="Ex. : Loïc" autocapitalize="words">
@@ -2249,7 +2508,7 @@ function reglages() {
     <label class="l">Taille de l'affichage</label>
     <select id="rtaille"><option value="C"${LS.get('sdn.taille') !== 'G' ? ' selected' : ''}>Compact (plus de contenu à l'écran)</option><option value="G"${LS.get('sdn.taille') === 'G' ? ' selected' : ''}>Grand (gros boutons)</option></select>
     <h3 style="margin-top:14px">Présentation des listes</h3>
-    <p class="muted">Choisissez une présentation par formulaire : l'aperçu s'affiche sous le choix.</p>
+    <p class="muted">Touchez un formulaire pour choisir sa présentation (grand aperçu).</p>
     ${secVues}
     <h3 style="margin-top:14px">Liste des marques et modèles</h3>
     <p class="muted" style="white-space:pre-line">${esc(etatMaitre())}</p>
@@ -2264,6 +2523,7 @@ function reglages() {
     <button class="btn ko small" data-pick="">Fermer</button>`, async v => {
     const u = ($('#rurl') ? $('#rurl').value : '').trim();
     const nm = ($('#rnom') ? $('#rnom').value : '').trim();
+    if (v && String(v).startsWith('vue:')) { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); return reglagesVue(String(v).slice(4)); }
     if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); document.querySelectorAll('select[data-vue]').forEach(s => LS.set('sdn.vue.' + s.getAttribute('data-vue'), s.value)); if ($('#rtaille')) LS.set('sdn.taille', $('#rtaille').value); render(); }
     if (v === 'save') { if (u) LS.set('sdn.url', u); else LS.del('sdn.url'); render(); }
     if (v === 'pin') { LS.del('sdn.pin'); render(); }
