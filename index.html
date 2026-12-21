@@ -571,7 +571,7 @@ function zones64(ls, vis) {
     }
     if (/moteur/i.test(g.z)) { g.txt = ''; g.etat = 'n'; g.ko = false; }
     g.idx = g.all.filter(i => !vis || vis.includes(i));
-    const mes = i => (estMoteur64(ls[i]) ? ampSaisi64(ls[i]) : nb64(ls[i].vit) !== null) || ls[i].fonct !== '';
+    const mes = i => (estMoteur64(ls[i]) ? ampComplet64(ls[i]) : nb64(ls[i].vit) !== null) || ls[i].fonct !== '';
     g.mes = g.idx.filter(mes).length;
     g.done = g.idx.length > 0 && g.mes === g.idx.length;
     g.lko = g.idx.some(i => ls[i].fonct === KO);
@@ -1372,6 +1372,8 @@ const nb64 = v => (v === '' || v == null || isNaN(Number(String(v).replace(',', 
 // Zone « Moteur 1 », « Moteur 2 »... : ligne de moteur seul, on relève les ampérages (PV / GV) et non la vitesse
 const estMoteur64 = l => /moteur/i.test(String(l.zone || ''));
 const ampSaisi64 = l => ['pvmin', 'pvmax', 'gvmin', 'gvmax'].some(k => nb64(l[k]) !== null);
+// Moteur terminé : chaque bobinage (PV / GV) suivi l'an passé doit être saisi ; sans historique, un seul suffit
+const ampComplet64 = l => { const av = l.avant || {}, g = p => ['min', 'max'].some(s => nb64(l[p + s]) !== null), h = p => ['min', 'max'].some(s => !vide(av[p + s])); const req = ['pv', 'gv'].filter(h); return req.length ? req.every(g) : ampSaisi64(l); };
 function surface64(l) {   // même calcul que la colonne « Surface (dm²) » du formulaire
   const L = nb64(l.larg), H = nb64(l.haut), D = nb64(l.diam);
   if (String(l.larg) !== '') return L * (H || 0) / 10000;
@@ -1381,7 +1383,7 @@ function surface64(l) {   // même calcul que la colonne « Surface (dm²) » du
 function debit64(l) { const v = nb64(l.vit), s = surface64(l); return (v === null || s === null) ? null : v * s * 36; }
 // Débit théorique vide = air naturel : vitesse > seuil ; sinon débit réel < théorique : observation + ✘ (une observation tapée à la main n'est jamais écrasée)
 function regle64(l) {
-  if (estMoteur64(l)) { if (ampSaisi64(l) && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); } return; }
+  if (estMoteur64(l)) { if (ampComplet64(l) && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); } return; }
   const L = listesDe('64'), seuil = (L && nb64(L.vmax)) || 5;
   const ident = String(l.ident || '').trim().toUpperCase();
   const v = nb64(l.vit), t = nb64(l.theo), d = debit64(l);
@@ -1732,7 +1734,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.21.3';
+const APP_VERSION = '1.21.4';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
