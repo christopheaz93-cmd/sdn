@@ -916,7 +916,7 @@ function viewLigne() {
   S.groupes.forEach(g => {
     if (mot64 && /^(Bouche|Débit)/.test(g.t)) return;
     const loc = /^Localisation/.test(g.t);
-    const cles = g.k.map(k => S.cols.find(x => x.k === k)).filter(c => c && c.t !== 'hid');
+    const cles = g.k.map(k => S.cols.find(x => x.k === k)).filter(c => c && c.t !== 'hid' && !(mot64 && c.k === 'nature'));
     if (loc) {   // la localisation se replie quand elle est déjà renseignée : on gagne un demi-écran
       app.locOpen = app.locOpen || {};
       const resume = cles.map(c => l[c.k]).filter(x => x !== '' && x != null).join(' · ');
@@ -1732,7 +1732,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.21.2';
+const APP_VERSION = '1.21.3';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
