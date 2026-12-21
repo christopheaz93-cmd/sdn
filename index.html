@@ -1483,7 +1483,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.17.2';
+const APP_VERSION = '1.17.3';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1715,8 +1715,8 @@ function parseAncienRapport(ws, ref, clientDefaut) {
 const estCoffret = t => /^Coffret/.test(t || '');
 const estBizone = t => /Bi-zone/.test(t || '');
 const avecFermeture = t => /O\/F|Bi-zone/.test(t || '');
-// détecteur de fumée (Avec / Sans) : coffrets, DAD, autre ; jamais pour une centrale DAC. Batteries : tous sauf treuil et tirer-lâcher.
-const avecDAD = t => estCoffret(t) || t === 'DAD' || t === 'Autre';
+// détecteur de fumée (Avec / Sans) : uniquement pour le type DAD. Batteries : tous sauf treuil et tirer-lâcher.
+const avecDAD = t => t === 'DAD';
 const avecBatt = t => !(t === 'Treuil' || t === 'Tirer-lâcher');
 
 function moisEcoules(batt) {
