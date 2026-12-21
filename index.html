@@ -634,6 +634,7 @@ function vue64(ls, f, vue) {
   if (g) h += bande64(g, '');
   const pct = d !== null && t ? Math.min(100, Math.round(d / t * 100)) : 0;
   h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(S64titre(l))}</div><div style="font-size:13px;color:#555">${esc(l.bat || '')}</div></div>${chip(l)}</div>`;
+  h += avantL(l, 'vit', 'm/s').replace('margin:3px 0 6px', 'margin:8px 0 0');
   h += `<div style="display:flex;gap:8px;margin-top:10px">${ch('vit', 'Vitesse (m/s)')}${String(l.diam) !== '' && String(l.larg) === '' ? ch('diam', 'Diamètre (mm)') : ch('larg', 'Largeur (mm)') + ch('haut', 'Hauteur (mm)')}</div>`;
   h += `<div style="margin-top:10px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
   if (t && d !== null) h += `<div style="height:8px;background:#dde1e6;border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? '#e24b4a' : '#97C459'}"></div></div>`;
@@ -745,6 +746,12 @@ function affDate(t, v) {
   const m = String(v).match(t === 'mois' ? /^(\d{4})-(\d{2})/ : /^(\d{4})-(\d{2})-(\d{2})/);
   return m ? (t === 'mois' ? m[2] + '/' + m[1] : m[3] + '/' + m[2] + '/' + m[1]) : String(v);
 }
+// valeur de l'an passe (rapport precedent) : grisee sous le champ vide, avec un bouton « Identique » (64 : vitesse, amperes)
+function avantL(l, k, unite) {
+  const a = l.avant && l.avant[k];
+  if (a == null || String(a) === '' || String(l[k]) !== '') return '';
+  return `<div style="display:flex;align-items:center;gap:8px;margin:3px 0 6px;font-size:13px;color:#888"><span>Année passée : <b>${esc(String(a).replace('.', ','))}</b>${unite ? ' ' + unite : ''}</span><button type="button" class="btn sec small" data-act="idemL" data-f="${k}" style="margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
+}
 function champHTML(P, l, c, L) {
   const a = `data-s="l" data-f="${c.k}"`;
   const lab = `<label class="l">${esc(c.l)}</label>`;
@@ -755,7 +762,7 @@ function champHTML(P, l, c, L) {
     case 'date': return lab + `<input type="text" inputmode="numeric" maxlength="10" placeholder="JJ/MM/AAAA" ${a} value="${esc(affDate('date', l[c.k]))}">`;
     case 'mois': return lab + `<input type="text" inputmode="numeric" maxlength="7" placeholder="MM/AAAA" ${a} data-rule="1" value="${esc(affDate('mois', l[c.k]))}">`;
     case 'int': return lab + `<input type="text" inputmode="numeric" ${a} value="${esc(l[c.k])}">`;
-    case 'dec': return lab + `<input type="text" inputmode="decimal" ${a} data-rule="1" value="${esc(l[c.k])}">`;
+    case 'dec': return lab + `<input type="text" inputmode="decimal" ${a} data-rule="1" value="${esc(l[c.k])}">` + avantL(l, c.k, c.k === 'vit' ? 'm/s' : c.k.startsWith('pv') || c.k.startsWith('gv') ? 'A' : '');
     case 'sel': return lab + `<select ${a}><option value="">—</option>${c.opts.map(o => `<option${l[c.k] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     case 'list': {
       // saisie libre + bouton « ▾ Liste » : sur iPhone la liste native (datalist) n'apparaît que dans la barre au-dessus du clavier
@@ -1032,6 +1039,12 @@ async function actionTab(act, b) {
       l.fonct = l.fonct === v ? '' : v;
       regleFonct(l); if (S.apresFonct) S.apresFonct(l);
       if (l.fonct === OK && S.apresOK) S.apresOK(l);
+      modifie(null); app.keepScroll = true; render(); return true;
+    }
+    case 'idemL': {
+      const f = b.getAttribute('data-f'), a = l.avant && l.avant[f];
+      if (a == null || String(a) === '') return true;
+      l[f] = String(a); if (S.regles) S.regles(l, f);
       modifie(null); app.keepScroll = true; render(); return true;
     }
     case 'obsRas': l.obs = l.obs && l.obs.trim() ? l.obs : 'RAS'; modifie(null); app.keepScroll = true; render(); return true;
@@ -1484,7 +1497,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.18.1';
+const APP_VERSION = '1.19.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1807,7 +1820,27 @@ function reporterAvant26(zones, prec) {
     z.organes.forEach((o, i) => { const q = p.organes[i]; if (q && n(q.type) === n(o.type) && !vide(q.pression) && vide(o.avant)) o.avant = String(q.pression); });
   });
 }
-async function lirePrecedent26(client, annee, site) {
+// 64 : vitesse et amperes de l'an passe, rapprochees par identification (VED.../VSD...) + emplacement, sinon par identification seule. Ne touche jamais a la saisie.
+function reporterAvant64(lignes, prec) {
+  const n = s => String(s == null ? '' : s).trim().toLowerCase();
+  const K = ['vit', 'pvmin', 'pvmax', 'gvmin', 'gvmax'];
+  const kA = l => n(l.ident) ? n(l.bat) + '|' + n(l.empl) + '|' + n(l.ident) : '', kB = l => n(l.ident);
+  const mA = new Map(), cB = new Map();
+  prec.forEach(l => { if (kA(l) && !mA.has(kA(l))) mA.set(kA(l), l); if (kB(l)) cB.set(kB(l), (cB.get(kB(l)) || []).concat([l])); });
+  lignes.forEach(l => {
+    let p = kA(l) ? mA.get(kA(l)) : null;
+    if (!p && kB(l) && (cB.get(kB(l)) || []).length === 1) p = cB.get(kB(l))[0];   // identification unique dans le rapport precedent
+    if (!p) return;
+    const av = {}; K.forEach(k => { if (!vide(p[k]) && vide(l[k])) av[k] = String(p[k]); });
+    if (Object.keys(av).length) l.avant = Object.assign({}, l.avant || {}, av);
+  });
+}
+async function lirePrecedentTab(client, annee, site, prest) {
+  try {
+    const r = await api('rapport', { client, site, annee: String(Number(annee) - 1), prestation: prest }, { timeout: 45000 });
+    return r && r.ok ? parseTableau(prest, r.xlsm).lignes : null;
+  } catch (e) { return null; }
+}async function lirePrecedent26(client, annee, site) {
   try {
     const r = await api('rapport', { client, site, annee: String(Number(annee) - 1), prestation: '26' }, { timeout: 45000 });
     return r && r.ok ? parseRapport(r.xlsm, client).zones : null;
@@ -1858,6 +1891,7 @@ async function telecharger(client, annee, site, prest) {
   d.meta.refTime = maintenant;
   d.saisie.entete.date = todayISO();
   if (prest === '26' && navigator.onLine) { const prec = await lirePrecedent26(client, annee, site); if (prec) reporterAvant26(d.saisie.zones, prec); }   // pression de l'an passe
+  if (prest === '64' && navigator.onLine) { const prec = await lirePrecedentTab(client, annee, site, '64'); if (prec) reporterAvant64(d.saisie.lignes, prec); }   // vitesse / amperes de l'an passe
   if (prest === '26' && !d.saisie.entete.client) d.saisie.entete.client = client;
   saveDossier(d);
   app.dossier = d; app.zi = 0; app.filtre = '';
