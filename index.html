@@ -535,6 +535,38 @@ function vue28(ls, f, vue, bq, P) {
   return h + box(buf);
 }
 
+// 64 : bandeau de zone avec le ratio VSD / VED (même règle que la feuille Synthèse d'Excel :
+// lignes collées de même zone ; ratio seulement si toutes les lignes sont motorisées ; limites 0,45 à 0,75)
+const RATIO_MIN = 0.45, RATIO_MAX = 0.75;
+function bandes64(ls) {
+  const out = {}, groupes = [];
+  ls.forEach((l, i) => {
+    const z = String(l.zone || '').trim(); if (!z) return;
+    const p = groupes[groupes.length - 1];
+    if (p && p.z === z && p.fin === i - 1) { p.fin = i; p.idx.push(i); } else groupes.push({ z, fin: i, idx: [i] });
+  });
+  groupes.forEach(g => {
+    let ved = 0, vsd = 0, air = 0;
+    g.idx.forEach(i => {
+      const l = ls[i], d = debit64(l);
+      if (String(l.theo) === '') { if (d !== null) air++; return; }
+      const id = String(l.ident || '').trim().toUpperCase(), nat = String(l.nature || '').toUpperCase();
+      if (id.startsWith('VED') || nat === 'VED') ved += d || 0; else if (id.startsWith('VSD') || nat === 'VSD') vsd += d || 0;
+    });
+    let txt = '', fond = '#e3ecf8', col = '#0C447C', bord = '#9db8de';
+    if (ved > 0 && vsd > 0) {
+      if (air) { txt = 'sans ratio (air naturel)'; fond = '#eceff3'; col = '#555'; bord = '#c8ccd2'; }
+      else {
+        const r = vsd / ved, rt = r.toFixed(2).replace('.', ',');
+        if (r < RATIO_MIN || r > RATIO_MAX) { txt = `ratio VSD/VED ${rt} ✘ hors 0,45–0,75`; fond = '#fde3e0'; col = '#8a2d17'; bord = '#e9a79c'; }
+        else { txt = `ratio VSD/VED ${rt} ✔`; fond = '#e3f2d3'; col = '#27500A'; bord = '#97C459'; }
+      }
+    }
+    out[g.idx[0]] = `<div style="margin:8px 0 0;padding:5px 10px;background:${fond};color:${col};border:1px solid ${bord};border-radius:8px 8px 0 0;font-weight:700;font-size:13px;display:flex;justify-content:space-between;gap:8px"><span>Zone ${esc(g.z)}</span><span style="white-space:nowrap">${esc(txt)}</span></div>`;
+  });
+  return out;
+}
+
 /* ---------- Écrans ---------- */
 function viewLignes() {
   const d = app.dossier, S = SCHEMAS[d.prest], ls = d.saisie.lignes;
@@ -567,6 +599,7 @@ function viewLignes() {
     h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${app.zc + 1} sur ${groupes.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto"${app.zc < groupes.length - 1 ? '' : ' disabled'}>›</button></div>`;
   }
   let derBat = null;
+  const bd64 = d.prest === '64' ? bandes64(ls) : {};
   aff.forEach(g => {
     let replie = false;
     const l0 = ls[g.idx[0]], n = g.idx.length, ok = g.idx.filter(i => ls[i].fonct === OK).length, ko = g.idx.filter(i => ls[i].fonct === KO).length;
@@ -601,14 +634,17 @@ function viewLignes() {
     if (vue === 'S') {   // présentation classique : grosses cartes
       g.idx.forEach(i => {
         const l = ls[i];
+        if (bd64[i]) h += bd64[i];
         const chip = l.fonct === OK ? '<span class="chip ok">✔</span>' : l.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
         h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${S.num && S.num(l) ? 'n° ' + esc(S.num(l)) + ' · ' : ''}${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${esc(S.detail(l))}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
       });
       return;
     }
-    h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;${S.zoneKeys ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:10px'};overflow:hidden">`;
+    if (bd64[g.idx[0]]) h += bd64[g.idx[0]];
+    h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;${S.zoneKeys || bd64[g.idx[0]] ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:10px'};overflow:hidden">`;
     g.idx.forEach((i, j) => {
       const l = ls[i];
+      if (j && bd64[i]) h += `</div>${bd64[i]}<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;overflow:hidden">`;
       const nb = S.num && !S.zoneKeys ? String(S.num(l) || '') : null;   // n° d'étiquette / d'identification bien visible à gauche
       const badge = nb === null ? '' : `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere;white-space:normal">${nb ? esc(nb) : '—'}</div>`;
       h += `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${S.zoneKeys ? `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.detail(l) || '(matériel non renseigné)')}</div>` : `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.titre(l))} <span style="font-weight:400;color:#555">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
@@ -1164,7 +1200,7 @@ SCHEMAS['64'] = {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.14.2';
+const APP_VERSION = '1.15.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
