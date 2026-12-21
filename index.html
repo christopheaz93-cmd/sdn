@@ -1483,7 +1483,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.17.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2451,7 +2451,7 @@ const VUES_26 = [['A', 'Classique (grosses cartes)'], ['L1', 'L1 · Pastilles de
 const VUES_26F = [['A', 'Classique (tout sur un écran)'], ['F1', 'F1 · Sections repliables'], ['F2', 'F2 · Étapes (assistant)'], ['F3', 'F3 · Pastilles à toucher'], ['R1', 'R1 · Résumé de l\'installation + saisie rapide']];
 function apercu26(K, v) {
   const p = t => `<span style="display:inline-block;background:#0C447C;color:#fff;border-radius:6px;padding:2px 7px;font-weight:800;font-size:13px;min-width:30px;text-align:center">${t}</span>`;
-  const c = (t, k) => { const m = { o: ['#fff3cd', '#e5c76b', '#6b5200'], d: ['#dff3ff', '#8cc7e8', '#0a4a6b'], a: ['#e8f5e0', '#b5d99c', '#27500A'], w: ['#fde3e0', '#e9a79c', '#8a2d17'] }[k || 'o']; return `<span style="display:inline-block;border:1px solid ${m[1]};background:${m[0]};color:${m[2]};border-radius:99px;padding:0 7px;font-size:11px;font-weight:700;margin:2px 3px 0 0">${t}</span>`; };
+  const c = (t, k) => { const m = { o: ['#fff3cd', '#e5c76b', '#6b5200'], d: ['#dff3ff', '#8cc7e8', '#0a4a6b'], a: ['#e8f5e0', '#b5d99c', '#27500A'], w: ['#fde3e0', '#e9a79c', '#8a2d17'], n: ['#fff', '#c8ccd2', '#555'] }[k || 'o']; return `<span style="display:inline-block;border:1px solid ${m[1]};background:${m[0]};color:${m[2]};border-radius:99px;padding:0 7px;font-size:11px;font-weight:700;margin:2px 3px 0 0">${t}</span>`; };
   const bt = (t, on, k) => `<span style="border:1px solid ${on ? (k ? '#F09595' : '#97C459') : '#c8ccd2'};background:${on ? (k ? '#FCEBEB' : '#EAF3DE') : '#fff'};border-radius:6px;padding:3px 9px;font-size:13px;color:#444">${t}</span>`;
   const bat = '<div style="background:#06255e;color:#fff;border-radius:6px;border-bottom:2px solid #ff8a00;padding:3px 8px;font-weight:700;font-size:12px;margin:4px 0 0">🏢 Bât A — 12 rue des Lilas</div>';
   const box = x => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 8px 8px;overflow:hidden">${x}</div>`;
