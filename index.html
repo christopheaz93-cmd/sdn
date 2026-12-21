@@ -515,7 +515,7 @@ function vue28(ls, f, vue, bq, P) {
   if (vue === 'D') {
     app.zc = Math.max(0, Math.min(app.zc || 0, vis.length - 1));
     const i = vis[app.zc], l = ls[i];
-    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">${p27 ? 'Bloc' : 'Extincteur'} ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
+    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">${p27 ? 'Bloc' : 'Extincteur'} ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
     h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-radius:10px;padding:10px;margin-top:8px"><div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${titre(l)}</div><div style="font-size:13px;color:#555">${esc([l.bat, desc(l)].filter(Boolean).join(' · '))}${!p27 && l.pression === OK ? ' · pression permanente' : ''}</div></div></div>${pils(i, l, true)}<div style="display:flex;gap:6px;margin-top:10px"><button type="button" data-act="qok" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === OK ? '#97C459' : '#c8ccd2'};background:${l.fonct === OK ? '#EAF3DE' : '#fff'}">${OK} Fonctionnel</button><button type="button" data-act="qko" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === KO ? '#F09595' : '#c8ccd2'};background:${l.fonct === KO ? '#FCEBEB' : '#fff'}">${KO} Anomalie</button></div><button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:8px">Ouvrir la fiche complète</button></div>`;
     h += `<button type="button" class="btn" data-act="okSuiv" data-i="${i}" style="margin-top:10px">${OK} Valider et passer au suivant ›</button>`;
     return h;
@@ -617,7 +617,7 @@ function vue64(ls, f, vue) {
   if (vue === 'C') {
     app.zc = Math.max(0, Math.min(app.zc || 0, gs.length - 1));
     const g = gs[app.zc], l0 = ls[g.idx[0]];
-    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${app.zc + 1} sur ${gs.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto"${app.zc < gs.length - 1 ? '' : ' disabled'}>›</button></div>`;
+    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${app.zc + 1} sur ${gs.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < gs.length - 1 ? '' : ' disabled'}>›</button></div>`;
     h += band(l0.bat);
     h += bande64(g, '');
     if (g.ved || g.vsd) h += `<div style="font-size:12px;color:#555;padding:3px 10px;border:1px solid #c8ccd2;border-top:0;background:#fff">VED ${Math.round(g.ved)} m³/h · VSD ${Math.round(g.vsd)} m³/h</div>`;
@@ -630,13 +630,14 @@ function vue64(ls, f, vue) {
   const i = vis[app.zc], l = ls[i]; app.zi = i;
   const g = gs.find(x => x.idx.includes(i)), d = debit64(l), t = nb64(l.theo);
   const ch = (k, lab, ph) => `<div style="flex:1;min-width:0"><div style="font-size:12px;color:#555">${lab}</div><input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-rule="1" value="${esc(l[k])}" placeholder="${ph || ''}" style="font-size:22px;font-weight:700;text-align:center;margin:2px 0 0"></div>`;
-  h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Équipement ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
+  h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Équipement ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
   if (g) h += bande64(g, '');
   const pct = d !== null && t ? Math.min(100, Math.round(d / t * 100)) : 0;
   h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(S64titre(l))}</div><div style="font-size:13px;color:#555">${esc(l.bat || '')}</div></div>${chip(l)}</div>`;
-  h += avantL(l, 'vit', 'm/s').replace('margin:3px 0 6px', 'margin:8px 0 0');
-  h += `<div style="display:flex;gap:8px;margin-top:10px">${ch('vit', 'Vitesse (m/s)')}${String(l.diam) !== '' && String(l.larg) === '' ? ch('diam', 'Diamètre (mm)') : ch('larg', 'Largeur (mm)') + ch('haut', 'Hauteur (mm)')}</div>`;
-  h += `<div style="margin-top:10px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
+  h += `<div style="display:flex;margin-top:10px">${ch('vit', 'Vitesse (m/s)')}</div>`;
+  h += avantL(l, 'vit', 'm/s');
+  const dimTxt = String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
+  h += dimTxt ? `<div style="margin-top:8px;font-size:14px;color:#555">Bouche : <b>${esc(dimTxt)}</b></div>` : `<div style="margin-top:8px;font-size:14px;color:#b45309">Dimensions de la bouche à saisir dans la fiche complète</div>`;  h += `<div style="margin-top:10px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
   if (t && d !== null) h += `<div style="height:8px;background:#dde1e6;border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? '#e24b4a' : '#97C459'}"></div></div>`;
   if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:#a32d2d;font-weight:700">${KO} ${esc(l.obs)}</div>`;
   h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
@@ -675,7 +676,7 @@ function viewLignes() {
   else if (vue === 'C' && S.zoneKeys && groupes.length) {   // une zone par écran
     app.zc = Math.max(0, Math.min(app.zc || 0, groupes.length - 1));
     aff = [groupes[app.zc]];
-    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${app.zc + 1} sur ${groupes.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto"${app.zc < groupes.length - 1 ? '' : ' disabled'}>›</button></div>`;
+    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${app.zc + 1} sur ${groupes.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < groupes.length - 1 ? '' : ' disabled'}>›</button></div>`;
   }
   let derBat = null;
   const bd64 = d.prest === '64' ? bandes64(ls) : {};
@@ -750,7 +751,7 @@ function affDate(t, v) {
 function avantL(l, k, unite) {
   const a = l.avant && l.avant[k];
   if (a == null || String(a) === '' || String(l[k]) !== '') return '';
-  return `<div style="display:flex;align-items:center;gap:8px;margin:3px 0 6px;font-size:13px;color:#888"><span>Année passée : <b>${esc(String(a).replace('.', ','))}</b>${unite ? ' ' + unite : ''}</span><button type="button" class="btn sec small" data-act="idemL" data-f="${k}" style="margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
+  return `<div style="display:flex;align-items:center;gap:8px;margin:3px 0 6px;font-size:13px;color:#888"><span style="flex:1;white-space:nowrap">Année passée : <b>${esc(String(a).replace('.', ','))}</b>${unite ? ' ' + unite : ''}</span><button type="button" class="btn sec small" data-act="idemL" data-f="${k}" style="margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
 }
 function champHTML(P, l, c, L) {
   const a = `data-s="l" data-f="${c.k}"`;
@@ -800,7 +801,11 @@ function viewLigne() {
       if (!ouvert) return;
     } else h += `<h2>${esc(g.t)}</h2>`;
     h += `<div class="card fiche">`;
-    cles.forEach(c => { h += fl(c); });
+    if (P === '64' && g.t === 'Bouche') {   // vitesse seule, puis largeur / hauteur / diametre sur une seule ligne
+      const cv = cles.find(c => c.k === 'vit'), dims = cles.filter(c => c.k !== 'vit');
+      if (cv) h += `<div class="fl w">${champHTML(P, l, cv, L)}</div>`;
+      h += `<div class="fl w" style="display:flex;gap:8px">${dims.map(c => `<div style="flex:1;min-width:0">${champHTML(P, l, c, L)}</div>`).join('')}</div>`;
+    } else cles.forEach(c => { h += fl(c); });
     if (g.calc) h += `<div class="fl w">${g.calc(l)}</div>`;
     if (g.tg) h += `<div class="fl w">${ticksHTML(S, l, g.tg)}</div>`;
     (g.k2 || []).forEach(k => { const c = S.cols.find(x => x.k === k); h += fl(c); });
@@ -1497,7 +1502,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.19.0';
+const APP_VERSION = '1.19.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
