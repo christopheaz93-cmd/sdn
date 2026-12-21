@@ -1483,7 +1483,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.17.3';
+const APP_VERSION = '1.17.4';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2357,7 +2357,7 @@ document.addEventListener('click', async e => {
     case 'q26': case 'pl26': case 'ong26': case 'suiv26': case 'sec26': case 'etp26': case 'full26': case 'quick26': case 'f3org': case 'f3das': case 'valz': act26(act, b); break;
     case 'prev': ouvrir('zone', Math.max(0, app.zi - 1)); break;
     case 'next': ouvrir('zone', Math.min(d.saisie.zones.length - 1, app.zi + 1)); break;
-    case 'addZone': d.saisie.zones.push(zoneVide()); app.zi = d.saisie.zones.length - 1; modifie(); ouvrir('zone', app.zi); break;
+    case 'addZone': d.saisie.zones.push(zoneVide()); app.zi = d.saisie.zones.length - 1; app.full26 = app.zi; modifie(); ouvrir('zone', app.zi); break;   // R1 : une zone neuve s'ouvre dans la fiche complète
     case 'delZone':
       if (await confirmer('Supprimer la zone', 'Supprimer « ' + (z.empl || 'zone ' + (app.zi + 1)) + ' » et tout son contenu ?', 'Supprimer', true)) {
         d.saisie.zones.splice(app.zi, 1); modifie(); ouvrir('zones');
