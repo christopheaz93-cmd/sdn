@@ -596,6 +596,13 @@ function vue64(ls, f, vue) {
     const t = String(l.theo) === '' ? 'air naturel' : 'théo. ' + num(l.theo);
     return v === '' ? '<span style="color:#b45309">vitesse à saisir</span>' : [v + ' m/s', long ? dim : '', d !== null ? Math.round(d) + ' m³/h' : '', t].filter(Boolean).join(' · ');
   };
+  // B : la vitesse se saisit directement sur la ligne (on fait defiler la liste au lieu de changer d'ecran)
+  const ligneSaisie = (i, j) => {
+    const l = ls[i], av = l.avant && !vide(l.avant.vit) ? String(l.avant.vit).replace('.', ',') : '';
+    const obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
+    const idem = av && String(l.vit) === '' ? `<button type="button" data-act="idemL" data-f="vit" data-i="${i}" title="Reprendre ${esc(av)} m/s" style="flex:0 0 auto;width:34px;min-height:0;height:40px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C">=</button>` : '';
+    return `<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}"><button type="button" data-act="zone" data-i="${i}" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;width:auto;text-align:left;padding:2px 0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px;line-height:1.25">${esc(S64titre(l))}</div><div style="font-size:12px;color:#666">${detail(l, false)}</div>${obs}</span></button>${idem}<input type="text" inputmode="decimal" data-s="l" data-f="vit" data-li="${i}" data-rule="1" value="${esc(l.vit)}" placeholder="${esc(av || 'm/s')}" aria-label="Vitesse (m/s)" style="flex:0 0 auto;width:68px;min-height:0;height:40px;margin:0;padding:0 4px;text-align:center;font-size:18px;font-weight:700;border-radius:8px">${chip(l)}</div>`;
+  };
   const ligne = (i, j, long) => {
     const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
     return `<button type="button" data-act="zone" data-i="${i}" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:5px 8px;margin:0;border:0;${j ? 'border-top:1px solid #dde1e6;' : ''}border-radius:0;font:inherit;color:inherit;background:${fond(l)}">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px;line-height:1.25">${esc(S64titre(l))}</div><div style="font-size:12px;color:#666">${detail(l, long)}</div>${obs}</span>${chip(l)}</button>`;
@@ -610,7 +617,7 @@ function vue64(ls, f, vue) {
       const replie = app.plie28[k] !== undefined ? app.plie28[k] : (g.done && !g.lko && !g.ko);
       const e = g.etat === 'n' && g.done ? (g.lko ? 'k' : 'o') : g.etat; const gg = Object.assign({}, g, { etat: g.lko ? 'k' : e });
       h += bande64(gg, `${g.mes}/${n}${g.done ? (g.lko ? ' ✘' : ' ✔') : ''} ${replie ? '▾' : '▴'}`, replie, `data-act="plie28" data-k="${esc(k)}" data-r="${replie ? 1 : 0}"`);
-      if (!replie) h += box(g.idx.map((i, j) => ligne(i, j, false)).join(''));
+      if (!replie) h += box(g.idx.map((i, j) => ligneSaisie(i, j)).join(''));
     });
     return h;
   }
@@ -864,7 +871,7 @@ function reglesLigne(l, f) { const S = SCHEMAS[app.dossier.prest]; return S.regl
 function appliquerLigne(el, v) {
   const d = app.dossier, s = el.getAttribute('data-s'), f = el.getAttribute('data-f');
   if (s === 'h') { d.saisie.entete[f] = v; modifie(null); return false; }
-  const l = d.saisie.lignes[app.zi]; if (!l) return false;
+  const l = d.saisie.lignes[el.hasAttribute('data-li') ? +el.getAttribute('data-li') : app.zi]; if (!l) return false;
   const S = SCHEMAS[d.prest], c = S.cols.find(x => x.k === f);
   if (S.zoneKeys && S.zoneKeys.includes(f)) {   // la zone est commune à ses lignes voisines : on les modifie ensemble
     const cle = x => S.zoneKeys.map(k => x[k]).join('|'), ancienne = cle(l), ls = d.saisie.lignes;
@@ -922,10 +929,15 @@ document.addEventListener('focusout', e => { if (e.target.matches && e.target.ma
 
 // Valeur validée (quitter le champ, choisir dans la liste) : on applique les règles du formulaire
 function changeLigne(el) {
-  const d = app.dossier, l = d.saisie.lignes[app.zi]; if (!l) return;
+  const d = app.dossier, li = el.hasAttribute('data-li') ? +el.getAttribute('data-li') : app.zi, l = d.saisie.lignes[li]; if (!l) return;
   const f = el.getAttribute('data-f');
   if (el.getAttribute('data-s') !== 'l') return;
-  if (reglesLigne(l, f)) { modifie(null); app.keepScroll = true; render(); }
+  if (reglesLigne(l, f)) {
+    modifie(null); app.keepScroll = true;
+    // saisie dans la liste : pas de redessin si l'on passe tout de suite a un autre champ (sinon le clavier se ferme)
+    if (el.hasAttribute('data-li')) setTimeout(() => { const a = document.activeElement; if (!(a && a.tagName === 'INPUT')) { app.keepScroll = true; render(); } }, 250);
+    else render();
+  }
 }
 
 function nouvelleLigne(d, base) {
@@ -1047,9 +1059,9 @@ async function actionTab(act, b) {
       modifie(null); app.keepScroll = true; render(); return true;
     }
     case 'idemL': {
-      const f = b.getAttribute('data-f'), a = l.avant && l.avant[f];
+      const f = b.getAttribute('data-f'), L2 = b.hasAttribute('data-i') ? ls[+b.getAttribute('data-i')] : l, a = L2 && L2.avant && L2.avant[f];
       if (a == null || String(a) === '') return true;
-      l[f] = String(a); if (S.regles) S.regles(l, f);
+      L2[f] = String(a); if (S.regles) S.regles(L2, f);
       modifie(null); app.keepScroll = true; render(); return true;
     }
     case 'obsRas': l.obs = l.obs && l.obs.trim() ? l.obs : 'RAS'; modifie(null); app.keepScroll = true; render(); return true;
@@ -1502,7 +1514,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.19.1';
+const APP_VERSION = '1.20.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
