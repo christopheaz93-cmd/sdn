@@ -1483,13 +1483,13 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.17.1';
+const APP_VERSION = '1.17.2';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
 
 /* ---------- Listes (identiques à la feuille « Listes » du modèle) ---------- */
-const ORGANES = ['Coffret co² OS','Coffret co² O/F','Coffret co² Bi-zone','DAD','DM','Centrale DAC','Treuil','Tirer-lâcher','Autre'];
+const ORGANES = ['Coffret co² OS','Coffret co² O/F','Coffret co² Bi-zone','DAD','DM (OSM)','Centrale DAC','Treuil','Tirer-lâcher','Autre'];
 const CO2 = ['20 g','30 g','40 g','50 g','60 g','80 g','100 g','150 g','300 g','500 g','1000 g'];
 const CO2_2 = CO2.map(x => '2 × ' + x);
 const TYPES_DAS = ['Lanterneau','Lames','Châssis façade','Voûte','Velux','Volet','Autre'];
@@ -1715,7 +1715,8 @@ function parseAncienRapport(ws, ref, clientDefaut) {
 const estCoffret = t => /^Coffret/.test(t || '');
 const estBizone = t => /Bi-zone/.test(t || '');
 const avecFermeture = t => /O\/F|Bi-zone/.test(t || '');
-const avecDAD = t => estCoffret(t) || t === 'Centrale DAC' || t === 'Autre';
+// détecteur de fumée (Avec / Sans) : coffrets, DAD, autre ; jamais pour une centrale DAC. Batteries : tous sauf treuil et tirer-lâcher.
+const avecDAD = t => estCoffret(t) || t === 'DAD' || t === 'Autre';
 const avecBatt = t => !(t === 'Treuil' || t === 'Tirer-lâcher');
 
 function moisEcoules(batt) {
@@ -1739,6 +1740,8 @@ function syncBatt(z) {
   z.obs = lignes.join('\n').replace(/^\n+|\n+$/g, '');
 }
 
+// ancien libellé « DM » devenu « DM (OSM) » dans le formulaire
+function normOrganes(d) { if (d && d.saisie && d.saisie.zones) d.saisie.zones.forEach(z => (z.organes || []).forEach(o => { if (o.type === 'DM') o.type = 'DM (OSM)'; if (o.type === 'Centrale DAC') o.dad = ''; })); }
 function zoneVide() { return { batiment: (app.dossier && app.dossier.saisie.entete.client) || '', empl: '', zone: '', etiq: '', organes: [], das: [], aer: '', aerEmpl: '', fonct: '', obs: '' }; }
 function organeVide() { return { type: '', empl: '', ouv: '', ferm: '', pression: '', dad: '', batt: '' }; }
 
@@ -1971,6 +1974,7 @@ function topbar(titre, retour) {
 }
 
 function render() {
+  if (app.dossier && (app.dossier.prest || '26') === '26') normOrganes(app.dossier);
   const y = window.scrollY;
   document.body.classList.toggle('cpt', LS.get('sdn.taille') !== 'G');
   const bar = $('#bar'); bar.classList.add('hide'); bar.innerHTML = '';
