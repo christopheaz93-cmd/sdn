@@ -438,7 +438,7 @@ function parseTableau(P, b64) {
   const entete = { contrat: String(valeurApres(ws, /Contrat/i)), fiche: String(valeurApres(ws, /^Fiche/i)), date: todayISO() };
   const L = wb.Sheets['Listes'] ? S.listes(wb.Sheets['Listes']) : null;
   if (L) LS.set('sdn.listes.' + P, L);
-  if (!S.verif(ws)) return { entete, lignes: [], alertes: [], ancien: true };
+  if (!S.verif(ws)) return { entete, lignes: [], alertes: [], ancien: true, listes: L };
   const lignes = [];
   for (let r = 10; r <= ref.e.r; r++) {
     const l = ligneVide(P); let any = false;
@@ -462,7 +462,7 @@ function parseTableau(P, b64) {
     });
   }
   lignes.forEach(l => { delete l.__r; });
-  return { entete, lignes, alertes: [], ancien: false };
+  return { entete, lignes, alertes: [], ancien: false, listes: L };
 }
 
 // 28 : « Remplacé » -> année de mise en service = année en cours ; « Quinquennale » -> date de dernière recharge = aujourd'hui
@@ -625,11 +625,16 @@ function vue64(ls, f, vue) {
   const ligneSaisie = (i, j) => {
     if (estMoteur64(ls[i])) return ligneMoteur(i, j);
     if (estTotal64(ls[i])) return ligne(i, j, false);
-    const l = ls[i], av = l.avant && !vide(l.avant.vit) ? String(l.avant.vit).replace('.', ',') : ''; const dq = debit64(l), tq = nb64(l.theo), pq = dq !== null && tq ? Math.min(100, Math.round(dq / tq * 100)) : 0;
-    const barre = tq && dq !== null ? `<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:7px;background:#dde1e6;border-radius:4px;overflow:hidden"><div style="height:100%;width:${pq}%;background:${dq < tq ? '#e24b4a' : '#97C459'}"></div></div><span style="font-size:11px;color:#555;white-space:nowrap">${Math.round(dq)} / ${num(l.theo)} m³/h</span></div>` : '';
+    const l = ls[i], av = l.avant && !vide(l.avant.vit) ? String(l.avant.vit).replace('.', ',') : ''; const dq = debit64(l), tq = nb64(l.theo), sf = surface64(l), enTotal = !!total64(l).tot, vq = nb64(l.vit), vm = vmax64();
+    // la vitesse se lit dans la case, le débit dans la barre : sous le titre, il ne reste que la bouche
+    const dimL = String(l.larg) !== '' ? `${num(l.larg)}×${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
+    const info = dimL ? `<span style="white-space:nowrap">${dimL}</span>` + (sf ? ` · <span style="white-space:nowrap">${sf.toFixed(1).replace('.', ',')} dm²</span>` : '') + (enTotal && dq !== null ? ` · <span style="white-space:nowrap">${Math.round(dq)} m³/h</span>` : '') : '<span style="color:#b45309">dimensions à saisir (fiche)</span>';
+    const jauge = (p, rouge, txt) => `<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:7px;background:#dde1e6;border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.max(0, Math.min(100, Math.round(p * 100)))}%;background:${rouge ? '#e24b4a' : '#97C459'}"></div></div><span style="font-size:11px;color:#555;white-space:nowrap">${txt}</span></div>`;
+    const barre = enTotal ? '' : tq ? jauge(dq === null ? 0 : dq / tq, dq !== null && dq < tq, `${dq === null ? '—' : Math.round(dq)} / ${num(l.theo)} m³/h`)
+      : String(l.theo) === '' ? jauge(vq === null ? 0 : vq / vm, vq !== null && vq > vm, `${vq === null ? '—' : num(l.vit)} / ${String(vm).replace('.', ',')} m/s`) : '';
     const obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
     const idem = av && String(l.vit) === '' ? `<button type="button" data-act="idemL" data-f="vit" data-i="${i}" title="Reprendre ${esc(av)} m/s" style="flex:0 0 auto;width:34px;min-height:0;height:40px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C">=</button>` : '';
-    return `<div style="padding:6px 8px 5px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}">${titreL(i, l)}<div style="display:flex;align-items:center;gap:6px"><button type="button" data-act="zone" data-i="${i}" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;width:auto;text-align:left;padding:2px 0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-size:12px;color:#666">${detail(l, false)}</div>${barre}${obs}</span></button>${idem}<input type="text" inputmode="decimal" data-s="l" data-f="vit" data-li="${i}" data-rule="1" value="${esc(l.vit)}" placeholder="${esc(av || 'm/s')}" aria-label="Vitesse (m/s)" style="flex:0 0 auto;width:68px;min-height:0;height:40px;margin:0;padding:0 4px;text-align:center;font-size:18px;font-weight:700;border-radius:8px">${chip(l)}</div></div>`;
+    return `<div style="padding:6px 8px 5px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}">${titreL(i, l)}<div style="display:flex;align-items:center;gap:6px"><button type="button" data-act="zone" data-i="${i}" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;width:auto;text-align:left;padding:2px 0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-size:12px;color:#666">${info}</div>${barre}${obs}</span></button>${idem}<input type="text" inputmode="decimal" data-s="l" data-f="vit" data-li="${i}" data-rule="1" value="${esc(l.vit)}" placeholder="${esc(av || 'm/s')}" aria-label="Vitesse (m/s)" style="flex:0 0 auto;width:68px;min-height:0;height:40px;margin:0;padding:0 4px;text-align:center;font-size:18px;font-weight:700;border-radius:8px">${chip(l)}</div></div>`;
   };
   const ligne = (i, j, long) => {
     const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
@@ -1431,6 +1436,11 @@ function debit64(l) {
   return debitBrut64(l);
 }
 // Débit théorique vide = air naturel : vitesse > seuil ; sinon débit réel < théorique : observation + ✘ (une observation tapée à la main n'est jamais écrasée)
+// Vitesse maximale d'introduction (air naturel) : feuille « Listes » du rapport téléchargé, gardée avec le dossier ; 5 m/s à défaut
+function vmax64() {
+  const m = app.dossier && app.dossier.meta, L = listesDe('64');
+  return (m && nb64(m.vmax)) || (L && nb64(L.vmax)) || 5;
+}
 function regle64(l) {
   if (estMoteur64(l)) { if (ampComplet64(l) && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); } return; }
   const AUTO64 = [OBS_VB, OBS_VH, OBS_VSD];
@@ -1448,7 +1458,7 @@ function regle64(l) {
     else if (nb64(l.vit) !== null && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); }
     return;
   }
-  const L = listesDe('64'), seuil = (L && nb64(L.vmax)) || 5;
+  const seuil = vmax64();
   const ident = String(l.ident || '').trim().toUpperCase();
   const v = nb64(l.vit), t = nb64(l.theo), d = debit64(l);
   let an = '';
@@ -1803,7 +1813,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.22.1';
+const APP_VERSION = '1.22.2';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2143,10 +2153,12 @@ function reporterAvant64(lignes, prec, P) {
   });
 }
 async function lirePrecedentTab(client, annee, site, prest) {
+  const listes = LS.get('sdn.listes.' + prest);   // les listes (dont la vitesse maxi) restent celles du rapport de cette année
   try {
     const r = await api('rapport', { client, site, annee: String(Number(annee) - 1), prestation: prest }, { timeout: 45000 });
     return r && r.ok ? parseTableau(prest, r.xlsm).lignes : null;
   } catch (e) { return null; }
+  finally { if (listes) LS.set('sdn.listes.' + prest, listes); else LS.del('sdn.listes.' + prest); }
 }async function lirePrecedent26(client, annee, site) {
   try {
     const r = await api('rapport', { client, site, annee: String(Number(annee) - 1), prestation: '26' }, { timeout: 45000 });
@@ -2200,8 +2212,17 @@ async function telecharger(client, annee, site, prest) {
   if (prest === '26' && navigator.onLine) { const prec = await lirePrecedent26(client, annee, site); if (prec) reporterAvant26(d.saisie.zones, prec); }   // pression de l'an passe
   if ((prest === '64' || prest === '66') && navigator.onLine) { const prec = await lirePrecedentTab(client, annee, site, prest); if (prec) reporterAvant64(d.saisie.lignes, prec, prest); }   // vitesse / amperes de l'an passe
   if (prest === '26' && !d.saisie.entete.client) d.saisie.entete.client = client;
-  saveDossier(d);
   app.dossier = d; app.zi = 0; app.filtre = '';
+  if (prest === '64') {
+    const avant = nb64(d.meta.vmax) || 5, neuf = nb64(excel.listes && excel.listes.vmax) || 5;
+    d.meta.vmax = neuf;
+    if (choix !== 'excel' && neuf !== avant) {   // limite changée dans le fichier : les bouches d'air naturel déjà saisies sont rejugées
+      const x = JSON.stringify(d.saisie.lignes);
+      d.saisie.lignes.forEach(l => { if (String(l.theo) === '' && nb64(l.vit) !== null) regle64(l); });
+      if (JSON.stringify(d.saisie.lignes) !== x) { d.meta.dirty = true; d.meta.rev++; d.meta.modifiedAt = maintenant; }
+    }
+  }
+  saveDossier(d);
   if (excel.alertes.length && choix === 'excel') await alerte('Attention', excel.alertes.join('\n'));
   ouvrir('zones');
 }

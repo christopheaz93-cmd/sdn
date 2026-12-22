@@ -1,6 +1,6 @@
 /* Service worker SDN AZ93 : l'appli s'ouvre sans réseau.
    Stratégie : réseau d'abord (pour recevoir les mises à jour), sinon copie en mémoire. */
-const CACHE = 'sdn-1.22.1';
+const CACHE = 'sdn-1.22.2';
 const FICHIERS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
