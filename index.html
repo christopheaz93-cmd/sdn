@@ -1609,7 +1609,7 @@ SCHEMAS['66'] = {
 const nbDas26 = z => z.das.reduce((s, d) => s + (Number(d.nb) || 0), 0);
 const coffrets26 = z => z.organes.map((o, oi) => ({ o, oi })).filter(x => estCoffret(x.o.type));
 const court26 = t => String(t || 'Organe').replace(/^Coffret co² /, 'Coffret CO₂ ');
-const battKo26 = z => z.organes.some(o => !vide(o.batt) && battAlerte(o.batt));
+const battKo26 = z => z.organes.some(o => battAlerte(battDe(o)));
 const fond26 = z => z.fonct === OK ? '#f1f8e8' : z.fonct === KO ? '#fdeeee' : '#fff';
 const badge26 = z => { const nb = String(z.etiq || ''); return `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : 12}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
 const titre26 = z => esc(z.empl || '(sans emplacement)') + (z.zone !== '' && z.zone != null ? ` <span style="font-weight:400;color:#555">zone ${esc(z.zone)}</span>` : '');
@@ -1618,7 +1618,7 @@ const COUL26 = { o: ['#fff3cd', '#e5c76b', '#6b5200'], d: ['#dff3ff', '#8cc7e8',
 const past26 = (t, k) => { const [f, b, c] = COUL26[k || 'n']; return `<span style="display:inline-block;border:1px solid ${b};background:${f};color:${c};border-radius:999px;padding:1px 8px;margin:3px 4px 0 0;font-size:12px;font-weight:700">${t}</span>`; };
 function pastilles26(z, dates) {   // dates : la date des batteries est écrite dans la pastille de l'organe
   let h = '';
-  z.organes.forEach(o => { h += past26(esc(court26(o.type)) + (dates && !vide(o.batt) ? ` <span style="white-space:nowrap;font-size:11px;letter-spacing:-.2px">${battAlerte(o.batt) ? '⚠' : ''}🔋${esc(o.batt)}</span>` : !vide(o.batt) && battAlerte(o.batt) ? ' ⚠ batt.' : ''), battAlerte(o.batt) ? 'w' : 'o'); });
+  z.organes.forEach(o => { const bt = battDe(o); h += past26(esc(court26(o.type)) + (dates && bt ? ` <span style="white-space:nowrap;font-size:11px;letter-spacing:-.2px">${battAlerte(bt) ? '⚠' : ''}🔋${esc(bt)}</span>` : battAlerte(bt) ? ' ⚠ batt.' : ''), battAlerte(bt) ? 'w' : 'o'); });
   z.das.filter(x => Number(x.nb) > 0).forEach(x => { h += past26(`${esc(x.nb)} ${esc(x.type || 'DAS')}`, 'd'); });
   if (z.aer === OK) h += past26('Aération', 'a');
   if (!z.organes.length && !nbDas26(z)) h += past26('à renseigner', 'n');
@@ -1698,7 +1698,7 @@ function orgHtml26(z, chips) {
       const m = (o.batt || '').split('/')[0] || '', y = (o.batt || '').split('/')[1] || '';
       const an = new Date().getFullYear(), ans = []; for (let i = an + 1; i >= an - 15; i--) ans.push(String(i));
       h += `<label class="l">Date batteries (mois / année)</label><div class="row">${sel(MOIS, m, oa('battM'), 'mois')}${sel(ans, y, oa('battA'), 'année')}</div>`;
-      if (battAlerte(o.batt)) h += `<div class="banner ko">⚠ Batteries de ${moisEcoules(o.batt)} mois (4 ans ou plus) : à remplacer.</div>`;
+      if (battAlerte(battDe(o))) h += `<div class="banner ko">⚠ Batteries de ${moisEcoules(o.batt)} mois (4 ans ou plus) : à remplacer.</div>`;
     }
     h += `<button class="btn ko small del" data-act="delOrgane" data-oi="${oi}">Supprimer cet organe</button></div>`;
   });
@@ -1732,7 +1732,7 @@ function etatHtml26(z) {
 }
 function resume26(z) {
   const L = (t, v) => `<div><b>${t}</b> ${v}</div>`;
-  const org = z.organes.length ? z.organes.map(o => esc(court26(o.type)) + (o.empl ? ' (' + esc(o.empl) + ')' : '') + (!vide(o.batt) ? ` · batt. ${esc(o.batt)}${battAlerte(o.batt) ? ' ⚠' : ''}` : '')).join('<br>') : '—';
+  const org = z.organes.length ? z.organes.map(o => esc(court26(o.type)) + (o.empl ? ' (' + esc(o.empl) + ')' : '') + (battDe(o) ? ` · batt. ${esc(o.batt)}${battAlerte(o.batt) ? ' ⚠' : ''}` : '')).join('<br>') : '—';
   const das = z.das.filter(x => Number(x.nb) > 0).map(x => `${esc(x.nb)} ${esc(x.type || 'DAS')}`).join(' · ') || '—';
   const aer = z.aer === OK ? 'oui' + (z.aerEmpl ? ' (' + esc(z.aerEmpl) + ')' : '') : z.aer === KO ? 'non' : '—';
   return `<div style="background:#f4f6f9;border:1px dashed #b8c0cc;border-radius:8px;padding:7px 10px;margin-top:8px;font-size:14px;line-height:1.5;color:#333">${L('Organes :', org)}${L('DAS :', das)}${L('Aération asservie :', aer)}</div>`;
@@ -1790,7 +1790,7 @@ function act26(act, b) {
     case 'etp26': { const cur = app.etp26 && app.etp26.zi === app.zi ? app.etp26.n : 0; app.etp26 = { zi: app.zi, n: Math.max(0, Math.min(3, cur + num('data-d'))) }; render(); window.scrollTo(0, 0); break; }
     case 'full26': app.full26 = app.zi; render(); window.scrollTo(0, 0); break;
     case 'quick26': app.full26 = -1; render(); window.scrollTo(0, 0); break;
-    case 'f3org': { const z = zs[app.zi], o = z.organes[num('data-oi')], t = b.getAttribute('data-t'); o.type = o.type === t ? '' : t; if (!estCoffret(o.type)) { o.ouv = ''; o.ferm = ''; o.pression = ''; } modifie(z); rr(); break; }
+    case 'f3org': { const z = zs[app.zi], o = z.organes[num('data-oi')], t = b.getAttribute('data-t'); o.type = o.type === t ? '' : t; if (!avecBatt(o.type)) o.batt = ''; if (!avecDAD(o.type)) o.dad = ''; if (!estCoffret(o.type)) { o.ouv = ''; o.ferm = ''; o.pression = ''; } modifie(z); rr(); break; }
     case 'f3das': { const z = zs[app.zi], t = b.getAttribute('data-t'), dl = num('data-d'), x = z.das.find(y => y.type === t); if (!x) { if (dl > 0) z.das.push({ type: t, nb: 1 }); } else { x.nb = Math.max(0, (Number(x.nb) || 0) + dl); if (!x.nb) z.das.splice(z.das.indexOf(x), 1); } modifie(z); rr(); break; }
     case 'idem26': { const z = zs[num('data-i')], o = z.organes[num('data-oi')]; if (!vide(o.pression) || vide(o.avant)) break; const t = String(o.avant).replace(',', '.').trim(); o.pression = (t !== '' && !isNaN(Number(t))) ? Number(t) : o.avant; modifie(z); rr(); break; }
     case 'valz': {
@@ -1821,7 +1821,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.22.4';
+const APP_VERSION = '1.22.5';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2053,9 +2053,11 @@ function parseAncienRapport(ws, ref, clientDefaut) {
 const estCoffret = t => /^Coffret/.test(t || '');
 const estBizone = t => /Bi-zone/.test(t || '');
 const avecFermeture = t => /O\/F|Bi-zone/.test(t || '');
-// détecteur de fumée (Avec / Sans) : uniquement pour le type DAD. Batteries : tous sauf treuil et tirer-lâcher.
+// détecteur de fumée (Avec / Sans) : uniquement pour le type DAD. Batteries : uniquement DAD et centrale DAC (jamais sur un coffret CO²).
 const avecDAD = t => t === 'DAD';
-const avecBatt = t => !(t === 'Treuil' || t === 'Tirer-lâcher' || t === 'DM (OSM)' || t === 'DM');
+const avecBatt = t => t === 'DAD' || t === 'Centrale DAC';
+const sansBatt = t => /^(Coffret|Treuil|Tirer|DM)/.test(t || '');   // organes qui n'en ont jamais : une date égarée est retirée
+const battDe = o => avecBatt(o.type) ? (o.batt || '') : '';
 
 function moisEcoules(batt) {
   const m = String(batt || '').match(/^(\d{2})\/(\d{4})$/);
@@ -2070,7 +2072,7 @@ function syncBatt(z) {
   const re = /batteries ≥ 4 ans/i;
   let lignes = String(z.obs || '').split('\n').filter(l => !re.test(l));
   const notes = [];
-  z.organes.forEach(o => { if (battAlerte(o.batt)) notes.push((o.type || 'Organe') + (o.empl ? ' (' + o.empl + ')' : '') + ' : batteries ≥ 4 ans (' + o.batt + '), à remplacer'); });
+  z.organes.forEach(o => { if (battAlerte(battDe(o))) notes.push((o.type || 'Organe') + (o.empl ? ' (' + o.empl + ')' : '') + ' : batteries ≥ 4 ans (' + o.batt + '), à remplacer'); });
   if (notes.length) {
     lignes = lignes.filter(l => l.trim().toUpperCase() !== 'RAS');
     lignes = lignes.concat(notes);
@@ -2079,7 +2081,7 @@ function syncBatt(z) {
 }
 
 // ancien libellé « DM » devenu « DM (OSM) » dans le formulaire
-function normOrganes(d) { if (d && d.saisie && d.saisie.zones) d.saisie.zones.forEach(z => (z.organes || []).forEach(o => { if (o.type === 'DM') o.type = 'DM (OSM)'; if (o.type === 'Centrale DAC') o.dad = ''; })); }
+function normOrganes(d) { if (d && d.saisie && d.saisie.zones) d.saisie.zones.forEach(z => (z.organes || []).forEach(o => { if (o.type === 'DM') o.type = 'DM (OSM)'; if (o.type === 'Centrale DAC') o.dad = ''; if (!vide(o.batt) && sansBatt(o.type)) { o.batt = ''; syncBatt(z); } })); }
 function zoneVide() { return { batiment: (app.dossier && app.dossier.saisie.entete.client) || '', empl: '', zone: '', etiq: '', organes: [], das: [], aer: '', aerEmpl: '', fonct: '', obs: '' }; }
 // Pression de l'an passe : lue dans le rapport de l'annee precedente au telechargement (o.avant) ; proposee tant que la case est vide.
 function avantPr(o, oi, i) {
@@ -2577,7 +2579,7 @@ function viewZoneClassique() {
       const m = (o.batt || '').split('/')[0] || '', y = (o.batt || '').split('/')[1] || '';
       const an = new Date().getFullYear(); const ans = []; for (let i = an + 1; i >= an - 15; i--) ans.push(String(i));
       h += `<label class="l">Date batteries (mois / année)</label><div class="row">${sel(MOIS, m, oa('battM'), 'mois')}${sel(ans, y, oa('battA'), 'année')}</div>`;
-      if (battAlerte(o.batt)) h += `<div class="banner ko">⚠ Batteries de ${moisEcoules(o.batt)} mois (4 ans ou plus) : à remplacer. Note ajoutée dans les observations.</div>`;
+      if (battAlerte(battDe(o))) h += `<div class="banner ko">⚠ Batteries de ${moisEcoules(o.batt)} mois (4 ans ou plus) : à remplacer. Note ajoutée dans les observations.</div>`;
     }
     h += `<button class="btn ko small del" data-act="delOrgane" data-oi="${oi}">Supprimer cet organe</button></div>`;
   });
@@ -2626,7 +2628,7 @@ function viewRecap() {
   let nbOrg = 0, nbDas = 0; const alertes = [], sans = [], ko = [];
   zs.forEach((z, i) => {
     nbOrg += z.organes.length; z.das.forEach(x => nbDas += Number(x.nb) || 0);
-    z.organes.forEach(o => { if (battAlerte(o.batt)) alertes.push({ i, txt: (z.empl || 'zone ' + (i + 1)) + ' — ' + (o.type || 'organe') + ' : batteries ' + o.batt }); });
+    z.organes.forEach(o => { if (battAlerte(battDe(o))) alertes.push({ i, txt: (z.empl || 'zone ' + (i + 1)) + ' — ' + (o.type || 'organe') + ' : batteries ' + o.batt }); });
     if (!z.fonct) sans.push(i);
     if (z.fonct === KO) ko.push(i);
   });
@@ -2899,7 +2901,7 @@ function apercu26(K, v) {
     else if (v === 'L3') x = `<div style="display:flex;gap:5px"><span style="flex:1;text-align:center;border:1px solid #97C459;background:#EAF3DE;color:#27500A;border-radius:8px;padding:7px;font-size:13px;font-weight:700">À faire (12)</span><span style="flex:1;text-align:center;border:1px solid #c8ccd2;background:#fff;border-radius:8px;padding:7px;font-size:13px;font-weight:700">Faits (9)</span></div>${bat}${box(rw('103', 'Cage escalier B · zone 2', ch3) + rw('104', 'Local TGBT · zone 2', ch3) + rw('105', 'Sous-sol · zone 3', ch2) + rw('106', 'Toiture · zone 3', ch3))}${btn('Zone suivante à faire ›')}`;
     else {
       const r2 = (b, t2, ch, val, on, ko, sans) => `<div style="padding:5px 7px;border-top:1px solid #dde1e6;background:${ko ? '#fdeeee' : on ? '#f1f8e8' : 'transparent'}"><b style="font-size:13px">${t2}</b><div style="display:flex;align-items:center;gap:7px">${p(b)}<span style="flex:1;font-size:13px;min-width:0"><span style="display:flex;flex-direction:column;align-items:flex-start">${ch}</span></span><span style="flex:0 0 auto;text-align:center">${sans ? '' : `<span style="display:block;margin-bottom:4px">${pi(val)}</span>`}${bt('✔', on)} ${bt('✘', ko, 1)}</span></div></div>`;
-      x = bat + box(r2('101', 'Cage escalier A', c('Coffret CO₂') + c('2 lanterneaux', 'd') + c('Aération', 'a'), '52', true) + r2('102', 'Hall RDC', c('Coffret CO₂ ⚠🔋03/2021', 'w'), '41', false, true) + r2('103', 'Cage escalier B', c('Coffret CO₂') + c('3 lames', 'd'), '') + r2('104', 'Local TGBT', c('Boîtier') + c('1 volet', 'd'), '', false, false, true));
+      x = bat + box(r2('101', 'Cage escalier A', c('Coffret CO₂') + c('2 lanterneaux', 'd') + c('Aération', 'a'), '52', true) + r2('102', 'Hall RDC', c('DAD ⚠🔋03/2021', 'w'), '', false, true) + r2('103', 'Cage escalier B', c('Coffret CO₂') + c('3 lames', 'd'), '') + r2('104', 'Local TGBT', c('Boîtier') + c('1 volet', 'd'), '', false, false, true));
     }
   } else {
     if (v === 'A') x = loc.replace('margin-top:4px', '') + `<div style="font-weight:700;font-size:12px;margin-top:6px">Organes de commande</div>${inp('Type', 'Coffret co² OS')}${inp('Emplacement', 'Palier RDC')}<div style="font-weight:700;font-size:12px;margin-top:6px">DAS (désenfumage)</div>${inp('Type de DAS', 'Lanterneau')}<div style="font-weight:700;font-size:12px;margin-top:6px">Aération et état</div>${seg('✔', '✘', true)}`;
