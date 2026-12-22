@@ -518,12 +518,47 @@ function parseTableau(P, b64) {
   return { entete, lignes, alertes: [], ancien: false, listes: L };
 }
 
-// 28 : « Remplacé » -> année de l'extincteur = année en cours ; « Quinquennale » -> date de dernière recharge = date du rapport.
+// Date du rapport : celle du jour tant qu'elle n'a pas été choisie à la main (entete.dateMain)
+const dateRapport = e => e.dateMain && /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') ? e.date : todayISO();
+// Change la date du rapport ; 28 : la recharge des « Quinquennale » (et l'année des « Remplacé ») posée d'office suit,
+// une date tapée à la main ou plus ancienne ne bouge pas. Renvoie le nombre de recharges mises à jour.
+function majDateRapport(d, iso) {
+  const e = d.saisie.entete, anc = e.date || ''; let n = 0;
+  e.date = iso;
+  if (d.prest !== '28') return n;
+  (d.saisie.lignes || []).forEach(l => {
+    const m = l.memo28 || {}, an = iso.slice(0, 4);
+    if (l.quinq === OK && l.recharge && l.recharge !== iso && l.recharge === (m.quinq ? m.quinq.apres : anc)) { l.recharge = iso; if (m.quinq) m.quinq.apres = iso; n++; }
+    if (l.remp === OK && m.remp && l.annee === m.remp.apres && l.annee !== an) { l.annee = an; m.remp.apres = an; regle28(l); }
+  });
+  return n;
+}
+const texteDate = (e, n) => (e.dateMain ? 'Date choisie à la main.' : 'Date du jour, automatique. Touchez-la pour la changer.')
+  + (e.date > todayISO() ? ' ⚠ Cette date est dans le futur.' : '') + (n ? ' ' + n + ' recharge' + (n > 1 ? 's' : '') + ' « Quinquennale » mise' + (n > 1 ? 's' : '') + ' à cette date.' : '');
+function champDate(d) {
+  const e = d.saisie.entete; majDateRapport(d, dateRapport(e));
+  return `<label class="l">Date du rapport</label><input type="date" data-daterap="1" min="2000-01-01" max="2099-12-31" value="${e.date}" style="-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;min-height:48px;box-sizing:border-box;text-align:left;font-size:18px;padding:8px 10px;border:2px solid #0a1220;border-radius:10px;background:#fff;color:#0a1220">
+    <div data-infodate="1" style="font-size:13px;color:#555;margin-top:4px">${texteDate(e, 0)}</div>
+    <button type="button" class="btn sec small" data-act="dateJour" style="${e.dateMain ? '' : 'display:none'}">Remettre la date du jour</button>`;
+}
+// iso vide = retour à la date du jour. Pas de réaffichage de l'écran : le calendrier de l'iPhone resterait sinon coupé en plein choix.
+function choisirDate(iso) {
+  const d = app.dossier; if (!d) return;
+  if (iso && !/^20\d{2}-\d{2}-\d{2}$/.test(iso)) return;   // année en cours de frappe
+  const e = d.saisie.entete; e.dateMain = !!iso;
+  const n = majDateRapport(d, iso || todayISO()); modifie(null);
+  document.querySelectorAll('[data-daterap]').forEach(x => { if (x.value !== e.date) x.value = e.date; });
+  document.querySelectorAll('[data-infodate]').forEach(x => { x.textContent = texteDate(e, n); });
+  document.querySelectorAll('[data-act="dateJour"]').forEach(x => { x.style.display = iso ? '' : 'none'; });
+}
+
+// 28 : « Remplacé » -> année de l'extincteur = année du rapport ; « Quinquennale » -> date de dernière recharge = date du rapport.
 // La valeur d'avant est gardée sur la ligne (memo28) : case décochée, ou autre vérification choisie -> on la remet
 // (vide s'il n'y en avait pas), sauf si elle a été changée à la main entre-temps. Même règle dans le formulaire Excel.
 function apresTick28(l, f) {
   if (!app.dossier || app.dossier.prest !== '28') return;
-  const n = new Date(), p = x => String(x).padStart(2, '0'), m = Object.assign({}, l.memo28);
+  const d = app.dossier; majDateRapport(d, dateRapport(d.saisie.entete));
+  const dr = d.saisie.entete.date, m = Object.assign({}, l.memo28);
   if (m.quinq && l.quinq !== OK) { if (l.recharge === m.quinq.apres) l.recharge = m.quinq.avant; delete m.quinq; }
   if (m.remp && l.remp !== OK) {
     if (l.annee === m.remp.apres) l.annee = m.remp.avant;
@@ -532,12 +567,11 @@ function apresTick28(l, f) {
   }
   if (f === 'remp' && l.remp === OK) {
     const ko = l.fonct === KO && retirerMsg(String(l.obs || '').trim(), MSG_DIX) === MSG_EXT;
-    m.remp = { avant: String(l.annee || ''), apres: String(n.getFullYear()), ko };
+    m.remp = { avant: String(l.annee || ''), apres: dr.slice(0, 4), ko };
     l.annee = m.remp.apres; if (ko) l.fonct = ''; regle28(l);
   }
-  if (f === 'quinq' && l.quinq === OK) {   // date du rapport (en-tête) par défaut, à défaut la date du jour
-    const dr = String((app.dossier.saisie.entete || {}).date || '');
-    m.quinq = { avant: l.recharge || '', apres: /^\d{4}-\d{2}-\d{2}/.test(dr) ? dr.slice(0, 10) : n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate()) };
+  if (f === 'quinq' && l.quinq === OK) {
+    m.quinq = { avant: l.recharge || '', apres: dr };
     l.recharge = m.quinq.apres;
   }
   if (Object.keys(m).length) l.memo28 = m; else delete l.memo28;
@@ -1047,7 +1081,7 @@ function viewEnteteTab() {
   $('#main').innerHTML = `<div class="card">
     <label class="l" style="margin-top:0">N° BL chantier / N° contrat</label><input type="text" ${a('contrat')} value="${esc(e.contrat)}">
     <label class="l">Fiche d'intervention n°</label><input type="text" ${a('fiche')} value="${esc(e.fiche)}">
-    <label class="l">Date du rapport</label><input type="text" value="${fmtDate(todayISO())} (date du jour, automatique)" disabled></div>
+    ${champDate(app.dossier)}</div>
     <button class="btn" data-act="go" data-v="zones">Retour aux lignes</button>`;
 }
 
@@ -1069,10 +1103,9 @@ function viewRecapTab() {
   else if (d.meta.dirty) h += `<div class="banner warn">Modifications pas encore envoyées.</div>`;
   const ko = ls.filter(l => l.fonct === KO).length, sans = ls.filter(l => !l.fonct).length;
   h += `<div class="card"><div class="kv"><span>Formulaire</span><b>${esc(nomPrest(d.prest))}</b></div>
-    <div class="kv"><span>Date du rapport</span><b>${fmtDate(todayISO())}</b></div>
     <div class="kv"><span>Lignes</span><b>${ls.length}</b></div>
     <div class="kv"><span>Non fonctionnel (✘)</span><b class="${ko ? 'alert' : ''}">${ko}</b></div>
-    <div class="kv"><span>État non renseigné</span><b>${sans}</b></div></div>`;
+    <div class="kv"><span>État non renseigné</span><b>${sans}</b></div>${champDate(d)}</div>`;
   const ctl = controlesTab(d);
   if (ctl.length) h += `<div class="banner warn">À vérifier avant l'envoi :<br>${ctl.slice(0, 40).map(c => `• <a href="#" data-act="zone" data-i="${c.i}">${esc(S.titre(ls[c.i]))}</a> : ${esc(c.m)}${/^batteries/.test(c.m) ? ' ' + battL(ls[c.i]) : ''}`).join('<br>')}${ctl.length > 40 ? '<br>… (' + (ctl.length - 40) + ' autres)' : ''}</div>`;
   h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>
@@ -1896,7 +1929,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.24.7';
+const APP_VERSION = '1.24.8';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2293,7 +2326,7 @@ async function telecharger(client, annee, site, prest) {
     }
   }
   d.meta.refTime = maintenant;
-  d.saisie.entete.date = todayISO();
+  majDateRapport(d, dateRapport(d.saisie.entete));
   if (prest === '26' && navigator.onLine) { const prec = await lirePrecedent26(client, annee, site); if (prec) reporterAvant26(d.saisie.zones, prec); }   // pression de l'an passe
   if ((prest === '64' || prest === '66') && navigator.onLine) { const prec = await lirePrecedentTab(client, annee, site, prest); if (prec) reporterAvant64(d.saisie.lignes, prec, prest); }   // vitesse / amperes de l'an passe
   if (prest === '26' && !d.saisie.entete.client) d.saisie.entete.client = client;
@@ -2336,7 +2369,7 @@ async function envoyer() {
   let q = qLoad();
   const conflit = q.find(x => x.key === d.key && x.etat === 'conflit');
   if (conflit) return resoudreConflit(conflit.id);
-  d.saisie.entete.date = todayISO();
+  majDateRapport(d, dateRapport(d.saisie.entete));
   saveDossier(d);
   const ancien = q.find(x => x.key === d.key);
   q = q.filter(x => x.key !== d.key);
@@ -2703,7 +2736,7 @@ function viewEntete() {
     <label class="l">Fiche d'intervention n°</label><input type="text" ${a('fiche')} value="${esc(e.fiche)}">
     <label class="l">Client</label><input type="text" ${a('client')} value="${esc(e.client)}">
     <label class="l">Gamme contrôle SDN</label>${sel(GAMMES, e.gamme, a('gamme'))}
-    <label class="l">Date du rapport</label><input type="text" value="${fmtDate(todayISO())} (date du jour, automatique)" disabled></div>
+    ${champDate(app.dossier)}</div>
     <button class="btn" data-act="go" data-v="zones">Retour aux zones</button>`;
 }
 
@@ -2727,12 +2760,11 @@ function viewRecap() {
   else if (d.meta.dirty) h += `<div class="banner warn">Modifications pas encore envoyées.</div>`;
 
   h += `<div class="card"><div class="kv"><span>Client</span><b>${esc(d.saisie.entete.client)}</b></div>
-    <div class="kv"><span>Date du rapport</span><b>${fmtDate(todayISO())}</b></div>
     <div class="kv"><span>Zones</span><b>${zs.length}</b></div>
     <div class="kv"><span>Organes de commande</span><b>${nbOrg}</b></div>
     <div class="kv"><span>DAS</span><b>${nbDas}</b></div>
     <div class="kv"><span>Non fonctionnel (✘)</span><b class="${ko.length ? 'alert' : ''}">${ko.length}</b></div>
-    <div class="kv"><span>État non renseigné</span><b>${sans.length}</b></div></div>`;
+    <div class="kv"><span>État non renseigné</span><b>${sans.length}</b></div>${champDate(d)}</div>`;
   if (alertes.length) h += `<div class="banner ko">⚠ Batteries à remplacer :<br>${alertes.map(a => '• ' + esc(a.txt) + ' ' + pastBatt(a.batt, true)).join('<br>')}</div>`;
   if (sans.length) h += `<div class="banner warn">Zones sans état Fonctionnel : ${sans.map(i => `<a href="#" data-act="zone" data-i="${i}">${esc(zs[i].empl || 'zone ' + (i + 1))}</a>`).join(', ')}</div>`;
   h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>
@@ -2802,6 +2834,7 @@ document.addEventListener('change', async e => {
     LS.set('sdn.sel', app.sel); render(); return;
   }
   if (el.id === 'sela') { app.sel.annee = el.value; choisirPrest(); LS.set('sdn.sel', app.sel); render(); return; }
+  if (el.hasAttribute('data-daterap')) { choisirDate(el.value); return; }
   if (el.id === 'selp') { app.sel.prest = el.value; LS.set('sdn.sel', app.sel); return; }
   if (el.tagName !== 'SELECT' && el.hasAttribute('data-s') && estTab(app.dossier)) { changeLigne(el); return; }
   if (el.tagName === 'SELECT' && el.hasAttribute('data-s') && app.dossier) { app.keepScroll = true; if (appliquer(el, el.value)) render(); }
@@ -2811,6 +2844,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.getAttribute('data-act');
   if (b.tagName === 'A') e.preventDefault();
+  if (act === 'dateJour') { choisirDate(''); return; }
   if (b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
   const d = app.dossier;
   if (await actionTab(act, b)) return;
