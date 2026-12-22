@@ -1944,7 +1944,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.25.0';
+const APP_VERSION = '1.26.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -1979,7 +1979,12 @@ const app = { view: 'home', dossier: null, zi: 0, filtre: '', memPleine: false, 
 const libelle = x => x.client + (x.site ? ' — ' + x.site : '') + ' ' + x.annee + (x.prest && x.prest !== '26' && PRESTS[x.prest] ? ' [' + PRESTS[x.prest].court + ']' : '');
 
 /* ---------- Identité de l'appareil ---------- */
+// Fiche renvoyée par le script pour un code personnel : { nom, type: admin | tech | sous, gestion }. Rien avec l'ancien code commun.
+const qui = () => LS.get('sdn.qui');
+const formPermis = c => { const q = qui(); return !q || !q.forms || q.forms.includes(c); };   // cases cochées dans le tableau des accès (le script contrôle aussi)
+const nomImpose = () => { const q = qui(); return q && q.nom && q.type !== 'sous' ? q.nom : ''; };
 function nomAppareil() {
+  if (nomImpose()) return nomImpose();
   const nom = String(LS.get('sdn.nom') || '').trim();   // nom de la personne (Réglages) : affiché à l'import à la place de l'appareil
   if (nom) return nom;
   let id = LS.get('sdn.device');
@@ -2008,7 +2013,10 @@ async function api(action, data = {}, opt = {}) {
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(Object.assign({ action, pin: opt.pin != null ? opt.pin : LS.get('sdn.pin') }, data))
     });
-    return await r.json();
+    const rep = await r.json();
+    if (rep && rep.ok) { if (rep.qui) LS.set('sdn.qui', rep.qui); else LS.del('sdn.qui'); }
+    else if (rep && rep.code === 'PIN') LS.del('sdn.qui');
+    return rep;
   } catch (e) {
     throw { code: 'RESEAU', message: 'Pas de réseau, ou serveur injoignable.' };
   } finally { clearTimeout(t); }
@@ -2428,7 +2436,7 @@ async function flush() {
         conf.unshift({ key: it.key, client: it.client, site: it.site || '', annee: it.annee, prest: it.prest || '26', version: rep.version, quand: rep.envoyeLe });
         LS.set('sdn.conf', conf.slice(0, 30));
       } else if (rep.code === 'CONFLIT') { cur.etat = 'conflit'; cur.serveur = rep.serveur; qSave(q2); }
-      else if (rep.code === 'PIN') { cur.erreur = 'Code PIN refusé'; LS.del('sdn.pin'); qSave(q2); break; }
+      else if (rep.code === 'PIN') { cur.erreur = "Code d'accès refusé"; LS.del('sdn.pin'); qSave(q2); break; }
       else { cur.erreur = rep.message || 'Erreur du serveur'; qSave(q2); }
     }
   } finally { enCours = false; render(); }
@@ -2474,7 +2482,7 @@ function confirmer(titre, msg, oui = 'Oui', danger = false) {
   return new Promise(res => modal(`<h3>${esc(titre)}</h3><p style="white-space:pre-line">${esc(msg)}</p><button class="btn ${danger ? 'ko' : ''}" data-pick="1">${esc(oui)}</button><button class="btn sec" data-pick="">Annuler</button>`, v => res(!!v)));
 }
 function erreurServeur(rep) {
-  if (rep.code === 'PIN') { LS.del('sdn.pin'); render(); return alerte('Code PIN refusé', 'Entrez à nouveau le code PIN technicien.'); }
+  if (rep.code === 'PIN') { LS.del('sdn.pin'); render(); return alerte("Code d'accès refusé", "Entrez votre nouveau code. Vos saisies sont toujours sur ce téléphone."); }
   return alerte('Erreur', rep.message || 'Erreur du serveur.');
 }
 
@@ -2543,13 +2551,15 @@ function viewHome() {
   if (app.maitreEtat && !app.maitreEtat.ok) h += `<div class="banner warn">⚠ Liste des marques et modèles non mise à jour : ${esc(app.maitreEtat.msg)}. La dernière copie du téléphone est utilisée.<button class="btn small sec" data-act="reglages">Détails (Réglages)</button></div>`;
 
   if (!pin) {
-    h += `<h2>Code PIN technicien</h2><input id="pin" class="pin" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••">
+    h += `<h2>Votre code d'accès</h2><input id="pin" class="pin" type="tel" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="••••" style="letter-spacing:.12em;font-size:26px">
           <button class="btn" data-act="pin">Valider</button><p class="muted">Réseau nécessaire pour la première connexion.</p>`;
   } else {
     h += `<h2>Télécharger un rapport</h2>
       <p class="muted">À faire AVANT d'aller sur site, avec du réseau.</p>
       <label class="l" for="selc">Client</label>
       <select id="selc" data-act="selClient">${optsClients()}</select>
+      ${infoSousTraitant()}
+      ${qui() && qui().forms && !qui().forms.length ? `<div class="banner warn">Aucun formulaire n'est encore ouvert avec votre code. Contactez AZ93.</div>` : ''}
       ${app.sel.client && app.sites.length ? `<label class="l" for="sels">Site</label><select id="sels" data-act="selSite">${optsSites()}</select>` : ''}
       <label class="l" for="sela">Année</label>
       <select id="sela" data-act="selAnnee">${optsAnnees()}</select>
@@ -2567,11 +2577,17 @@ function viewHome() {
         <div class="row"><button class="btn small" data-act="open" data-key="${esc(d.key)}">Ouvrir</button><button class="btn small ko" data-act="suppr" data-key="${esc(d.key)}">Retirer</button></div></div>`;
     });
   }
-  if (!LS.get('sdn.nom')) h += `<div class="banner warn">Indiquez votre nom dans ⚙ Réglages : il sera affiché à l'import dans Excel.</div>`;
-  h += `<button class="btn sec small" data-act="reglages" style="margin-top:24px">⚙ Réglages</button><p class="muted">Version ${esc(APP_VERSION)} · ${LS.get('sdn.nom') ? 'utilisateur' : 'appareil'} ${esc(nomAppareil())}</p>`;
+  if (!LS.get('sdn.nom') && !nomImpose()) h += `<div class="banner warn">Indiquez votre nom dans ⚙ Réglages : il sera affiché à l'import dans Excel.</div>`;
+  h += `<button class="btn sec small" data-act="reglages" style="margin-top:24px">⚙ Réglages</button><p class="muted">Version ${esc(APP_VERSION)} · ${LS.get('sdn.nom') || nomImpose() ? 'utilisateur' : 'appareil'} ${esc((qui() && qui().type === 'sous' ? qui().nom + ' – ' : '') + nomAppareil())}</p>`;
   $('#main').innerHTML = h;
 }
 
+function infoSousTraitant() {
+  const q = qui(); if (!q || q.type !== 'sous') return '';
+  const fin = (LS.get('sdn.fins') || {})[app.sel.client];
+  if (!app.clients.length) return `<div class="banner warn">Aucun chantier ouvert pour ${esc(q.nom)} en ce moment. Contactez AZ93.</div>`;
+  return fin ? `<p class="muted">Accès jusqu'au ${fin.split('-').reverse().join('/')} inclus, puis 7 jours pour envoyer.</p>` : '';
+}
 function optsClients() {
   let o = '<option value="">— choisir un client —</option>';
   app.clients.forEach(c => { o += `<option${c === app.sel.client ? ' selected' : ''}>${esc(c)}</option>`; });
@@ -2585,12 +2601,12 @@ function optsSites() {
 function optsAnnees() {
   if (!app.sel.client) return '<option value="">—</option>';
   if (app.sites.length && !app.sel.site && !app.annees.length) return '<option value="">Choisissez d\'abord le site</option>';
-  if (!app.annees.length) return '<option value="">' + esc(app.errAnnees || 'Aucune année avec rapport') + '</option>';
+  if (!app.annees.length) return '<option value="">' + esc(app.errAnnees || (qui() && qui().forms ? 'Aucun rapport ouvert avec votre code' : 'Aucune année avec rapport')) + '</option>';
   return app.annees.map(a => `<option${a === app.sel.annee ? ' selected' : ''}>${esc(a)}</option>`).join('');
 }
 // Prestations proposées pour l'année choisie (celles dont le rapport existe ET que l'appli sait remplir)
 function prestDispo() {
-  const l = (app.prestParAnnee[app.sel.annee] || ['26']).filter(c => PRESTS_APPLI.includes(c));
+  const l = (app.prestParAnnee[app.sel.annee] || ['26']).filter(c => PRESTS_APPLI.includes(c) && formPermis(c));
   return l.length ? l : [];
 }
 function choisirPrest() {
@@ -2606,6 +2622,11 @@ function optsPrest() {
 // Année proposée : l'année en cours (2026 aujourd'hui, 2027 à partir de janvier), sinon la plus récente
 function anneeDefaut(liste) { const y = String(new Date().getFullYear()); return liste.includes(y) ? y : (liste[0] || ''); }
 
+// Sous-traitant : seuls ses chantiers en cours arrivent, avec leur date de fin. Un client qui n'y est plus est désélectionné.
+function clientsRecus(rep) {
+  app.clients = rep.clients; LS.set('sdn.clients', rep.clients); LS.set('sdn.fins', rep.fins || {});
+  if (app.sel.client && !rep.clients.includes(app.sel.client)) { app.sel = { client: '', site: '', annee: '', prest: '' }; app.sites = []; app.annees = []; app.prestParAnnee = {}; LS.set('sdn.sel', app.sel); }
+}
 async function chargerClients(forcer, silencieux) {
   const cache = LS.get('sdn.clients');
   if (cache && !forcer) app.clients = cache;
@@ -2613,7 +2634,7 @@ async function chargerClients(forcer, silencieux) {
   if (!silencieux) attente('Chargement des clients…');
   try {
     const rep = await api('clients');
-    if (rep.ok) { app.clients = rep.clients; LS.set('sdn.clients', rep.clients); }
+    if (rep.ok) clientsRecus(rep);
     else { attente(null); return erreurServeur(rep); }
   } catch (e) { attente(null); if (!cache) await alerte('Réseau', e.message); return; }
   attente(null);
@@ -2877,13 +2898,13 @@ document.addEventListener('click', async e => {
   switch (act) {
     case 'go': ouvrir(b.getAttribute('data-v')); break;
     case 'pin': {
-      const p = ($('#pin').value || '').trim(); if (!p) return;
+      const p = ($('#pin').value || '').replace(/\s/g, ''); if (!p) return;
       attente('Vérification…');
       try {
         const rep = await api('clients', {}, { pin: p });
         attente(null);
-        if (rep.ok) { LS.set('sdn.pin', p); app.clients = rep.clients; LS.set('sdn.clients', rep.clients); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (x) {} render(); }
-        else await alerte('Code PIN refusé', rep.message || 'Réessayez.');
+        if (rep.ok) { LS.set('sdn.pin', p); clientsRecus(rep); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (x) {} render(); }
+        else await alerte("Code d'accès refusé", rep.message || 'Réessayez.');
       } catch (x) { attente(null); await alerte('Réseau', x.message); }
       break;
     }
@@ -3053,12 +3074,16 @@ function reglagesVue(P) {
     });
   });
 }
+const lienGestion = () => { const q = qui(), u = q && q.type === 'admin' ? String(q.gestion || '') : ''; return /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit$/.test(u) ? u : ''; };
 function reglages() {
-  const secVues = ['26', '27', '28', '63', '64', '65', '66'].map(P => `<button type="button" class="btn sec small" data-pick="vue:${P}" style="text-align:left;margin:8px 0 0"><div>${esc(NOM_FORM[P])} ›</div><div class="muted" style="font-weight:600;white-space:pre-line;font-size:17px">${esc(resumeVueForm(P))}</div></button>`).join('');
+  const secVues = ['26', '27', '28', '63', '64', '65', '66'].filter(formPermis).map(P => `<button type="button" class="btn sec small" data-pick="vue:${P}" style="text-align:left;margin:8px 0 0"><div>${esc(NOM_FORM[P])} ›</div><div class="muted" style="font-weight:600;white-space:pre-line;font-size:17px">${esc(resumeVueForm(P))}</div></button>`).join('');
   modal(`<h3>Réglages</h3>
-    <label class="l">Votre nom (technicien)</label>
+    ${nomImpose() ? `<div class="rec"><span>Utilisateur : <b>${esc(nomImpose())}</b></span></div>
+    <p class="muted">Ce nom vient de votre code d'accès. Il est enregistré avec chaque envoi.</p>` : `<label class="l">Votre nom${qui() ? ' (' + esc(qui().nom) + ')' : ' (technicien)'}</label>
     <input type="text" id="rnom" value="${esc(LS.get('sdn.nom') || '')}" placeholder="Ex. : Loïc" autocapitalize="words">
-    <p class="muted">Il est enregistré avec chaque envoi et affiché lors de l'import dans Excel.</p>
+    <p class="muted">Il est enregistré avec chaque envoi et affiché lors de l'import dans Excel.</p>`}
+    ${lienGestion() ? `<a class="btn" id="rgest" href="${esc(lienGestion())}" target="_blank" rel="noopener" style="text-decoration:none">🔑 Gérer les accès</a>
+    <p class="muted">Ouvre votre tableau Google : codes, sous-traitants, dates.</p>` : ''}
     <label class="l">Taille de l'affichage</label>
     <div class="tz" id="rtz">${boutonsTaille()}</div>
     <p class="muted">Touchez une taille : l'écran change tout de suite. Le choix reste sur cet appareil.</p>
@@ -3077,14 +3102,14 @@ function reglages() {
     <p class="muted">Laissez vide pour utiliser l'adresse intégrée à l'appli.</p>
     <button class="btn" data-pick="save">Enregistrer</button>
     <button class="btn sec" data-pick="test">Tester la connexion</button>
-    <button class="btn sec" data-pick="pin">Changer de code PIN</button>
+    <button class="btn sec" data-pick="pin">Changer de code d'accès</button>
     <button class="btn ko small" data-pick="">Fermer</button>`, async v => {
     const u = ($('#rurl') ? $('#rurl').value : '').trim();
-    const nm = ($('#rnom') ? $('#rnom').value : '').trim();
+    const nm = ($('#rnom') ? $('#rnom').value : LS.get('sdn.nom') || '').trim();
     if (v && String(v).startsWith('vue:')) { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); return reglagesVue(String(v).slice(4)); }
     if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); document.querySelectorAll('select[data-vue]').forEach(s => LS.set('sdn.vue.' + s.getAttribute('data-vue'), s.value)); render(); }
     if (v === 'save') { if (u) LS.set('sdn.url', u); else LS.del('sdn.url'); render(); }
-    if (v === 'pin') { LS.del('sdn.pin'); render(); }
+    if (v === 'pin') { LS.del('sdn.pin'); LS.del('sdn.qui'); render(); }
     if (v === 'listes') {
       attente('Vérification de la liste…');
       const r = await majMaitre(); attente(null); render();
@@ -3099,6 +3124,7 @@ function reglages() {
     }
   });
   const mb = $('#modalbox'); mb.style.overflowY = 'auto';
+  if ($('#rgest')) $('#rgest').addEventListener('click', () => { api('gestion').catch(() => {}); });   // met à jour la liste des clients du tableau
   $('#rtz').addEventListener('click', e => {
     const b = e.target.closest('[data-tz]'); if (!b) return; e.stopPropagation();
     LS.set('sdn.zoom', b.getAttribute('data-tz')); appliquerTaille(); $('#rtz').innerHTML = boutonsTaille(); $('#rtz').scrollIntoView({ block: 'center' });
