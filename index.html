@@ -211,12 +211,18 @@ function bloc27(l) {
 // Pastille de batterie, la même dans tous les formulaires : 🔋 date ; en rouge et gras avec ⚠ quand la date est dépassée
 const pastBatt = (date, vieux) => `<span style="display:inline-block;border:1px solid ${vieux ? '#e9a79c' : '#c8ccd2'};background:${vieux ? '#fde3e0' : '#fff'};color:${vieux ? '#8a2d17' : '#555'};font-weight:${vieux ? 700 : 400};border-radius:999px;padding:1px 7px;margin:3px 4px 0 0;font-size:12px;line-height:1.35;white-space:nowrap">${vieux ? '⚠' : ''}🔋${esc(date)}</span>`;
 const battL = l => l.batt ? pastBatt(affDate('mois', l.batt), battAncienne(l.batt)) : '';   // ligne d'un tableau (63, 65)
+// 63 : une icône par matériel (centrale, déclencheur manuel, gyrophare, haut-parleur) à la place du texte, quantité devant
+const ICONES63 = {
+  baas: '<rect x="2.5" y="3" width="19" height="18" rx="2.5" fill="#dbe4f0" stroke="#33475f" stroke-width="1.5"/><rect x="5.5" y="6" width="9" height="5" rx="1" fill="#1c6b46"/><path d="M7 8.5h5.5" stroke="#b9f2d0" stroke-width="1.2"/><circle cx="18" cy="7" r="1.3" fill="#2fae4e"/><circle cx="18" cy="10.6" r="1.3" fill="#e02b2b"/><g fill="#33475f"><circle cx="7" cy="14.5" r="1.1"/><circle cx="10.5" cy="14.5" r="1.1"/><circle cx="14" cy="14.5" r="1.1"/><circle cx="7" cy="18" r="1.1"/><circle cx="10.5" cy="18" r="1.1"/><circle cx="14" cy="18" r="1.1"/></g><path d="M18 14.2v4" stroke="#ff8a00" stroke-width="2"/>',
+  declen: '<rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="#d81f26" stroke="#8f1116" stroke-width="1.2"/><rect x="6" y="6" width="12" height="12" rx="1.2" fill="#fff"/><circle cx="12" cy="12" r="2.3" fill="#111"/><path d="M12 7v1.6M12 17v-1.6M10.9 7.6 12 8.8l1.1-1.2M10.9 16.4 12 15.2l1.1 1.2" stroke="#111" stroke-width="1.1"/>',
+  lumin: '<path d="M6.5 17v-4.5a5.5 5.5 0 0 1 11 0V17z" fill="#ff3b30" stroke="#a3160e" stroke-width="1.2"/><path d="M9.3 13a2.8 2.8 0 0 1 2.7-2.8" stroke="#ffd0cb" stroke-width="1.6"/><rect x="4.5" y="17" width="15" height="4" rx="1.3" fill="#33475f"/><path d="M12 1.6v2.6M4.2 4.6l1.8 1.8M19.8 4.6 18 6.4M1.8 11.5h2.4M22.2 11.5h-2.4" stroke="#ff8a00" stroke-width="1.8"/>',
+  sonore: '<path d="M3 9.2h4L13 4.5v15L7 14.8H3z" fill="#0C447C" stroke="#062d55" stroke-width="1"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2" stroke="#ff8a00" stroke-width="2"/>'
+};
+const qtes63 = l => SCHEMAS['63'].cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => `<span role="img" aria-label="${esc(l[c.k] + ' ' + c.l)}" title="${esc(c.l)}" style="display:inline-flex;align-items:center;gap:4px;vertical-align:middle;height:24px;border:1px solid #c8ccd2;background:#fff;color:#222;font-weight:700;border-radius:999px;padding:0 8px;margin:3px 4px 0 0;font-size:14px;white-space:nowrap">${esc(l[c.k])}<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto">${ICONES63[c.k]}</svg></span>`).join('');
 // 63, présentations B, C, D : marque et référence (colonne « Modèle ») en gras, puis quantités et date des batteries (rouge si dépassée)
 function mat63(l) {
-  const past = t => `<span style="display:inline-block;border:1px solid #c8ccd2;background:#fff;color:#555;border-radius:999px;padding:1px 7px;margin:3px 4px 0 0;font-size:12px;white-space:nowrap">${t}</span>`;
-  const qte = SCHEMAS['63'].cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => past(esc(l[c.k] + ' ' + (c.k === 'baas' ? 'BAAS' : c.l.toLowerCase())))).join('');
   const ref = l.modele !== '' && l.modele != null ? esc(l.modele) : '<span style="color:#b45309">⚠ référence à saisir</span>';
-  return `<div style="font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere">${l.marque ? esc(l.marque) + ' · ' : ''}${ref}</div><div>${qte}${battL(l)}</div>`;
+  return `<div style="font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere">${l.marque ? esc(l.marque) + ' · ' : ''}${ref}</div><div>${qtes63(l)}${battL(l)}</div>`;
 }
 
 /* ---------- Description des formulaires ---------- */
@@ -870,8 +876,8 @@ function viewLignes() {
           const l = ls[i], nb = String(l.ident || '');
           const titre = [l.empl, l.zone !== '' ? 'zone ' + l.zone : ''].filter(x => x !== '' && x != null).join(' · ') || '(emplacement non renseigné)';
           const marq = [l.marque, l.modele].filter(Boolean).join(' · ');
-          const puces = S.cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => `${l[c.k]} ${c.l.toLowerCase()}`);
-          const pu = puces.map(p => `<span style="display:inline-block;background:#fff;border:1px solid #c8ccd2;border-radius:999px;padding:1px 7px;margin:2px 3px 0 0;font-size:12px;color:#555;white-space:nowrap">${esc(p)}</span>`).join('') + battL(l);
+          const puces = d.prest === '63' ? [] : S.cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => `${l[c.k]} ${c.l.toLowerCase()}`);
+          const pu = (d.prest === '63' ? qtes63(l) : '') + puces.map(p => `<span style="display:inline-block;background:#fff;border:1px solid #c8ccd2;border-radius:999px;padding:1px 7px;margin:2px 3px 0 0;font-size:12px;color:#555;white-space:nowrap">${esc(p)}</span>`).join('') + battL(l);
           const bdg = `<div style="flex:0 0 auto;min-width:48px;max-width:92px;text-align:center;padding:11px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 17 : nb.length <= 6 ? 15 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`;
           h += `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:5px">${esc(titre)}</div><div style="display:flex;align-items:center;gap:8px">${bdg}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-size:13px;color:#222">${esc(marq || '(marque / modèle non renseignés)')}</div><div>${pu}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
         });
@@ -891,7 +897,7 @@ function viewLignes() {
         const l = ls[i];
         if (bd64[i]) h += bd64[i];
         const chip = l.fonct === OK ? '<span class="chip ok">✔</span>' : l.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
-        h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${S.num && S.num(l) ? 'n° ' + esc(S.num(l)) + ' · ' : ''}${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${d.prest === '27' ? bloc27(l) : esc(S.detail(l)) + (S.zoneKeys && l.batt ? '<br>' + battL(l) : '')}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
+        h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${S.num && S.num(l) ? 'n° ' + esc(S.num(l)) + ' · ' : ''}${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${d.prest === '27' ? bloc27(l) : d.prest === '63' ? mat63(l) : esc(S.detail(l)) + (d.prest === '65' && l.batt ? '<br>' + battL(l) : '')}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
       });
       return;
     }
@@ -1865,7 +1871,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.24.4';
+const APP_VERSION = '1.24.5';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2892,7 +2898,7 @@ const EXEMPLES_VUE = {
   '63': () => {
     const l = (empl, zone, ident, marque, modele, plus) => Object.assign({ bat: 'Théâtre des Variétés', empl, zone, ident, marque, modele }, plus), v = { fonct: OK, obs: 'RAS' }, an = new Date().getFullYear();
     return [
-      l('Escalier vers RDC', 'SS-1', '01-001', 'Neutronic', 'TT4-1B', { sonore: 1, batt: (an - 1) + '-03', ...v }), l('Escalier vers RDC', 'SS-1', '01-001', 'Neutronic', '5710R1 / 5710R1C', { declen: 2, ...v }),
+      l('Escalier vers RDC', 'SS-1', '01-001', 'Finsecur', 'ECHO ET4S-4Z', { baas: 1, batt: (an - 1) + '-03', ...v }), l('Escalier vers RDC', 'SS-1', '01-001', 'Neutronic', '5710R1 / 5710R1C', { declen: 2, ...v }),
       l('Couloir SAS n°1', 'SS-1', '02-001', 'Finsecur', 'Sextant-DMC', { declen: 1, ...v }), l('Couloir SAS n°1', 'SS-1', '02-001', 'Neutronic', 'TT4-2B', { sonore: 2, batt: (an - 6) + '-05' }), l('Couloir SAS n°1', 'SS-1', '02-001', 'Legrand', '140573', { lumin: 1, batt: (an - 2) + '-09' }),
       l('Hall', 'RDC', '03-001', 'Neutronic', 'TT4-4BG2', { sonore: 1, batt: (an - 1) + '-11' })];
   },
