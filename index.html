@@ -674,10 +674,9 @@ function zones64(ls, vis) {
     g.all.forEach(i => {
       const l = ls[i], d = debit64(l);
       if (estTotal64(l)) return;
-      if (String(l.theo) === '') { if (!aTotal) air++; return; }
+      if (!motorise64(l)) { if (!aTotal) air++; return; }
       mot++;
-      const id = String(l.ident || '').trim().toUpperCase(), nat = String(l.nature || '').toUpperCase();
-      if (id.startsWith('VED') || nat === 'VED') ved += d || 0; else if (id.startsWith('VSD') || nat === 'VSD') vsd += d || 0;
+      const nat = nature64(l); if (nat === 'VED') ved += d || 0; else if (nat === 'VSD') vsd += d || 0;
     });
     g.ved = ved; g.vsd = vsd; g.ko = false; g.txt = ''; g.etat = 'n';   // n = neutre, g = naturel, o = conforme, k = hors limites
     if (g.z && mot && air) { g.txt = 'sans ratio (air naturel)'; g.etat = 'g'; }
@@ -720,7 +719,7 @@ function vue64(ls, f, vue) {
     if (estTotal64(l)) { const dt = debit64(l); return `Σ ${dt === null ? '—' : Math.round(dt) + ' m³/h'} · ` + (String(l.theo) === '' ? '<span style="color:var(--c-b45309)">théorique à saisir</span>' : 'théo. ' + num(l.theo) + (pct64(dt, nb64(l.theo)) ? ' · ' + pct64(dt, nb64(l.theo)) : '')); }
     const d = debit64(l), v = num(l.vit);
     const dim = String(l.larg) !== '' ? `${num(l.larg)}×${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
-    const cp = compare64(l), ec = total64(l).tot ? '' : pct64(cp.d, cp.t), t = (cp.gd ? 'G+D ' + (cp.d === null ? '—' : Math.round(cp.d)) + ' / ' + num(cp.t) : String(l.theo) === '' ? 'air naturel' : 'théo. ' + num(l.theo)) + (ec ? ' · ' + ec : '');
+    const cp = compare64(l), ec = total64(l).tot ? '' : pct64(cp.d, cp.t), t = (cp.air ? 'air naturel (groupe)' : cp.gd ? cp.nom + ' ' + (cp.d === null ? '—' : Math.round(cp.d)) + ' / ' + num(cp.t) : String(l.theo) === '' ? 'air naturel' : 'théo. ' + num(l.theo)) + (ec ? ' · ' + ec : '');
     return v === '' ? '<span style="color:var(--c-b45309)">vitesse à saisir</span>' : [v + ' m/s', long ? dim : '', d !== null ? Math.round(d) + ' m³/h' : '', t].filter(Boolean).join(' · ');
   };
   // B : la vitesse se saisit directement sur la ligne (on fait defiler la liste au lieu de changer d'ecran)
@@ -745,7 +744,7 @@ function vue64(ls, f, vue) {
     const dimL = String(l.larg) !== '' ? `${num(l.larg)}×${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
     const info = dimL ? `<span>${dimL}</span>` + (sf ? ` · <span style="white-space:nowrap">${sf.toFixed(1).replace('.', ',')} dm²</span>` : '') + (enTotal && dq !== null ? ` · <span style="white-space:nowrap">${Math.round(dq)} m³/h</span>` : '') : '<span style="color:var(--c-b45309)">dimensions à saisir (fiche)</span>';
     const jauge = (p, rouge, txt) => `<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:7px;background:var(--c-dde1e6);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.max(0, Math.min(100, Math.round(p * 100)))}%;background:${rouge ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div><span style="font-size:11px;line-height:1.2;color:var(--c-555)">${txt}</span></div>`;
-    const barre = enTotal ? '' : tq ? jauge(dq === null ? 0 : dq / tq, dq !== null && dq < tq, `${dq === null ? '—' : Math.round(dq)} / ${num(tq)} m³/h${cp.gd ? ' (G+D)' : ''}${ec ? ' · <b>' + ec + '</b>' : ''}`)
+    const barre = enTotal ? '' : tq ? jauge(dq === null ? 0 : dq / tq, dq !== null && dq < tq, `${dq === null ? '—' : Math.round(dq)} / ${num(tq)} m³/h${cp.gd ? ' (' + cp.nom + ')' : ''}${ec ? ' · <b>' + ec + '</b>' : ''}`)
       : String(l.theo) === '' ? jauge(vq === null ? 0 : vq / vm, vq !== null && vq > vm, `${vq === null ? '—' : num(l.vit)} / ${String(vm).replace('.', ',')} m/s`) : '';
     const obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
     const idem = av && String(l.vit) === '' ? `<button type="button" data-act="idemL" data-f="vit" data-i="${i}" title="Reprendre ${esc(av)} m/s" style="flex:0 0 auto;width:34px;min-height:0;height:40px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:var(--pap);color:var(--m2t);border:1px solid var(--m2t)">=</button>` : '';
@@ -807,7 +806,7 @@ function vue64(ls, f, vue) {
   h += `<div style="display:flex;margin-top:10px">${ch('vit', 'Vitesse (m/s)')}</div>`;
   h += avantL(l, 'vit', 'm/s');
   const dimTxt = String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
-  h += dimTxt ? `<div style="margin-top:8px;font-size:14px;color:var(--c-555)">Bouche : <b>${esc(dimTxt)}</b></div>` : `<div style="margin-top:8px;font-size:14px;color:var(--c-b45309)">Dimensions de la bouche à saisir dans la fiche complète</div>`;  h += `<div style="margin-top:10px;font-size:14px">${cp.gd ? 'Débit gauche + droite' : 'Débit relevé'} : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${t === null && String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(cp.gd ? t : l.theo) + '</b>'}${ec ? ' · écart <b>' + ec + '</b>' : ''}</div>`;
+  h += dimTxt ? `<div style="margin-top:8px;font-size:14px;color:var(--c-555)">Bouche : <b>${esc(dimTxt)}</b></div>` : `<div style="margin-top:8px;font-size:14px;color:var(--c-b45309)">Dimensions de la bouche à saisir dans la fiche complète</div>`;  h += `<div style="margin-top:10px;font-size:14px">${cp.gd ? (cp.nom === 'G+D' ? 'Débit gauche + droite' : 'Débit des 2 lignes groupées') : 'Débit relevé'} : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${t === null && String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(cp.gd ? t : l.theo) + '</b>'}${ec ? ' · écart <b>' + ec + '</b>' : ''}</div>`;
   if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
   if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
   h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
@@ -1012,8 +1011,8 @@ function avantL(l, k, unite) {
   if (a == null || String(a) === '' || String(l[k]) !== '') return '';
   return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:3px 0 6px;font-size:13px;color:var(--c-888);max-width:100%"><span style="flex:1 1 auto;min-width:0">Année passée : <b>${esc(String(a).replace('.', ','))}</b>${unite ? ' ' + unite : ''}</span><button type="button" class="btn sec small" data-act="idemL" data-f="${k}" style="flex:0 0 auto;width:auto;margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
 }
-function champHTML(P, l, c, L) {
-  const a = `data-s="l" data-f="${c.k}"`;
+function champHTML(P, l, c, L, li) {
+  const a = `data-s="l" data-f="${c.k}"` + (li == null ? '' : ` data-li="${li}"`);
   const lab = `<label class="l">${esc(c.l)}</label>`;
   switch (c.t) {
     case 'txt': return lab + `<input type="text" ${a} value="${esc(l[c.k])}">`;
@@ -1050,6 +1049,8 @@ function viewLigne() {
   const COURTS = ['year', 'date', 'mois', 'int', 'dec', 'sel'], COURTS_K = ['bat', 'niveau', 'zone', 'ident', 'etiq', 'annee'];
   const fl = c => `<div class="fl${COURTS.includes(c.t) || (c.t === 'txt' && COURTS_K.includes(c.k)) ? '' : ' w'}">${champHTML(P, l, c, L)}</div>`;
   const mot64 = P === '64' && estMoteur64(l), tot64 = P === '64' && estTotal64(l);
+  const pr64 = P === '64' ? paire64(l) : null, com64 = pr64 && communes64(pr64);
+  if (pr64) h += `<div class="banner info" id="pr64">🔗 Groupée avec la ligne ${l === pr64.parts[0] ? 'suivante' : 'précédente'} : <b>${esc(pr64.parts.find(x => x !== l).ident || 'sans identification')}</b><br>${com64 ? 'Débit théorique, état et observation sont communs : à remplir une seule fois, sur l\'une ou l\'autre.' : 'Débit théorique commun. Chaque ligne garde son observation, car elles sont différentes.'}</div>`;
   S.groupes.forEach(g => {
     if (mot64 && /^(Bouche|Débit)/.test(g.t)) return;
     if (tot64 && /^(Moteur|Bouche)/.test(g.t)) return;
@@ -1074,7 +1075,7 @@ function viewLigne() {
       const cv = cles.find(c => c.k === 'vit'), dims = cles.filter(c => c.k !== 'vit');
       if (cv) h += `<div class="fl w">${champHTML(P, l, cv, L)}</div>`;
       h += `<div class="fl w" style="display:flex;gap:8px">${dims.map(c => `<div style="flex:1;min-width:0">${champHTML(P, l, c, L)}</div>`).join('')}</div>`;
-    } else cles.forEach(c => { h += fl(c); });
+    } else cles.forEach(c => { h += pr64 && c.k === 'theo' ? `<div class="fl">${champHTML(P, pr64.base, c, L, ls.indexOf(pr64.base))}</div>` : fl(c); });
     if (g.calc) h += `<div class="fl w">${g.calc(l)}</div>`;
     if (g.tg) h += `<div class="fl w">${ticksHTML(S, l, g.tg)}</div>`;
     (g.k2 || []).forEach(k => { const c = S.cols.find(x => x.k === k); h += fl(c); });
@@ -1082,6 +1083,10 @@ function viewLigne() {
   });
   if (tot64) { const dt = debit64(l); h += `<div class="card fiche"><div class="kv"><span>Somme des débits de la zone (m³/h)</span><b>${dt === null ? '—' : Math.round(dt)}</b></div><div style="font-size:12px;color:var(--c-666);margin-top:4px">Les bouches de cette zone ne sont plus comparées une à une : seul ce total l'est, au débit théorique commun saisi ci-dessus.</div></div>`; }
   else if (P === '64' && !mot64 && String(l.zone || '').trim() && !total64(l).tot) h += `<button class="btn sec" data-act="addTotal64">∑ Ajouter un total de zone (un seul débit théorique pour la zone)</button>`;
+  if (P === '64' && !mot64 && !tot64) {
+    if (pr64) { if (d.meta.grp || pr64.main) h += `<button class="btn sec" data-act="degr64">✂ Dégrouper ces 2 lignes</button>`; }
+    else if (d.meta.grp) [[1, 'suivante'], [-1, 'précédente']].forEach(([s, n]) => { const o = ls[app.zi + s]; if (!refusGroupe64(s > 0 ? l : o, s > 0 ? o : l)) h += `<button class="btn sec" data-act="grp64" data-v="${s}">🔗 Grouper avec la ligne ${n} (${esc([o.ident, S.titre(o)].filter(Boolean).join(' — '))})</button>`; });
+  }
   if (S.zoneKeys) h += `<button class="btn" data-act="addEq">+ Autre matériel dans la même zone</button>`;
   h += `<button class="btn sec" data-act="dupLig">⧉ Dupliquer cette ligne</button><button class="btn ko" data-act="delLig">Supprimer cette ligne</button>`;
   $('#main').innerHTML = h;
@@ -1154,7 +1159,9 @@ function appliquerLigne(el, v) {
     if (!mois && dg.length === 8 && +dg.slice(2, 4) >= 1 && +dg.slice(2, 4) <= 12 && +dg.slice(0, 2) >= 1 && +dg.slice(0, 2) <= 31) r = dg.slice(4) + '-' + dg.slice(2, 4) + '-' + dg.slice(0, 2);
     l[f] = r; modifie(null); return false;
   }
+  const p64 = d.prest === '64' && f === 'obs' ? paire64(l) : null, com64 = p64 && communes64(p64);   // observation commune : à lire avant la modification
   l[f] = f === 'annee' ? String(v).replace(/\D/g, '').slice(0, 4) : (c && c.t === 'int' ? String(v).replace(/\D/g, '') : v);
+  if (com64) p64.parts.forEach(x => { x.obs = l.obs; });
   modifie(null);
   return false;   // pas de rafraîchissement pendant la frappe
 }
@@ -1238,12 +1245,15 @@ async function actionTab(act, b) {
       ls.splice(app.zi + 1, 0, n); app.zi++; modifie(null); ouvrir('zone', app.zi); return true;
     }
     case 'dupLig': {
-      const c = JSON.parse(JSON.stringify(l)); c.fonct = ''; c.obs = '';
+      const c = JSON.parse(JSON.stringify(l)); c.fonct = ''; c.obs = ''; if (c.lien) { c.lien = ''; if (l.lien === '#1') app.zi++; }   // jamais au milieu de deux lignes groupées
       if (/^\d+$/.test(String(c.etiq))) c.etiq = String(+c.etiq + 1);
       ls.splice(app.zi + 1, 0, c); app.zi++; modifie(null); ouvrir('zone', app.zi); return true;
     }
     case 'delLig':
-      if (await confirmer('Supprimer la ligne', 'Supprimer « ' + S.titre(l) + ' » ?', 'Supprimer', true)) { ls.splice(app.zi, 1); modifie(null); ouvrir('zones'); }
+      if (await confirmer('Supprimer la ligne', 'Supprimer « ' + S.titre(l) + ' » ?', 'Supprimer', true)) {
+        const p = d.prest === '64' ? paire64(l) : null, o = p && p.parts.find(x => x !== l);
+        if (p && p.main) { if (String(o.theo) === '') o.theo = l.theo; o.lien = ''; }
+        ls.splice(app.zi, 1); if (o) regle64(o); modifie(null); ouvrir('zones'); }
       return true;
     case 'tick': {
       const f = b.getAttribute('data-f');
@@ -1338,16 +1348,29 @@ async function actionTab(act, b) {
       const ix = grp64(ls, app.zi), last = ix[ix.length - 1];
       const n = Object.assign(ligneVide(d.prest), { bat: l.bat, empl: l.empl, zone: l.zone, ident: 'TOTAL', nature: 'TOTAL' });
       ls.splice(last + 1, 0, n);
-      ix.forEach(k => regle64(ls[k])); regle64(n);
+      ix.forEach(k => { ls[k].lien = ''; }); ix.forEach(k => regle64(ls[k])); regle64(n);
       modifie(null); ouvrir('zone', last + 1); return true;
     }
+    case 'grp64': {
+      const s = +b.getAttribute('data-v'), o = ls[app.zi + s], x = s > 0 ? l : o, y = s > 0 ? o : l;
+      if (refusGroupe64(x, y)) return true;
+      let theo = String(x.theo) !== '' ? x.theo : y.theo;
+      if (String(x.theo) !== '' && String(y.theo) !== '') {
+        const a = nb64(x.theo), c = nb64(y.theo);
+        if (a === null || c === null) { await alerte('Grouper 2 lignes', 'Les deux lignes ont un débit théorique. Effacez d\'abord celui qui est en trop.'); return true; }
+        if (!await confirmer('Deux débits théoriques', `Les deux lignes ont chacune un débit théorique : ${a} et ${c}. Le débit commun sera la somme : ${a + c} m³/h. Si l'un des deux est en trop, annulez et effacez-le d'abord.`, 'Additionner')) return true;
+        theo = String(a + c);
+      }
+      groupe64(x, y, theo); modifie(null); app.keepScroll = true; render(); return true;
+    }
+    case 'degr64': { const p = paire64(l); if (p) { degroupe64(p); modifie(null); app.keepScroll = true; render(); } return true; }
     case 'idemL': {
       const f = b.getAttribute('data-f'), L2 = b.hasAttribute('data-i') ? ls[+b.getAttribute('data-i')] : l, a = L2 && L2.avant && L2.avant[f];
       if (a == null || String(a) === '') return true;
       L2[f] = String(a); if (S.regles) S.regles(L2, f);
       modifie(null); app.keepScroll = true; render(); return true;
     }
-    case 'obsRas': l.obs = l.obs && l.obs.trim() ? l.obs : 'RAS'; modifie(null); app.keepScroll = true; render(); return true;
+    case 'obsRas': { const p = d.prest === '64' ? paire64(l) : null, com = p && communes64(p); l.obs = l.obs && l.obs.trim() ? l.obs : 'RAS'; if (com) p.parts.forEach(x => { x.obs = l.obs; }); } modifie(null); app.keepScroll = true; render(); return true;
     case 'envoyer': {
       const ctl = controlesTab(d);
       let msg = 'Le rapport « ' + libelle(d) + ' » (' + ls.length + ' lignes) sera envoyé' + (navigator.onLine ? ' maintenant.' : ' dès que le réseau reviendra.');
@@ -1544,6 +1567,14 @@ function total64(l) {
   const g = grp64(ls, i).map(k => ls[k]);
   return { tot: g.find(estTotal64) || null, parts: g.filter(x => !estTotal64(x)) };
 }
+// Comptage pour le ratio : choix manuel d'abord, sinon l'identification (VED / VH = extraction, VSD / VB = soufflage)
+function nature64(l) {
+  const n = String(l.nature || '').trim().toUpperCase(), d = String(l.ident || '').trim().toUpperCase();
+  if (n) return n === 'VED' || n === 'VSD' ? n : '';
+  return /^(VED|VH)/.test(d) ? 'VED' : /^(VSD|VB)/.test(d) ? 'VSD' : '';
+}
+// Ligne motorisée : débit théorique sur la ligne, ou sur l'autre ligne de sa paire
+const motorise64 = l => { if (String(l.theo) !== '') return true; const p = paire64(l); return !!p && String(p.base.theo) !== ''; };
 function debit64(l) {
   if (estTotal64(l)) { let s = 0, n = 0; total64(l).parts.forEach(p => { const d = debitBrut64(p); if (d !== null) { s += d; n++; } }); return n ? s : null; }
   return debitBrut64(l);
@@ -1560,8 +1591,15 @@ function paire64(l) {
   const ls = (app.dossier && app.dossier.saisie && app.dossier.saisie.lignes) || [], i = ls.indexOf(l);
   if (i < 0 || estMoteur64(l) || estTotal64(l)) return null;
   const c = v => String(v == null ? '' : v).trim().toUpperCase();
+  // lignes groupées à la main (« #1 » avec la suivante, « #2 » avec la précédente) ; « #0 » : paire G / D séparée à la main
+  if (l.lien) {
+    const j = l.lien === '#1' ? i + 1 : l.lien === '#2' ? i - 1 : -1, o = ls[j];
+    if (!o || o.lien !== (l.lien === '#1' ? '#2' : '#1') || estMoteur64(o) || estTotal64(o) || total64(l).tot || total64(o).tot) return null;
+    const parts = j > i ? [l, o] : [o, l];
+    return { base: c(parts[0].theo) === '' && c(parts[1].theo) !== '' ? parts[1] : parts[0], parts, main: true };
+  }
   for (const j of [i + 1, i - 1]) {
-    const o = ls[j]; if (!o || estMoteur64(o) || estTotal64(o)) continue;
+    const o = ls[j]; if (!o || o.lien || estMoteur64(o) || estTotal64(o)) continue;
     const a = c(l.ident), b = c(o.ident);
     if (a.length < 2 || b.length !== a.length || a.slice(0, -1) !== b.slice(0, -1) || !['GD', 'DG'].includes(a.slice(-1) + b.slice(-1))) continue;
     if (['bat', 'empl', 'zone'].some(k => c(l[k]) !== c(o[k]))) continue;
@@ -1574,11 +1612,12 @@ function paire64(l) {
 // Débit comparé au théorique : { d, t, gd } ; d reste vide tant que les deux bouches d'une paire ne sont pas mesurées
 function compare64(l) {
   const p = paire64(l);
-  if (!p) return { d: debit64(l), t: nb64(l.theo), gd: false };
+  if (!p) return { d: debit64(l), t: nb64(l.theo), gd: false, nom: '' };
   const ds = p.parts.map(debitBrut64);
-  return { d: ds.some(x => x === null) ? null : ds[0] + ds[1], t: nb64(p.base.theo), gd: true };
+  return { d: ds.some(x => x === null) ? null : ds[0] + ds[1], t: nb64(p.base.theo), gd: true, nom: nomPaire64(p), air: String(p.base.theo) === '' ? p.parts : null };
 }
-// Écart entre débit mesuré et débit théorique : « -12% », « +1% », « -0,3% » ; '' si l'un des deux manque
+const nomPaire64 = p => /^(GD|DG)$/.test(p.parts.map(x => String(x.ident || '').trim().toUpperCase().slice(-1)).join('')) ? 'G+D' : 'groupe';
+// Écart entre débit mesuré et débit théorique -12% », « +1% », « -0,3% » ; '' si l'un des deux manque
 function pct64(d, t) {
   if (d === null || t === null || !(t > 0)) return '';
   const x = Math.abs(d / t - 1) * 100 + 1e-7, s = d < t ? '-' : '+';
@@ -1586,9 +1625,9 @@ function pct64(d, t) {
   if (n === 0) { const u = Math.floor(x * 10 + 0.5) / 10; if (d < t) txt = String(Math.max(0.1, u)).replace('.', ','); else return '0%'; }
   return s + txt + '%';
 }
-const ecart64 = l => { const c = compare64(l), p = pct64(c.d, c.t); return p ? 'écart de ' + p + (c.gd ? ' (G+D)' : '') : ''; };
+const ecart64 = l => { const c = compare64(l), p = pct64(c.d, c.t); return p ? 'écart de ' + p + (c.gd ? ' (' + c.nom + ')' : '') : ''; };
 // Textes écrits par l'appli (ou « écart de -12% » noté à la main) : eux seuls sont remplacés
-const RE_AUTO64 = /^(?:(?:Extraction insuffisante|Soufflage insuffisant)(?: - écart de [+-]?[\d.,]+ ?%(?: \(G\+D\))?)?|Vitesse d'introduction trop élevée|(?:RAS - )?écart de [+-]?[\d.,]+ ?%(?: \(G\+D\))?)$/i;
+const RE_AUTO64 = /^(?:(?:Extraction insuffisante|Soufflage insuffisant)(?: - écart de [+-]?[\d.,]+ ?%(?: \((?:G\+D|groupe)\))?)?|Vitesse d'introduction trop élevée|(?:RAS - )?écart de [+-]?[\d.,]+ ?%(?: \((?:G\+D|groupe)\))?)$/i;
 const auto64 = o => RE_AUTO64.test(String(o || '').trim());
 const libre64 = o => { const s = String(o || '').trim(); return !s || s.toUpperCase() === 'RAS' || auto64(s); };
 // Observation selon l'état : ✘ insuffisant -> anomalie + écart ; ✔ -> « RAS - écart » ; ✔ mis à la main malgré un débit trop faible -> l'écart seul
@@ -1598,31 +1637,64 @@ function texte64(l, an, e) {
 }
 function anomalie64(l, c) {
   if (c.d === null || c.t === null || !(c.d < c.t)) return '';
-  const vsd = estTotal64(l) ? (g => g.length > 0 && g.every(p => String(p.ident || '').trim().toUpperCase().startsWith('VSD')))(total64(l).parts) : String(l.ident || '').trim().toUpperCase().startsWith('VSD');
+  const p = paire64(l), vsd = estTotal64(l) ? (g => g.length > 0 && g.every(x => nature64(x) === 'VSD'))(total64(l).parts) : nature64(p ? p.parts[0] : l) === 'VSD';
   return vsd ? OBS_VSD : OBS_VH;
 }
 function regle64(l) {
   if (estMoteur64(l)) { if (ampComplet64(l) && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); } return; }
   const p = paire64(l);
-  if (p) p.parts.forEach(regleLigne64); else regleLigne64(l);
+  if (!p) return regleLigne64(l);
+  if (communes64(p)) { if (p.parts.some(x => x.fonct === KO)) p.parts.forEach(x => { x.fonct = KO; }); regleLigne64(p.parts[0]); recopie64(p, p.parts[0]); }
+  else p.parts.forEach(regleLigne64);
+}
+// Paire : état et observation communs (recopiés sur les deux lignes), sauf si chaque ligne d'une paire G / D a sa propre observation tapée à la main
+const communes64 = p => { const [a, b] = p.parts.map(x => String(x.obs || '').trim()); return !!p.main || a === b || libre64(b); };
+function recopie64(p, l) { p.parts.forEach(x => { if (x !== l) { x.fonct = l.fonct; x.obs = l.obs; } }); }
+// À l'ouverture : Excel ne garde l'observation commune que sur la première des deux lignes
+function ouvre64(ls) {
+  ls.forEach(l => { const p = paire64(l); if (p && p.parts[0] === l) { const b = p.parts[1]; if (String(b.obs || '').trim() === '' && String(l.obs || '').trim() !== '' && (b.fonct === l.fonct || b.fonct === '')) recopie64(p, l); } });
+}
+// Raison qui empêche de grouper deux lignes, '' si c'est possible
+function refusGroupe64(a, b) {
+  if (!a || !b) return 'pas de ligne à cet endroit';
+  if ([a, b].some(x => estTotal64(x) || estMoteur64(x))) return 'un moteur ou un total ne se groupe pas';
+  if ([a, b].some(x => total64(x).tot)) return 'la zone a déjà une ligne de total';
+  if ([a, b].some(x => { const p = paire64(x); return p && !(p.parts.includes(a) && p.parts.includes(b)); })) return 'déjà groupée avec une autre ligne';
+  return '';
+}
+function groupe64(a, b, theo) {   // a au-dessus de b
+  a.lien = '#1'; b.lien = '#2'; a.theo = theo; b.theo = '';
+  const oa = String(a.obs || '').trim(), ob = String(b.obs || '').trim();
+  a.obs = libre64(oa) ? (libre64(ob) ? oa : ob) : libre64(ob) || oa === ob ? oa : oa + ' / ' + ob;
+  a.fonct = [a, b].some(x => x.fonct === KO) ? KO : a.fonct === b.fonct ? a.fonct : '';
+  recopie64({ parts: [a, b] }, a); regle64(a);
+}
+function degroupe64(p) {   // le théorique et l'observation tapée restent sur la première ligne ; chaque ligne est recontrôlée seule
+  const [a, b] = p.parts;
+  if (p.main && String(a.theo) === '') { a.theo = b.theo; b.theo = ''; }
+  if (String(b.obs || '').trim() === String(a.obs || '').trim()) { b.obs = ''; b.fonct = ''; }
+  a.lien = b.lien = ''; if (paire64(a) && paire64(a).parts.includes(b)) a.lien = b.lien = '#0';
+  [a, b].forEach(x => { if (libre64(x.obs)) { x.obs = ''; if (nb64(x.vit) !== null) x.fonct = ''; } regle64(x); });
 }
 function regleLigne64(l) {
   const c = compare64(l), cur = String(l.obs || '').trim(), e = ecart64(l), v = nb64(l.vit);
   const enTotal = !estTotal64(l) && !!total64(l).tot;   // zone avec total : pas de contrôle ligne par ligne
   let an = enTotal ? '' : anomalie64(l, c);
   if (an && e) { l.fonct = KO; if (libre64(cur)) l.obs = texte64(l, an, e); return; }
-  if (!enTotal && !c.gd && !estTotal64(l) && String(l.theo) === '' && v !== null && v > vmax64()) { l.fonct = KO; if (libre64(cur)) l.obs = OBS_VB; return; }
-  const mesure = estTotal64(l) ? c.d !== null : v !== null;
-  if (auto64(cur) && /insuffisant|trop élevée|écart de -/i.test(cur) && l.fonct === KO) { l.fonct = mesure && (!c.gd || c.d !== null) ? OK : ''; l.obs = ''; }   // l'anomalie a disparu
+  if (!enTotal && (c.air ? c.air.some(x => nb64(x.vit) !== null && nb64(x.vit) > vmax64()) : !c.gd && !estTotal64(l) && String(l.theo) === '' && v !== null && v > vmax64())) { l.fonct = KO; if (libre64(cur)) l.obs = OBS_VB; return; }
+  const mesure = estTotal64(l) ? c.d !== null : v !== null, complet = !c.gd || (c.air ? c.air.every(x => nb64(x.vit) !== null) : c.d !== null);
+  if (auto64(cur) && /insuffisant|trop élevée|écart de -/i.test(cur) && l.fonct === KO) { l.fonct = mesure && complet ? OK : ''; l.obs = ''; }   // l'anomalie a disparu
   else if (auto64(cur)) l.obs = '';
-  if (mesure && String(l.fonct) === '' && (!c.gd || c.d !== null)) l.fonct = OK;   // mesuré et rien d'anormal : conforme d'office
+  if (mesure && String(l.fonct) === '' && complet) l.fonct = OK;   // mesuré et rien d'anormal : conforme d'office
   if (e && !enTotal && libre64(l.obs)) l.obs = texte64(l, '', e); else regleFonct(l);
 }
 // ✔ / ✘ touché à la main : le choix est gardé, seul le texte automatique s'adapte
 function apresFonct64(l) {
   if (estMoteur64(l) || (!estTotal64(l) && total64(l).tot)) return;
   const e = ecart64(l);
+  const p = paire64(l), com = p && (p.main || p.parts.every(x => libre64(x.obs)) || p.parts[0].obs === p.parts[1].obs);
   if (e && libre64(l.obs)) l.obs = texte64(l, anomalie64(l, compare64(l)), e);
+  if (com) recopie64(p, l);
 }
 SCHEMAS['64'] = {
   titreForm: 'Désenfumage mécanique',
@@ -1631,7 +1703,7 @@ SCHEMAS['64'] = {
     { k: 'bat', l: 'Bâtiment', c: 0, t: 'txt' },
     { k: 'empl', l: 'Emplacement (poteau…)', c: 1, t: 'txt' },
     { k: 'zone', l: 'Zone', c: 2, t: 'txt' },
-    { k: 'ident', l: 'Identification équipement (VED…, VSD…)', c: 3, t: 'txt' },
+    { k: 'ident', l: 'Identification équipement (VED ou VH, VSD ou VB…)', c: 3, t: 'txt' },
     { k: 'pvmin', l: 'PV — A (mini)', c: 4, t: 'dec' },
     { k: 'pvmax', l: 'PV — A (maxi)', c: 5, t: 'dec' },
     { k: 'gvmin', l: 'GV — A (mini)', c: 6, t: 'dec' },
@@ -1643,31 +1715,33 @@ SCHEMAS['64'] = {
     { k: 'theo', l: 'Débit théorique (m³/h) — vide = air naturel', c: 16, t: 'dec' },
     { k: 'fonct', l: 'Installation fonctionnelle', c: 17, t: 'fct' },
     { k: 'obs', l: 'Observations', c: 19, t: 'obs' },
-    { k: 'nature', l: 'Comptage manuel (ratio)', c: 20, t: 'sel', opts: ['VED', 'VSD'] }
+    { k: 'nature', l: 'Comptage forcé (sinon d\'après l\'identification)', c: 20, t: 'sel', opts: ['VED', 'VSD'] },
+    { k: 'lien', l: '', c: 22, t: 'hid' }
   ],
   groupes: [
     { t: 'Localisation', k: ['bat', 'empl', 'zone', 'ident'] },
     { t: "Moteur d'extraction (ampères)", k: ['pvmin', 'pvmax', 'gvmin', 'gvmax'] },
     { t: 'Bouche', k: ['vit', 'larg', 'haut', 'diam'], calc: l => { const s = surface64(l), d = debit64(l); return `<div class="kv"><span>Surface (dm²)</span><b>${s === null ? '—' : s.toFixed(3)}</b></div><div class="kv"><span>Débit (m³/h)</span><b>${d === null ? '—' : Math.round(d)}</b></div>`; } },
-    { t: 'Débit', k: ['theo'], calc: l => { const c = compare64(l), e = pct64(c.d, c.t); return (c.gd ? `<div class="kv"><span>Débit gauche + droite (m³/h)</span><b>${c.d === null ? '—' : Math.round(c.d)} / ${c.t === null ? '—' : c.t}</b></div>` : '') + (c.t !== null && !(!estTotal64(l) && total64(l).tot) ? `<div class="kv"><span>Écart avec le théorique</span><b style="color:${e.startsWith('-') ? 'var(--c-a32d2d)' : 'inherit'}">${e || '—'}</b></div>` : ''); } },
+    { t: 'Débit', k: ['theo'], calc: l => { const c = compare64(l), e = pct64(c.d, c.t); return (c.gd ? `<div class="kv"><span>${c.nom === 'G+D' ? 'Débit gauche + droite' : 'Débit des 2 lignes groupées'} (m³/h)</span><b>${c.d === null ? '—' : Math.round(c.d)} / ${c.t === null ? '—' : c.t}</b></div>` : '') + (c.t !== null && !(!estTotal64(l) && total64(l).tot) ? `<div class="kv"><span>Écart avec le théorique</span><b style="color:${e.startsWith('-') ? 'var(--c-a32d2d)' : 'inherit'}">${e || '—'}</b></div>` : '') + (motorise64(l) && !estTotal64(l) ? `<div class="kv"><span>Comptée en (ratio)</span><b>${nature64(l) === 'VED' ? 'VED (extraction)' : nature64(l) === 'VSD' ? 'VSD (soufflage)' : 'non comptée'}</b></div>` : ''); } },
     { t: 'État', k: ['fonct', 'obs', 'nature'] }
   ],
   titre: l => [l.bat, l.empl].filter(Boolean).join(' — ') || '(sans emplacement)',
   num: l => l.ident,
   sous: l => [l.zone !== '' ? 'zone ' + l.zone : ''].filter(Boolean).join(' · '),
-  detail: l => { const d = debit64(l), c = compare64(l); return [l.vit !== '' ? l.vit + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', c.gd ? 'théo. ' + c.t + ' (G+D)' : l.theo !== '' ? 'théo. ' + l.theo : '', !estTotal64(l) && total64(l).tot ? '' : pct64(c.d, c.t)].filter(Boolean).join(' · '); },
+  detail: l => { const d = debit64(l), c = compare64(l); return [l.vit !== '' ? l.vit + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', c.gd ? (c.air ? 'air naturel' : 'théo. ' + c.t) + ' (' + c.nom + ')' : l.theo !== '' ? 'théo. ' + l.theo : '', !estTotal64(l) && total64(l).tot ? '' : pct64(c.d, c.t)].filter(Boolean).join(' · '); },
   nouvelle: prec => ({ bat: prec ? prec.bat : '' }),
   regles(l, f) {
     if (['vit', 'larg', 'haut', 'diam', 'theo', 'ident', 'zone', 'pvmin', 'pvmax', 'gvmin', 'gvmax'].includes(f)) {
+      if (f === 'theo' && l.lien) { const p = paire64(l); if (p && p.parts[1].theo !== '') { p.parts[0].theo = p.parts[1].theo; p.parts[1].theo = ''; } }   // un seul théorique, porté par la première ligne
       regle64(l); const g = total64(l); if (g.tot && g.tot !== l) regle64(g.tot);
       const ls = (app.dossier && app.dossier.saisie.lignes) || [], i = ls.indexOf(l);   // paire G/D défaite : l'autre bouche est recontrôlée seule
-      if (i >= 0) [ls[i - 1], ls[i + 1]].forEach(o => { if (o && /\(G\+D\)$/.test(String(o.obs || '').trim()) && !paire64(o)) regle64(o); });
+      if (i >= 0) [ls[i - 1], ls[i + 1]].forEach(o => { if (o && /\((G\+D|groupe)\)$/.test(String(o.obs || '').trim()) && !paire64(o)) regle64(o); });
       return true;
     }
     return false;
   },
   apresFonct: apresFonct64,
-  listes: ws => ({ vmax: String(txt(ws, 1, 4) || '') }),
+  listes: ws => ({ vmax: String(txt(ws, 1, 4) || ''), grp: String(txt(ws, 4, 4) || '') }),
   datalist: () => [],
   controles(l) {
     const r = [];
@@ -1997,7 +2071,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.28.1';
+const APP_VERSION = '1.29.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2427,7 +2501,8 @@ async function telecharger(client, annee, site, prest) {
   app.dossier = d; app.zi = 0; app.filtre = '';
   if (prest === '64') {
     const avant = nb64(d.meta.vmax) || 5, neuf = nb64(excel.listes && excel.listes.vmax) || 5;
-    d.meta.vmax = neuf;
+    d.meta.vmax = neuf; d.meta.grp = !!(excel.listes && excel.listes.grp);   // ancien modèle de rapport : pas de colonne pour garder les groupes
+    ouvre64(d.saisie.lignes);
     if (choix !== 'excel' && neuf !== avant) {   // limite changée dans le fichier : les bouches d'air naturel déjà saisies sont rejugées
       const x = JSON.stringify(d.saisie.lignes);
       d.saisie.lignes.forEach(l => { if (String(l.theo) === '' && nb64(l.vit) !== null) regle64(l); });
