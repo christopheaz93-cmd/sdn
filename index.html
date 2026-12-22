@@ -13,58 +13,58 @@
 <link rel="icon" href="icon-192.png">
 <title>SDN AZ93</title>
 <style>
-:root{--bleu:#0a3a8f;--bleu2:#06255e;--ok:#067a2d;--okbg:#d9f5e2;--ko:#c0001f;--kobg:#ffe1e5;--warn:#8a4b00;--warnbg:#ffe9bf;--gris:#e8edf5;--bord:#0d1b33;--txt:#0a1220;--fond:#f1f4f9;--accent:#ff8a00}
+:root{--bleu:#0a3a8f;--bleu2:#06255e;--ok:#067a2d;--okbg:#d9f5e2;--ko:#c0001f;--kobg:#ffe1e5;--warn:#8a4b00;--warnbg:#ffe9bf;--gris:#e8edf5;--bord:#0d1b33;--txt:#0a1220;--fond:#f1f4f9;--accent:#ff8a00;--okf:#067a2d;--kof:#c0001f;--bandtxt:#fff;--voile:rgba(255,255,255,.9);--band:#06255e;--bandf:#ff8a00;--bleut:#0a3a8f;--bleu2t:#06255e;--pap:#fff;--c-222:#222;--c-b7c3d9:#b7c3d9;--c-04501d:#04501d;--c-e5b3bb:#e5b3bb;--c-333:#333;--c-d3dae6:#d3dae6;--c-c8ccd2:#c8ccd2;--m2t:#0C447C;--c-e3ecf8:#e3ecf8;--c-666:#666;--m2:#0C447C;--c-555:#555;--c-8cc7e8:#8cc7e8;--c-e5c76b:#e5c76b;--c-dff3ff:#dff3ff;--c-fff3cd:#fff3cd;--c-0a4a6b:#0a4a6b;--c-6b5200:#6b5200;--c-b45309:#b45309;--c-e9a79c:#e9a79c;--c-fde3e0:#fde3e0;--c-8a2d17:#8a2d17;--c-062d55:#062d55;--c-0a1220:#0a1220;--c-f1f8e8:#f1f8e8;--c-fdeeee:#fdeeee;--c-d9dee6:#d9dee6;--c-777:#777;--c-97c459:#97C459;--c-eaf3de:#EAF3DE;--c-27500a:#27500A;--c-dde1e6:#dde1e6;--c-f4f6f9:#f4f6f9;--c-e3f2d3:#e3f2d3;--c-9db8de:#9db8de;--c-f09595:#F09595;--c-fcebeb:#FCEBEB;--c-eceff3:#eceff3;--c-a32d2d:#a32d2d;--c-999:#999;--c-e24b4a:#e24b4a;--c-791f1f:#791F1F;--c-888:#888;--c-e3e7ee:#e3e7ee;--c-e8f5e0:#e8f5e0;--c-b5d99c:#b5d99c;--c-b8c0cc:#b8c0cc;--c-c8d6ee:#c8d6ee}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--fond);color:var(--txt);font:22px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
 body{padding-bottom:calc(env(safe-area-inset-bottom) / var(--z))}
 button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation}
-#top{position:sticky;top:0;z-index:20;background:var(--bleu2);color:#fff;padding:calc(env(safe-area-inset-top) / var(--z) + 10px) 14px 10px;display:flex;align-items:center;gap:12px;border-bottom:5px solid var(--accent)}
+#top{position:sticky;top:0;z-index:20;background:var(--band);color:var(--bandtxt);padding:calc(env(safe-area-inset-top) / var(--z) + 10px) 14px 10px;display:flex;align-items:center;gap:12px;border-bottom:5px solid var(--bandf)}
 #top h1{font-size:25px;font-weight:900;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top .back{background:var(--accent);color:#111;border:0;border-radius:14px;min-width:64px;height:58px;font-size:30px;font-weight:900}
 .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.chip{display:inline-block;border-radius:999px;padding:4px 12px;font-size:17px;font-weight:800;background:#fff;color:var(--bleu)}
-.chip.ok{background:var(--okbg);color:var(--ok)}.chip.ko{background:var(--kobg);color:var(--ko)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.gris{background:var(--gris);color:#222}
+.chip{display:inline-block;border-radius:999px;padding:4px 12px;font-size:17px;font-weight:800;background:var(--pap);color:var(--bleut)}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.ko{background:var(--kobg);color:var(--ko)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.gris{background:var(--gris);color:var(--c-222)}
 main{padding:14px 14px 130px;max-width:760px;margin:0 auto}
 h2{font-size:27px;font-weight:900;margin:22px 0 10px;letter-spacing:-.01em}
-label.l{display:block;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.03em;color:var(--bleu2);margin:18px 0 6px}
-input[type=text],input[type=number],input[type=tel],input[type=password],select,textarea{width:100%;min-height:64px;border:3px solid var(--bord);border-radius:14px;padding:10px 14px;background:#fff;font-size:24px;font-weight:600}
+label.l{display:block;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.03em;color:var(--bleu2t);margin:18px 0 6px}
+input[type=text],input[type=number],input[type=tel],input[type=password],select,textarea{width:100%;min-height:64px;border:3px solid var(--bord);border-radius:14px;padding:10px 14px;background:var(--pap);font-size:24px;font-weight:600}
 input:focus,select:focus,textarea:focus{outline:4px solid var(--accent);outline-offset:1px}
 textarea{min-height:130px}
 select{appearance:auto}
 .btn{display:block;width:100%;min-height:72px;border-radius:16px;border:3px solid var(--bleu);background:var(--bleu);color:#fff;font-weight:900;font-size:25px;padding:12px 16px;margin:12px 0;text-align:center;box-shadow:0 4px 0 var(--bleu2)}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--bleu2)}
-.btn.sec{background:#fff;color:var(--bleu);box-shadow:0 4px 0 #b7c3d9}.btn.ok{background:var(--ok);border-color:var(--ok);box-shadow:0 4px 0 #04501d}.btn.ko{background:#fff;color:var(--ko);border-color:var(--ko);box-shadow:0 4px 0 #e5b3bb}
+.btn.sec{background:var(--pap);color:var(--bleut);box-shadow:0 4px 0 var(--c-b7c3d9)}.btn.ok{background:var(--okf);border-color:var(--okf);box-shadow:0 4px 0 var(--c-04501d)}.btn.ko{background:var(--pap);color:var(--ko);border-color:var(--ko);box-shadow:0 4px 0 var(--c-e5b3bb)}
 .btn.small{min-height:60px;font-size:21px}
 .btn[disabled]{opacity:.4;box-shadow:none}
 .row{display:flex;gap:12px}.row>*{flex:1}
-.card{border:3px solid var(--bord);border-radius:18px;padding:14px;margin:14px 0;background:#fff;box-shadow:0 3px 0 rgba(13,27,51,.18)}
+.card{border:3px solid var(--bord);border-radius:18px;padding:14px;margin:14px 0;background:var(--pap);box-shadow:0 3px 0 rgba(13,27,51,.18)}
 .card.sub{background:var(--gris);box-shadow:none}
-.zcard{display:block;width:100%;text-align:left;background:#fff;position:relative;padding:16px 78px 16px 22px;border-left-width:12px;border-left-color:var(--bleu)}
+.zcard{display:block;width:100%;text-align:left;background:var(--pap);position:relative;padding:16px 78px 16px 22px;border-left-width:12px;border-left-color:var(--bleu)}
 .zcard.zok{border-left-color:var(--ok)}.zcard.zko{border-left-color:var(--ko)}.zcard.zna{border-left-color:var(--warn)}
-.zcard .zt{font-weight:900;font-size:25px;line-height:1.2}.zcard .zt span{font-weight:700;color:#333;font-size:20px}
-.zcard .zs{color:#222;font-size:20px;margin-top:4px}
+.zcard .zt{font-weight:900;font-size:25px;line-height:1.2}.zcard .zt span{font-weight:700;color:var(--c-333);font-size:20px}
+.zcard .zs{color:var(--c-222);font-size:20px;margin-top:4px}
 .zcard .chip{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:28px;padding:8px 14px;border:3px solid currentColor}
-.seg{display:flex;gap:10px}.seg button{flex:1;min-height:72px;border:3px solid var(--bord);background:#fff;border-radius:14px;font-size:30px;font-weight:900}
+.seg{display:flex;gap:10px}.seg button{flex:1;min-height:72px;border:3px solid var(--bord);background:var(--pap);border-radius:14px;font-size:30px;font-weight:900}
 .seg button.on{background:var(--bleu);color:#fff;border-color:var(--bleu);box-shadow:0 0 0 4px var(--accent)}
-.seg button.on.v{background:var(--ok);border-color:var(--ok)}.seg button.on.x{background:var(--ko);border-color:var(--ko)}
-.step{display:flex;align-items:center;gap:10px}.step button{width:76px;height:68px;border:3px solid var(--bord);background:#fff;border-radius:14px;font-size:36px;font-weight:900}
+.seg button.on.v{background:var(--okf);border-color:var(--okf)}.seg button.on.x{background:var(--kof);border-color:var(--kof)}
+.step{display:flex;align-items:center;gap:10px}.step button{width:76px;height:68px;border:3px solid var(--bord);background:var(--pap);border-radius:14px;font-size:36px;font-weight:900}
 .step input{text-align:center;font-weight:900;font-size:30px;min-width:0}
 .banner{border-radius:16px;padding:14px 16px;margin:14px 0;font-weight:800;font-size:21px}
 .banner.ok{background:var(--okbg);color:var(--ok);border:4px solid var(--ok)}.banner.ko{background:var(--kobg);color:var(--ko);border:4px solid var(--ko)}.banner.warn{background:var(--warnbg);color:var(--warn);border:4px solid var(--warn)}.banner.info{background:var(--gris);border:4px solid var(--bord)}
 .banner button{margin-top:8px}
-.muted{color:#333;font-size:19px}
+.muted{color:var(--c-333);font-size:19px}
 .alert{color:var(--ko);font-weight:900}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:2px solid #d3dae6}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:2px solid var(--c-d3dae6)}
 .kv>span{flex:0 1 auto}.kv b{min-width:0;text-align:right;overflow-wrap:anywhere}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:4px solid var(--bleu2);padding:10px 10px calc(10px + env(safe-area-inset-bottom) / var(--z));display:flex;gap:10px}
-.bar button{flex:1;min-height:66px;border-radius:14px;border:3px solid var(--bleu);background:#fff;color:var(--bleu);font-weight:900;font-size:21px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--pap);border-top:4px solid var(--bleu2);padding:10px 10px calc(10px + env(safe-area-inset-bottom) / var(--z));display:flex;gap:10px}
+.bar button{flex:1;min-height:66px;border-radius:14px;border:3px solid var(--bleu);background:var(--pap);color:var(--bleut);font-weight:900;font-size:21px}
 .bar button.p{background:var(--bleu);color:#fff}
 .bar button[disabled]{opacity:.35}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:none;align-items:flex-end;justify-content:center}
 #modal.on{display:flex}
-#modal .box{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;border-top:6px solid var(--accent);padding:18px 18px calc(18px + env(safe-area-inset-bottom) / var(--z))}
+#modal .box{background:var(--pap);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;border-top:6px solid var(--bandf);padding:18px 18px calc(18px + env(safe-area-inset-bottom) / var(--z))}
 #modal h3{margin:0 0 10px;font-size:26px;font-weight:900}
-#wait{position:fixed;inset:0;background:rgba(255,255,255,.9);z-index:60;display:none;align-items:center;justify-content:center;font-weight:900;font-size:26px;text-align:center;padding:30px}
+#wait{position:fixed;inset:0;background:var(--voile);z-index:60;display:none;align-items:center;justify-content:center;font-weight:900;font-size:26px;text-align:center;padding:30px}
 #wait.on{display:flex}
 .del{margin-top:6px}
 /* ===== Affichage compact (par défaut) : tout est plus petit pour voir plus de choses à l'écran ===== */
@@ -79,7 +79,7 @@ body.cpt{font-size:16px;line-height:1.35}
 .cpt input[type=text],.cpt input[type=number],.cpt input[type=tel],.cpt input[type=password],.cpt input[type=date],.cpt input[type=month],.cpt select,.cpt textarea{min-height:44px;border-width:2px;border-radius:10px;padding:6px 10px;font-size:17px}
 .cpt textarea{min-height:84px}
 .cpt .btn{min-height:50px;font-size:17px;border-width:2px;border-radius:12px;padding:8px 12px;margin:8px 0;box-shadow:0 2px 0 var(--bleu2)}
-.cpt .btn.sec{box-shadow:0 2px 0 #b7c3d9}.cpt .btn.ko{box-shadow:0 2px 0 #e5b3bb}.cpt .btn.ok{box-shadow:0 2px 0 #04501d}
+.cpt .btn.sec{box-shadow:0 2px 0 var(--c-b7c3d9)}.cpt .btn.ko{box-shadow:0 2px 0 var(--c-e5b3bb)}.cpt .btn.ok{box-shadow:0 2px 0 var(--c-04501d)}
 .cpt .btn.small{min-height:42px;font-size:15px;margin:6px 0}
 .cpt .row{gap:8px;align-items:stretch}.cpt .row .btn{margin:0}
 .cpt .card{border-width:2px;border-radius:12px;padding:6px 10px 10px;margin:8px 0;box-shadow:none}
@@ -108,9 +108,24 @@ body{zoom:var(--z)}
 #modal .box{max-height:calc(90vh / var(--z)) !important}
 .zp input,.zp select,.zp textarea{font-size:19px !important}   /* iPhone : sous 16 px réels, le champ touché zoome tout seul */
 .tz{display:flex;gap:8px;align-items:stretch}
-.tz button{flex:1;min-width:0;border:2px solid #c8ccd2;border-radius:12px;background:#fff;color:#222;padding:8px 4px;font-weight:700;font-size:14px;line-height:1.2}
-.tz button.on{border-color:#0C447C;background:#e3ecf8;font-weight:800}
-.tz button b{display:flex;align-items:center;justify-content:center;height:34px;color:#0C447C;line-height:1}</style>
+.tz button{flex:1;min-width:0;border:2px solid var(--c-c8ccd2);border-radius:12px;background:var(--pap);color:var(--c-222);padding:8px 4px;font-weight:700;font-size:14px;line-height:1.2}
+.tz button.on{border-color:var(--m2t);background:var(--c-e3ecf8);font-weight:800}
+.tz button b{display:flex;align-items:center;justify-content:center;height:34px;color:var(--m2t);line-height:1}
+/* ===== Couleurs de l'appli (Réglages) : le Bleu est dans :root, les autres styles remplacent les variables. --c-xxxxxx = couleur d'origine du style Bleu.
+   Vert = bon, rouge = anomalie, orangé = avertissement dans tous les styles. Ne pas écrire de couleur en dur ailleurs, sinon le style Nuit devient illisible. ===== */
+html[data-th="EP"]{--bleu:#1f2937;--bleut:#1f2937;--bleu2:#e5e7eb;--bleu2t:#4b5563;--band:#f3f4f6;--m2:#1f2937;--m2t:#1f2937;--c-e3ecf8:#f3f4f6;--c-9db8de:#d5d9df;--c-c8d6ee:#d5d9df;--c-b7c3d9:#e5e7eb;--gris:#f3f4f6;--fond:#ffffff;--c-f4f6f9:#f7f8f9;--c-d3dae6:#e8eaed;--c-dde1e6:#e8eaed;--c-c8ccd2:#d5d9df;--bord:#c3c8cf;--txt:#111827;--c-0a1220:#111827;--c-062d55:#1f2937;--accent:#9ca3af;--bandf:#e5e7eb;--bandtxt:#111827}
+html[data-th="AN"]{--bleu:#2f363d;--bleut:#2f363d;--bleu2:#23282e;--bleu2t:#23282e;--band:#23282e;--m2:#3a424b;--m2t:#3a424b;--c-e3ecf8:#eceef0;--c-9db8de:#b9bfc6;--c-c8d6ee:#b9bfc6;--c-b7c3d9:#c4c9ce;--gris:#e9ebed;--fond:#f4f5f6;--c-f4f6f9:#f5f6f7;--c-d3dae6:#dfe2e5;--c-dde1e6:#dfe2e5;--c-c8ccd2:#c9cdd2;--bord:#6b737c;--txt:#15181b;--c-0a1220:#15181b;--c-062d55:#3a424b;--accent:#ff8a00;--bandf:#ff8a00}
+html[data-th="PE"]{--bleu:#0f5e6e;--bleut:#0f5e6e;--bleu2:#0b4450;--bleu2t:#0b4450;--band:#0b4450;--m2:#0f5e6e;--m2t:#0f5e6e;--c-e3ecf8:#e2eff1;--c-9db8de:#9cc3ca;--c-c8d6ee:#9cc3ca;--c-b7c3d9:#b5ced3;--gris:#e7f0f1;--fond:#f4f8f8;--c-f4f6f9:#f3f7f8;--c-d3dae6:#d9e4e6;--c-dde1e6:#d9e4e6;--c-c8ccd2:#c3d2d5;--bord:#5f8790;--txt:#0c1d21;--c-0a1220:#0c1d21;--c-062d55:#0f5e6e;--accent:#f2b134;--bandf:#f2b134}
+html[data-th="NU"]{--bleu:#2f6fdb;--bleut:#8ebcff;--bleu2:#0b0f14;--bleu2t:#9db4d0;--band:#0b0f14;--m2:#2f6fdb;--m2t:#8ebcff;--c-e3ecf8:#1f3350;--c-9db8de:#3d5f8f;--c-c8d6ee:#3d5f8f;--c-b7c3d9:#0b0f14;--gris:#26303b;--fond:#12171d;--c-f4f6f9:#222b35;--c-d3dae6:#323d49;--c-dde1e6:#323d49;--c-c8ccd2:#435060;--bord:#56657a;--txt:#eef2f6;--c-0a1220:#eef2f6;--c-062d55:#8ebcff;--accent:#ff9f2e;--bandf:#ff9f2e;--pap:#1b222b;--voile:rgba(18,23,29,.93);--ok:#3ddc7a;--okbg:#163d25;--okf:#15803d;--ko:#ff7d8d;--kobg:#4a1b22;--kof:#c22740;--warn:#ffc566;--warnbg:#463410;--c-04501d:#0b0f14;--c-e5b3bb:#0b0f14;--c-fde3e0:#4a211c;--c-8a2d17:#ffb09e;--c-e9a79c:#8a4438;--c-e3f2d3:#21391a;--c-27500a:#b9e58f;--c-97c459:#5d8a35;--c-fdeeee:#3a1f22;--c-f1f8e8:#1f2f1a;--c-eaf3de:#21391a;--c-fcebeb:#3a1f22;--c-f09595:#9a4a4a;--c-791f1f:#ffb0b0;--c-a32d2d:#ff8f8f;--c-b45309:#ffb45e;--c-b5d99c:#5d8a35;--c-e8f5e0:#21391a;--c-222:#e3e8ee;--c-333:#cfd6de;--c-555:#b3bdc8;--c-666:#a9b3bf;--c-777:#a0abb7;--c-888:#93a0ad;--c-999:#93a0ad;--c-d9dee6:#35414e;--c-eceff3:#26303b;--c-e3e7ee:#323d49;--c-fff3cd:#463410;--c-6b5200:#ffd66b;--c-e5c76b:#8a7330;--c-dff3ff:#173448;--c-0a4a6b:#9fd8f7;--c-8cc7e8:#3d6f8a;--c-b8c0cc:#56657a;--c-e24b4a:#ff6b6b}
+/* Blanc épuré : l'heure de l'iPhone est toujours en blanc, la bande sous l'encoche reste donc foncée */
+html[data-th="EP"] #top{background:linear-gradient(#1f2937 0,#1f2937 calc(env(safe-area-inset-top) / var(--z)),#fff calc(env(safe-area-inset-top) / var(--z)));border-bottom-width:1px}
+html[data-th="EP"] #top .back{background:#f3f4f6}html[data-th="EP"] .btn{box-shadow:none}html[data-th="EP"] .bar{border-top-width:1px}html[data-th="EP"] .card:not(.zcard){border-width:1px}html[data-th="EP"] .btn.sec{border-color:var(--bord)}
+html[data-th="NU"]{color-scheme:dark}html[data-th="NU"] .bar{background:#0b0f14;border-top-color:#323d49}
+.tc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tc button{min-width:0;border:2px solid var(--c-c8ccd2);border-radius:12px;background:var(--pap);color:var(--c-222);padding:6px 6px 8px;font-weight:700;font-size:14px;line-height:1.2}
+.tc button.on{border-color:var(--m2t);background:var(--c-e3ecf8);font-weight:800}
+.tc i{display:block;height:44px;border-radius:7px;margin-bottom:6px;border:1px solid #8a94a0;overflow:hidden}.tc i u{display:block;height:13px;border-bottom:3px solid}.tc i s{display:block;height:13px;border-radius:4px;margin:8px 6px 0}</style>
+<script>try { document.documentElement.setAttribute('data-th', JSON.parse(localStorage.getItem('sdn.couleur')) || 'BL'); } catch (e) {}</script>
 </head>
 <body>
 <header id="top"></header>
@@ -214,25 +229,25 @@ function regleBloc27(l) {
 // 27 : dans toutes les présentations, marque et référence d'abord ; le type (BAES, BAEH…) et SATI juste en dessous
 const typ27 = l => l.baes ? 'BAES' : l.baeh ? 'BAEH' : l.mixte ? 'BAES+BAEH' : '';
 function bloc27(l) {
-  const chip = (t, k) => `<span style="display:inline-block;padding:2px 7px;border-radius:5px;font-size:12px;font-weight:700;border:1px solid ${k ? '#8cc7e8' : '#e5c76b'};background:${k ? '#dff3ff' : '#fff3cd'};color:${k ? '#0a4a6b' : '#6b5200'}">${t}</span>`;
+  const chip = (t, k) => `<span style="display:inline-block;padding:2px 7px;border-radius:5px;font-size:12px;font-weight:700;border:1px solid ${k ? 'var(--c-8cc7e8)' : 'var(--c-e5c76b)'};background:${k ? 'var(--c-dff3ff)' : 'var(--c-fff3cd)'};color:${k ? 'var(--c-0a4a6b)' : 'var(--c-6b5200)'}">${t}</span>`;
   const mr = [l.marque, l.ref].filter(x => x !== '' && x != null).join(' · ');
-  return `<div style="font-weight:600;font-size:14px;line-height:1.3;color:${mr ? '#222' : '#b45309'};overflow-wrap:anywhere">${mr ? esc(mr) : '⚠ marque et référence à saisir'}</div><div style="display:flex;gap:6px;margin-top:3px;flex-wrap:wrap">${typ27(l) ? chip(typ27(l)) : '<span style="font-size:12px;font-weight:400;color:#b45309">⚠ type non renseigné (choisir la référence)</span>'}${l.sati === OK ? chip('SATI', 1) : ''}</div>`;
+  return `<div style="font-weight:600;font-size:14px;line-height:1.3;color:${mr ? 'var(--c-222)' : 'var(--c-b45309)'};overflow-wrap:anywhere">${mr ? esc(mr) : '⚠ marque et référence à saisir'}</div><div style="display:flex;gap:6px;margin-top:3px;flex-wrap:wrap">${typ27(l) ? chip(typ27(l)) : '<span style="font-size:12px;font-weight:400;color:var(--c-b45309)">⚠ type non renseigné (choisir la référence)</span>'}${l.sati === OK ? chip('SATI', 1) : ''}</div>`;
 }
 
 // Pastille de batterie, la même dans tous les formulaires : 🔋 date ; en rouge et gras avec ⚠ quand la date est dépassée
-const pastBatt = (date, vieux) => `<span style="display:inline-block;border:1px solid ${vieux ? '#e9a79c' : '#c8ccd2'};background:${vieux ? '#fde3e0' : '#fff'};color:${vieux ? '#8a2d17' : '#555'};font-weight:${vieux ? 700 : 400};border-radius:999px;padding:1px 7px;margin:3px 4px 0 0;font-size:12px;line-height:1.35;white-space:nowrap">${vieux ? '⚠' : ''}🔋${esc(date)}</span>`;
+const pastBatt = (date, vieux) => `<span style="display:inline-block;border:1px solid ${vieux ? 'var(--c-e9a79c)' : 'var(--c-c8ccd2)'};background:${vieux ? 'var(--c-fde3e0)' : 'var(--pap)'};color:${vieux ? 'var(--c-8a2d17)' : 'var(--c-555)'};font-weight:${vieux ? 700 : 400};border-radius:999px;padding:1px 7px;margin:3px 4px 0 0;font-size:12px;line-height:1.35;white-space:nowrap">${vieux ? '⚠' : ''}🔋${esc(date)}</span>`;
 const battL = l => l.batt ? pastBatt(affDate('mois', l.batt), battAncienne(l.batt)) : '';   // ligne d'un tableau (63, 65)
 // 63 : une icône par matériel (centrale, déclencheur manuel, gyrophare, haut-parleur) à la place du texte, quantité devant
 const ICONES63 = {
   baas: '<rect x="2.5" y="3" width="19" height="18" rx="2.5" fill="#dbe4f0" stroke="#33475f" stroke-width="1.5"/><rect x="5.5" y="6" width="9" height="5" rx="1" fill="#1c6b46"/><path d="M7 8.5h5.5" stroke="#b9f2d0" stroke-width="1.2"/><circle cx="18" cy="7" r="1.3" fill="#2fae4e"/><circle cx="18" cy="10.6" r="1.3" fill="#e02b2b"/><g fill="#33475f"><circle cx="7" cy="14.5" r="1.1"/><circle cx="10.5" cy="14.5" r="1.1"/><circle cx="14" cy="14.5" r="1.1"/><circle cx="7" cy="18" r="1.1"/><circle cx="10.5" cy="18" r="1.1"/><circle cx="14" cy="18" r="1.1"/></g><path d="M18 14.2v4" stroke="#ff8a00" stroke-width="2"/>',
   declen: '<rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="#d81f26" stroke="#8f1116" stroke-width="1.2"/><rect x="6" y="6" width="12" height="12" rx="1.2" fill="#fff"/><circle cx="12" cy="12" r="2.3" fill="#111"/><path d="M12 7v1.6M12 17v-1.6M10.9 7.6 12 8.8l1.1-1.2M10.9 16.4 12 15.2l1.1 1.2" stroke="#111" stroke-width="1.1"/>',
   lumin: '<path d="M6.5 17v-4.5a5.5 5.5 0 0 1 11 0V17z" fill="#ff3b30" stroke="#a3160e" stroke-width="1.2"/><path d="M9.3 13a2.8 2.8 0 0 1 2.7-2.8" stroke="#ffd0cb" stroke-width="1.6"/><rect x="4.5" y="17" width="15" height="4" rx="1.3" fill="#33475f"/><path d="M12 1.6v2.6M4.2 4.6l1.8 1.8M19.8 4.6 18 6.4M1.8 11.5h2.4M22.2 11.5h-2.4" stroke="#ff8a00" stroke-width="1.8"/>',
-  sonore: '<path d="M3 9.2h4L13 4.5v15L7 14.8H3z" fill="#0C447C" stroke="#062d55" stroke-width="1"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2" stroke="#ff8a00" stroke-width="2"/>'
+  sonore: '<path d="M3 9.2h4L13 4.5v15L7 14.8H3z" fill="var(--m2t)" stroke="var(--c-062d55)" stroke-width="1"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2" stroke="#ff8a00" stroke-width="2"/>'
 };
-const qtes63 = l => SCHEMAS['63'].cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => `<span role="img" aria-label="${esc(l[c.k] + ' ' + c.l)}" title="${esc(c.l)}" style="display:inline-flex;align-items:center;gap:4px;vertical-align:middle;height:24px;border:1px solid #c8ccd2;background:#fff;color:#222;font-weight:700;border-radius:999px;padding:0 8px;margin:3px 4px 0 0;font-size:14px;white-space:nowrap">${esc(l[c.k])}<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto">${ICONES63[c.k]}</svg></span>`).join('');
+const qtes63 = l => SCHEMAS['63'].cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => `<span role="img" aria-label="${esc(l[c.k] + ' ' + c.l)}" title="${esc(c.l)}" style="display:inline-flex;align-items:center;gap:4px;vertical-align:middle;height:24px;border:1px solid var(--c-c8ccd2);background:var(--pap);color:var(--c-222);font-weight:700;border-radius:999px;padding:0 8px;margin:3px 4px 0 0;font-size:14px;white-space:nowrap">${esc(l[c.k])}<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto">${ICONES63[c.k]}</svg></span>`).join('');
 // 63, présentations B, C, D : marque et référence (colonne « Modèle ») en gras, puis quantités et date des batteries (rouge si dépassée)
 function mat63(l) {
-  const ref = l.modele !== '' && l.modele != null ? esc(l.modele) : '<span style="color:#b45309">⚠ référence à saisir</span>';
+  const ref = l.modele !== '' && l.modele != null ? esc(l.modele) : '<span style="color:var(--c-b45309)">⚠ référence à saisir</span>';
   return `<div style="font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere">${l.marque ? esc(l.marque) + ' · ' : ''}${ref}</div><div>${qtes63(l)}${battL(l)}</div>`;
 }
 
@@ -537,8 +552,8 @@ const texteDate = (e, n) => (e.dateMain ? 'Date choisie à la main.' : 'Date du 
   + (e.date > todayISO() ? ' ⚠ Cette date est dans le futur.' : '') + (n ? ' ' + n + ' recharge' + (n > 1 ? 's' : '') + ' « Quinquennale » mise' + (n > 1 ? 's' : '') + ' à cette date.' : '');
 function champDate(d) {
   const e = d.saisie.entete; majDateRapport(d, dateRapport(e));
-  return `<label class="l">Date du rapport</label><input type="date" data-daterap="1" min="2000-01-01" max="2099-12-31" value="${e.date}" style="-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;min-height:48px;box-sizing:border-box;text-align:left;font-size:18px;padding:8px 10px;border:2px solid #0a1220;border-radius:10px;background:#fff;color:#0a1220">
-    <div data-infodate="1" style="font-size:13px;color:#555;margin-top:4px">${texteDate(e, 0)}</div>
+  return `<label class="l">Date du rapport</label><input type="date" data-daterap="1" min="2000-01-01" max="2099-12-31" value="${e.date}" style="-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;min-height:48px;box-sizing:border-box;text-align:left;font-size:18px;padding:8px 10px;border:2px solid var(--c-0a1220);border-radius:10px;background:var(--pap);color:var(--c-0a1220)">
+    <div data-infodate="1" style="font-size:13px;color:var(--c-555);margin-top:4px">${texteDate(e, 0)}</div>
     <button type="button" class="btn sec small" data-act="dateJour" style="${e.dateMain ? '' : 'display:none'}">Remettre la date du jour</button>`;
 }
 // iso vide = retour à la date du jour. Pas de réaffichage de l'écran : le calendrier de l'iPhone resterait sinon coupé en plein choix.
@@ -581,18 +596,18 @@ function apresTick28(l, f) {
 function vue28(ls, f, vue, bq, P) {
   const p27 = P === '27';
   const vis = []; ls.forEach((l, i) => { if (!f || Object.values(l).join(' ').toLowerCase().includes(f)) vis.push(i); });
-  const fond = l => l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent';
-  const bdg = l => { const nb = String(l.etiq || ''); return `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
+  const fond = l => l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent';
+  const bdg = l => { const nb = String(l.etiq || ''); return `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? 'var(--m2)' : 'var(--c-d9dee6)'};color:${nb ? '#fff' : 'var(--c-777)'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
   const vieux = l => { const y = parseInt(l.annee, 10); return y >= 1900 && new Date().getFullYear() - y > 10; };
   const desc = l => [l.marque, l.modele, l.annee].filter(x => x !== '' && x != null).join(' · ') + (vieux(l) ? ' ⚠ +10 ans' : '');
-  const pil = (i, l, k, t, g) => `<button type="button" data-act="tickL" data-i="${i}" data-f="${k}" style="flex:1 1 0;min-width:0;margin:0;padding:${g ? 12 : 6}px 2px;border-radius:8px;font-size:${g ? 14 : 13}px;border:1px solid ${l[k] === OK ? '#97C459' : '#c8ccd2'};background:${l[k] === OK ? '#EAF3DE' : '#fff'};color:${l[k] === OK ? '#27500A' : '#555'}">${t}</button>`;
+  const pil = (i, l, k, t, g) => `<button type="button" data-act="tickL" data-i="${i}" data-f="${k}" style="flex:1 1 0;min-width:0;margin:0;padding:${g ? 12 : 6}px 2px;border-radius:8px;font-size:${g ? 14 : 13}px;border:1px solid ${l[k] === OK ? 'var(--c-97c459)' : 'var(--c-c8ccd2)'};background:${l[k] === OK ? 'var(--c-eaf3de)' : 'var(--pap)'};color:${l[k] === OK ? 'var(--c-27500a)' : 'var(--c-555)'}">${t}</button>`;
   const pils = (i, l, g) => p27 ? '' : `<div style="display:flex;gap:5px;margin-top:${g ? 10 : 5}px">${pil(i, l, 'ann', 'Annuelle', g)}${pil(i, l, 'quinq', 'Quinq.', g)}${pil(i, l, 'corr', 'Corr.', g)}${pil(i, l, 'remp', 'Remplacé', g)}</div>`;
-  const titre = l => esc(l.empl || (p27 && l.autre) || '(sans emplacement)') + (l.niveau !== '' && l.niveau != null ? ` <span style="font-weight:400;color:#555">niv. ${esc(l.niveau)}</span>` : '');
+  const titre = l => esc(l.empl || (p27 && l.autre) || '(sans emplacement)') + (l.niveau !== '' && l.niveau != null ? ` <span style="font-weight:400;color:var(--c-555)">niv. ${esc(l.niveau)}</span>` : '');
   // 27, C et E : emplacement sur toute la largeur, au-dessus du numéro de maintenance
-  const large27 = (i, j) => { const l = ls[i], nu = 'text-align:left;background:none;border:0;border-radius:0;min-height:0;font:inherit;color:inherit'; return `<div style="padding:6px 6px 6px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}"><button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;padding:0;margin:0 0 4px;${nu}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${titre(l)}</span></button><div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;padding:0;margin:0;${nu}">${bloc27(l)}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`; };
-  const compact = (i, j) => { if (p27) return large27(i, j); const l = ls[i]; return `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit"><div style="font-weight:600;font-size:15px;line-height:1.25">${titre(l)}</div>${p27 ? bloc27(l) : `<div style="font-size:12px;color:#666">${esc(desc(l))}</div>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`; };
-  const box = (x, haut) => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;${haut ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:8px'};overflow:hidden">${x}</div>`;
-  const band = b => `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
+  const large27 = (i, j) => { const l = ls[i], nu = 'text-align:left;background:none;border:0;border-radius:0;min-height:0;font:inherit;color:inherit'; return `<div style="padding:6px 6px 6px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}"><button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;padding:0;margin:0 0 4px;${nu}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${titre(l)}</span></button><div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;padding:0;margin:0;${nu}">${bloc27(l)}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`; };
+  const compact = (i, j) => { if (p27) return large27(i, j); const l = ls[i]; return `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit"><div style="font-weight:600;font-size:15px;line-height:1.25">${titre(l)}</div>${p27 ? bloc27(l) : `<div style="font-size:12px;color:var(--c-666)">${esc(desc(l))}</div>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`; };
+  const box = (x, haut) => `<div style="background:var(--c-f4f6f9);border:1px solid var(--c-c8ccd2);${haut ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:8px'};overflow:hidden">${x}</div>`;
+  const band = b => `<div style="margin:18px 0 0;padding:8px 12px;background:var(--band);color:var(--bandtxt);border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid var(--bandf)">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
   if (!vis.length) return '<div class="muted" style="margin:12px 0">Aucune ligne.</div>';
   let h = '';
   if (vue === 'B') {
@@ -600,7 +615,7 @@ function vue28(ls, f, vue, bq, P) {
     vis.forEach(i => {
       const l = ls[i];
       if (l.bat !== der) { if (buf) { h += box(buf); buf = ''; } der = l.bat; h += band(l.bat); }
-      buf += `<div style="padding:6px 8px 7px;${buf ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:4px">${titre(l)}</div><div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;font-size:13px">${p27 ? bloc27(l) : esc(desc(l) || '(marque / modèle non renseignés)')}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>${pils(i, l)}</div>`;
+      buf += `<div style="padding:6px 8px 7px;${buf ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:4px">${titre(l)}</div><div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;font-size:13px">${p27 ? bloc27(l) : esc(desc(l) || '(marque / modèle non renseignés)')}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>${pils(i, l)}</div>`;
     });
     return h + (buf ? box(buf) : '');
   }
@@ -613,7 +628,7 @@ function vue28(ls, f, vue, bq, P) {
       const l0 = ls[g[0]], ok = g.filter(i => ls[i].fonct === OK).length, ko = g.filter(i => ls[i].fonct === KO).length, fini = ok + ko === g.length;
       if (l0.bat !== der) { der = l0.bat; h += band(l0.bat); }
       const replie = app.plie28[k] !== undefined ? app.plie28[k] : (fini && !ko);
-      const [fo, te, bo] = fini ? (ko ? ['#fde3e0', '#8a2d17', '#e9a79c'] : ['#e3f2d3', '#27500A', '#97C459']) : ['#e3ecf8', '#0C447C', '#9db8de'];
+      const [fo, te, bo] = fini ? (ko ? ['var(--c-fde3e0)', 'var(--c-8a2d17)', 'var(--c-e9a79c)'] : ['var(--c-e3f2d3)', 'var(--c-27500a)', 'var(--c-97c459)']) : ['var(--c-e3ecf8)', 'var(--m2t)', 'var(--c-9db8de)'];
       h += `<div data-act="plie28" data-k="${esc(k)}" data-r="${replie ? 1 : 0}" style="margin:10px 0 0;padding:7px 10px;background:${fo};color:${te};border:1px solid ${bo};border-radius:${replie ? '10px' : '10px 10px 0 0'};font-weight:700;display:flex;justify-content:space-between;gap:8px"><span>Niveau ${esc(l0.niveau === '' ? '—' : l0.niveau)}</span><span style="white-space:nowrap">${ok + ko}/${g.length}${fini ? (ko ? ' ✘' : ' ✔') : ''} ${replie ? '▾' : '▴'}</span></div>`;
       if (!replie) h += box(g.map((i, n) => compact(i, n)).join(''), true);
     }
@@ -623,14 +638,14 @@ function vue28(ls, f, vue, bq, P) {
     app.zc = Math.max(0, Math.min(app.zc || 0, vis.length - 1));
     const i = vis[app.zc], l = ls[i];
     h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">${p27 ? 'Bloc' : 'Extincteur'} ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
-    h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-radius:10px;padding:10px;margin-top:8px">${p27 ? `<div style="font-weight:700;font-size:17px;line-height:1.25;margin-bottom:6px">${titre(l)}${l.bat ? ` <span style="font-weight:400;color:#555">· ${esc(l.bat)}</span>` : ''}</div>` : ''}<div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0">${p27 ? bloc27(l) : `<div style="font-weight:700;font-size:17px;line-height:1.25">${titre(l)}</div><div style="font-size:13px;color:#555">${esc([l.bat, desc(l)].filter(Boolean).join(' · '))}${l.pression === OK ? ' · pression permanente' : ''}</div>`}</div></div>${pils(i, l, true)}<div style="display:flex;gap:6px;margin-top:10px"><button type="button" data-act="qok" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === OK ? '#97C459' : '#c8ccd2'};background:${l.fonct === OK ? '#EAF3DE' : '#fff'}">${OK} Fonctionnel</button><button type="button" data-act="qko" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === KO ? '#F09595' : '#c8ccd2'};background:${l.fonct === KO ? '#FCEBEB' : '#fff'}">${KO} Anomalie</button></div><button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:8px">Ouvrir la fiche complète</button></div>`;
+    h += `<div style="background:${fond(l) === 'transparent' ? 'var(--pap)' : fond(l)};border:1px solid var(--c-c8ccd2);border-radius:10px;padding:10px;margin-top:8px">${p27 ? `<div style="font-weight:700;font-size:17px;line-height:1.25;margin-bottom:6px">${titre(l)}${l.bat ? ` <span style="font-weight:400;color:var(--c-555)">· ${esc(l.bat)}</span>` : ''}</div>` : ''}<div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0">${p27 ? bloc27(l) : `<div style="font-weight:700;font-size:17px;line-height:1.25">${titre(l)}</div><div style="font-size:13px;color:var(--c-555)">${esc([l.bat, desc(l)].filter(Boolean).join(' · '))}${l.pression === OK ? ' · pression permanente' : ''}</div>`}</div></div>${pils(i, l, true)}<div style="display:flex;gap:6px;margin-top:10px"><button type="button" data-act="qok" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === OK ? 'var(--c-97c459)' : 'var(--c-c8ccd2)'};background:${l.fonct === OK ? 'var(--c-eaf3de)' : 'var(--pap)'}">${OK} Fonctionnel</button><button type="button" data-act="qko" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === KO ? 'var(--c-f09595)' : 'var(--c-c8ccd2)'};background:${l.fonct === KO ? 'var(--c-fcebeb)' : 'var(--pap)'}">${KO} Anomalie</button></div><button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:8px">Ouvrir la fiche complète</button></div>`;
     h += `<button type="button" class="btn" data-act="okSuiv" data-i="${i}" style="margin-top:10px">${OK} Valider et passer au suivant ›</button>`;
     return h;
   }
   // E : onglets « À faire » / « Faits »
   const faits = vis.filter(i => ls[i].fonct !== ''), faire = vis.filter(i => ls[i].fonct === '');
   const ong = app.ong28 === 'faits' ? 'faits' : 'faire', liste = ong === 'faits' ? faits : faire;
-  const tab = (v, t, n) => `<button type="button" data-act="ong28" data-v="${v}" style="flex:1;margin:0;padding:9px;border-radius:8px;font-size:15px;font-weight:700;border:1px solid ${ong === v ? '#97C459' : '#c8ccd2'};background:${ong === v ? '#EAF3DE' : '#fff'};color:${ong === v ? '#27500A' : '#555'}">${t} (${n})</button>`;
+  const tab = (v, t, n) => `<button type="button" data-act="ong28" data-v="${v}" style="flex:1;margin:0;padding:9px;border-radius:8px;font-size:15px;font-weight:700;border:1px solid ${ong === v ? 'var(--c-97c459)' : 'var(--c-c8ccd2)'};background:${ong === v ? 'var(--c-eaf3de)' : 'var(--pap)'};color:${ong === v ? 'var(--c-27500a)' : 'var(--c-555)'}">${t} (${n})</button>`;
   h += `<div style="display:flex;gap:6px;margin-top:10px">${tab('faire', 'À faire', faire.length)}${tab('faits', 'Faits', faits.length)}</div>`;
   if (!liste.length) return h + `<div class="muted" style="margin:12px 0">${ong === 'faire' ? '✔ Tout est traité.' : 'Rien de traité pour l\'instant.'}</div>`;
   let der = null, buf = '';
@@ -680,7 +695,7 @@ function zones64(ls, vis) {
   });
   return gs.filter(g => g.idx.length);
 }
-const COUL64 = { n: ['#e3ecf8', '#0C447C', '#9db8de'], g: ['#eceff3', '#555', '#c8ccd2'], o: ['#e3f2d3', '#27500A', '#97C459'], k: ['#fde3e0', '#8a2d17', '#e9a79c'] };
+const COUL64 = { n: ['var(--c-e3ecf8)', 'var(--m2t)', 'var(--c-9db8de)'], g: ['var(--c-eceff3)', 'var(--c-555)', 'var(--c-c8ccd2)'], o: ['var(--c-e3f2d3)', 'var(--c-27500a)', 'var(--c-97c459)'], k: ['var(--c-fde3e0)', 'var(--c-8a2d17)', 'var(--c-e9a79c)'] };
 function bande64(g, droite, replie, attr) {
   const [fo, te, bo] = COUL64[g.etat];
   return `<div ${attr || ''} style="margin:8px 0 0;padding:5px 10px;background:${fo};color:${te};border:1px solid ${bo};border-radius:${replie ? '8px' : '8px 8px 0 0'};font-weight:700;font-size:13px;display:flex;justify-content:space-between;gap:8px"><span>${g.z ? 'Zone ' + esc(g.z) : '(sans zone)'}</span><span style="white-space:nowrap">${esc(g.txt)}${droite ? ' ' + droite : ''}</span></div>`;
@@ -695,32 +710,32 @@ function vue64(ls, f, vue) {
   if (!vis.length) return '<div class="muted" style="margin:12px 0">Aucune ligne.</div>';
   const gs = zones64(ls, vis);
   const num = v => nb64(v) === null ? '' : String(v).replace('.', ',');
-  const band = b => `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
-  const box = x => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;overflow:hidden">${x}</div>`;
-  const bdg = l => { const nb = String(l.ident || ''); return `<div style="flex:0 0 auto;min-width:50px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 5 ? 16 : nb.length <= 7 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
-  const chip = l => `<span style="flex:0 0 auto;min-width:30px;text-align:center;font-size:18px;font-weight:700;color:${l.fonct === OK ? '#27500A' : l.fonct === KO ? '#a32d2d' : '#999'}">${l.fonct === OK ? OK : l.fonct === KO ? KO : '·'}</span>`;
-  const fond = l => l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent';
+  const band = b => `<div style="margin:18px 0 0;padding:8px 12px;background:var(--band);color:var(--bandtxt);border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid var(--bandf)">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
+  const box = x => `<div style="background:var(--c-f4f6f9);border:1px solid var(--c-c8ccd2);border-top:0;border-radius:0 0 10px 10px;overflow:hidden">${x}</div>`;
+  const bdg = l => { const nb = String(l.ident || ''); return `<div style="flex:0 0 auto;min-width:50px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? 'var(--m2)' : 'var(--c-d9dee6)'};color:${nb ? '#fff' : 'var(--c-777)'};font-weight:800;font-size:${nb.length <= 5 ? 16 : nb.length <= 7 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
+  const chip = l => `<span style="flex:0 0 auto;min-width:30px;text-align:center;font-size:18px;font-weight:700;color:${l.fonct === OK ? 'var(--c-27500a)' : l.fonct === KO ? 'var(--c-a32d2d)' : 'var(--c-999)'}">${l.fonct === OK ? OK : l.fonct === KO ? KO : '·'}</span>`;
+  const fond = l => l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent';
   const detail = (l, long) => {
-    if (estMoteur64(l)) { const a = (p) => [num(l[p + 'min']), num(l[p + 'max'])].some(Boolean) ? p.toUpperCase() + ' ' + (num(l[p + 'min']) || '—') + ' – ' + (num(l[p + 'max']) || '—') + ' A' : ''; return ampSaisi64(l) ? [a('pv'), a('gv')].filter(Boolean).join(' · ') : '<span style="color:#b45309">ampérages à saisir</span>'; }
-    if (estTotal64(l)) { const dt = debit64(l); return `Σ ${dt === null ? '—' : Math.round(dt) + ' m³/h'} · ` + (String(l.theo) === '' ? '<span style="color:#b45309">théorique à saisir</span>' : 'théo. ' + num(l.theo)); }
+    if (estMoteur64(l)) { const a = (p) => [num(l[p + 'min']), num(l[p + 'max'])].some(Boolean) ? p.toUpperCase() + ' ' + (num(l[p + 'min']) || '—') + ' – ' + (num(l[p + 'max']) || '—') + ' A' : ''; return ampSaisi64(l) ? [a('pv'), a('gv')].filter(Boolean).join(' · ') : '<span style="color:var(--c-b45309)">ampérages à saisir</span>'; }
+    if (estTotal64(l)) { const dt = debit64(l); return `Σ ${dt === null ? '—' : Math.round(dt) + ' m³/h'} · ` + (String(l.theo) === '' ? '<span style="color:var(--c-b45309)">théorique à saisir</span>' : 'théo. ' + num(l.theo)); }
     const d = debit64(l), v = num(l.vit);
     const dim = String(l.larg) !== '' ? `${num(l.larg)}×${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
     const t = String(l.theo) === '' ? 'air naturel' : 'théo. ' + num(l.theo);
-    return v === '' ? '<span style="color:#b45309">vitesse à saisir</span>' : [v + ' m/s', long ? dim : '', d !== null ? Math.round(d) + ' m³/h' : '', t].filter(Boolean).join(' · ');
+    return v === '' ? '<span style="color:var(--c-b45309)">vitesse à saisir</span>' : [v + ' m/s', long ? dim : '', d !== null ? Math.round(d) + ' m³/h' : '', t].filter(Boolean).join(' · ');
   };
   // B : la vitesse se saisit directement sur la ligne (on fait defiler la liste au lieu de changer d'ecran)
   // ligne « Moteur n » : 4 ampérages (PV mini / maxi, GV mini / maxi) à la place de la vitesse
   const ampRang = (i, l, p, gros) => {
     const ks = [p + 'min', p + 'max'], lab = ['A mini', 'A maxi'], av = l.avant || {};
-    const idem = ks.some(k => !vide(av[k]) && String(l[k]) === '') ? `<button type="button" data-act="idemRang" data-i="${i}" data-p="${p}" style="flex:0 0 auto;width:34px;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C" title="Reprendre l'an passé">=</button>` : '';
-    return `<div style="display:flex;align-items:flex-end;gap:5px;margin-top:${gros ? 8 : 4}px"><span style="flex:0 0 auto;width:${gros ? 34 : 28}px;font-weight:800;font-size:${gros ? 16 : 14}px;color:#0C447C;padding-bottom:${gros ? 14 : 10}px">${p.toUpperCase()}</span>` +
-      ks.map((k, n) => `<div style="flex:1;min-width:0">${gros ? `<div style="font-size:12px;color:#555">${lab[n]}</div>` : ''}<input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-li="${i}" data-rule="1" value="${esc(l[k])}" placeholder="${esc(!vide(av[k]) ? String(av[k]).replace('.', ',') : lab[n])}" aria-label="${p.toUpperCase()} ${lab[n]}" style="width:100%;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0 2px;text-align:center;font-size:${gros ? 22 : 17}px;font-weight:700;border-radius:8px"></div>`).join('') + idem + `</div>`;
+    const idem = ks.some(k => !vide(av[k]) && String(l[k]) === '') ? `<button type="button" data-act="idemRang" data-i="${i}" data-p="${p}" style="flex:0 0 auto;width:34px;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:var(--pap);color:var(--m2t);border:1px solid var(--m2t)" title="Reprendre l'an passé">=</button>` : '';
+    return `<div style="display:flex;align-items:flex-end;gap:5px;margin-top:${gros ? 8 : 4}px"><span style="flex:0 0 auto;width:${gros ? 34 : 28}px;font-weight:800;font-size:${gros ? 16 : 14}px;color:var(--m2t);padding-bottom:${gros ? 14 : 10}px">${p.toUpperCase()}</span>` +
+      ks.map((k, n) => `<div style="flex:1;min-width:0">${gros ? `<div style="font-size:12px;color:var(--c-555)">${lab[n]}</div>` : ''}<input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-li="${i}" data-rule="1" value="${esc(l[k])}" placeholder="${esc(!vide(av[k]) ? String(av[k]).replace('.', ',') : lab[n])}" aria-label="${p.toUpperCase()} ${lab[n]}" style="width:100%;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0 2px;text-align:center;font-size:${gros ? 22 : 17}px;font-weight:700;border-radius:8px"></div>`).join('') + idem + `</div>`;
   };
   // titre sur toute la largeur, au-dessus de l'étiquette
   const titreL = (i, l) => `<button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;min-height:0;text-align:left;padding:0;margin:0 0 4px;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${esc(S64titre(l))}</span></button>`;
   const ligneMoteur = (i, j) => {
-    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
-    return `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}">${titreL(i, l)}<div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;width:auto;text-align:left;padding:0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><div style="font-size:12px;color:#666">${esc(l.zone || '')}</div></button>${chip(l)}</div>${ampRang(i, l, 'pv')}${ampRang(i, l, 'gv')}${obs}</div>`;
+    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
+    return `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}">${titreL(i, l)}<div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;width:auto;text-align:left;padding:0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><div style="font-size:12px;color:var(--c-666)">${esc(l.zone || '')}</div></button>${chip(l)}</div>${ampRang(i, l, 'pv')}${ampRang(i, l, 'gv')}${obs}</div>`;
   };
   const ligneSaisie = (i, j) => {
     if (estMoteur64(ls[i])) return ligneMoteur(i, j);
@@ -728,17 +743,17 @@ function vue64(ls, f, vue) {
     const l = ls[i], av = l.avant && !vide(l.avant.vit) ? String(l.avant.vit).replace('.', ',') : ''; const dq = debit64(l), tq = nb64(l.theo), sf = surface64(l), enTotal = !!total64(l).tot, vq = nb64(l.vit), vm = vmax64();
     // la vitesse se lit dans la case, le débit dans la barre : sous le titre, il ne reste que la bouche
     const dimL = String(l.larg) !== '' ? `${num(l.larg)}×${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
-    const info = dimL ? `<span>${dimL}</span>` + (sf ? ` · <span style="white-space:nowrap">${sf.toFixed(1).replace('.', ',')} dm²</span>` : '') + (enTotal && dq !== null ? ` · <span style="white-space:nowrap">${Math.round(dq)} m³/h</span>` : '') : '<span style="color:#b45309">dimensions à saisir (fiche)</span>';
-    const jauge = (p, rouge, txt) => `<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:7px;background:#dde1e6;border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.max(0, Math.min(100, Math.round(p * 100)))}%;background:${rouge ? '#e24b4a' : '#97C459'}"></div></div><span style="font-size:11px;line-height:1.2;color:#555">${txt}</span></div>`;
+    const info = dimL ? `<span>${dimL}</span>` + (sf ? ` · <span style="white-space:nowrap">${sf.toFixed(1).replace('.', ',')} dm²</span>` : '') + (enTotal && dq !== null ? ` · <span style="white-space:nowrap">${Math.round(dq)} m³/h</span>` : '') : '<span style="color:var(--c-b45309)">dimensions à saisir (fiche)</span>';
+    const jauge = (p, rouge, txt) => `<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:7px;background:var(--c-dde1e6);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.max(0, Math.min(100, Math.round(p * 100)))}%;background:${rouge ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div><span style="font-size:11px;line-height:1.2;color:var(--c-555)">${txt}</span></div>`;
     const barre = enTotal ? '' : tq ? jauge(dq === null ? 0 : dq / tq, dq !== null && dq < tq, `${dq === null ? '—' : Math.round(dq)} / ${num(l.theo)} m³/h`)
       : String(l.theo) === '' ? jauge(vq === null ? 0 : vq / vm, vq !== null && vq > vm, `${vq === null ? '—' : num(l.vit)} / ${String(vm).replace('.', ',')} m/s`) : '';
-    const obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
-    const idem = av && String(l.vit) === '' ? `<button type="button" data-act="idemL" data-f="vit" data-i="${i}" title="Reprendre ${esc(av)} m/s" style="flex:0 0 auto;width:34px;min-height:0;height:40px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C">=</button>` : '';
-    return `<div style="padding:6px 8px 5px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}">${titreL(i, l)}<div style="display:flex;align-items:center;gap:6px"><button type="button" data-act="zone" data-i="${i}" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;width:auto;text-align:left;padding:2px 0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-size:12px;color:#666">${info}</div>${barre}${obs}</span></button>${idem}<input type="text" inputmode="decimal" data-s="l" data-f="vit" data-li="${i}" data-rule="1" value="${esc(l.vit)}" placeholder="${esc(av || 'm/s')}" aria-label="Vitesse (m/s)" style="flex:0 0 auto;width:68px;min-height:0;height:40px;margin:0;padding:0 4px;text-align:center;font-size:18px;font-weight:700;border-radius:8px">${chip(l)}</div></div>`;
+    const obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
+    const idem = av && String(l.vit) === '' ? `<button type="button" data-act="idemL" data-f="vit" data-i="${i}" title="Reprendre ${esc(av)} m/s" style="flex:0 0 auto;width:34px;min-height:0;height:40px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:var(--pap);color:var(--m2t);border:1px solid var(--m2t)">=</button>` : '';
+    return `<div style="padding:6px 8px 5px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}">${titreL(i, l)}<div style="display:flex;align-items:center;gap:6px"><button type="button" data-act="zone" data-i="${i}" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;width:auto;text-align:left;padding:2px 0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-size:12px;color:var(--c-666)">${info}</div>${barre}${obs}</span></button>${idem}<input type="text" inputmode="decimal" data-s="l" data-f="vit" data-li="${i}" data-rule="1" value="${esc(l.vit)}" placeholder="${esc(av || 'm/s')}" aria-label="Vitesse (m/s)" style="flex:0 0 auto;width:68px;min-height:0;height:40px;margin:0;padding:0 4px;text-align:center;font-size:18px;font-weight:700;border-radius:8px">${chip(l)}</div></div>`;
   };
   const ligne = (i, j, long) => {
-    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
-    return `<button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;text-align:left;padding:6px 8px 5px;margin:0;border:0;${j ? 'border-top:1px solid #dde1e6;' : ''}border-radius:0;font:inherit;color:inherit;background:${fond(l)}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25;margin-bottom:4px">${esc(S64titre(l))}</span><span style="display:flex;align-items:center;gap:8px">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-size:12px;color:#666">${detail(l, long)}</div>${obs}</span>${chip(l)}</span></button>`;
+    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
+    return `<button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;text-align:left;padding:6px 8px 5px;margin:0;border:0;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}border-radius:0;font:inherit;color:inherit;background:${fond(l)}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25;margin-bottom:4px">${esc(S64titre(l))}</span><span style="display:flex;align-items:center;gap:8px">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-size:12px;color:var(--c-666)">${detail(l, long)}</div>${obs}</span>${chip(l)}</span></button>`;
   };
   let h = '';
   if (vue === 'B') {
@@ -760,7 +775,7 @@ function vue64(ls, f, vue) {
     h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${app.zc + 1} sur ${gs.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < gs.length - 1 ? '' : ' disabled'}>›</button></div>`;
     h += band(l0.bat);
     h += bande64(g, '');
-    if (g.ved || g.vsd) h += `<div style="font-size:12px;color:#555;padding:3px 10px;border:1px solid #c8ccd2;border-top:0;background:#fff">VED ${Math.round(g.ved)} m³/h · VSD ${Math.round(g.vsd)} m³/h</div>`;
+    if (g.ved || g.vsd) h += `<div style="font-size:12px;color:var(--c-555);padding:3px 10px;border:1px solid var(--c-c8ccd2);border-top:0;background:var(--pap)">VED ${Math.round(g.ved)} m³/h · VSD ${Math.round(g.vsd)} m³/h</div>`;
     h += box(g.idx.map((i, j) => estMoteur64(ls[i]) ? ligneMoteur(i, j) : ligne(i, j, true)).join(''));
     if (app.zc < gs.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Zone suivante ›</button>`;
     return h;
@@ -769,22 +784,22 @@ function vue64(ls, f, vue) {
   app.zc = Math.max(0, Math.min(app.zc || 0, vis.length - 1));
   const i = vis[app.zc], l = ls[i]; app.zi = i;
   const g = gs.find(x => x.idx.includes(i)), d = debit64(l), t = nb64(l.theo);
-  const ch = (k, lab, ph) => `<div style="flex:1;min-width:0"><div style="font-size:12px;color:#555">${lab}</div><input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-rule="1" value="${esc(l[k])}" placeholder="${ph || ''}" style="font-size:22px;font-weight:700;text-align:center;margin:2px 0 0"></div>`;
+  const ch = (k, lab, ph) => `<div style="flex:1;min-width:0"><div style="font-size:12px;color:var(--c-555)">${lab}</div><input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-rule="1" value="${esc(l[k])}" placeholder="${ph || ''}" style="font-size:22px;font-weight:700;text-align:center;margin:2px 0 0"></div>`;
   h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Équipement ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
   if (g) h += bande64(g, '');
   const pct = d !== null && t ? Math.min(100, Math.round(d / t * 100)) : 0;
-  h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(S64titre(l))}</div><div style="font-size:13px;color:#555">${esc(l.bat || '')}</div></div>${chip(l)}</div>`;
+  h += `<div style="background:${fond(l) === 'transparent' ? 'var(--pap)' : fond(l)};border:1px solid var(--c-c8ccd2);border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(S64titre(l))}</div><div style="font-size:13px;color:var(--c-555)">${esc(l.bat || '')}</div></div>${chip(l)}</div>`;
   if (estMoteur64(l)) {
     h += ampRang(i, l, 'pv', true) + ampRang(i, l, 'gv', true);
-    if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:#a32d2d;font-weight:700">${KO} ${esc(l.obs)}</div>`;
+    if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
     h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
     if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
     return h;
   }
   if (estTotal64(l)) {
     h += `<div style="margin-top:10px;font-size:14px">Total de la zone : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'débit théorique commun à saisir dans la fiche' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
-    if (t && d !== null) h += `<div style="height:8px;background:#dde1e6;border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? '#e24b4a' : '#97C459'}"></div></div>`;
-    if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:#a32d2d;font-weight:700">${KO} ${esc(l.obs)}</div>`;
+    if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
+    if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
     h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
     if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
     return h;
@@ -792,9 +807,9 @@ function vue64(ls, f, vue) {
   h += `<div style="display:flex;margin-top:10px">${ch('vit', 'Vitesse (m/s)')}</div>`;
   h += avantL(l, 'vit', 'm/s');
   const dimTxt = String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
-  h += dimTxt ? `<div style="margin-top:8px;font-size:14px;color:#555">Bouche : <b>${esc(dimTxt)}</b></div>` : `<div style="margin-top:8px;font-size:14px;color:#b45309">Dimensions de la bouche à saisir dans la fiche complète</div>`;  h += `<div style="margin-top:10px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
-  if (t && d !== null) h += `<div style="height:8px;background:#dde1e6;border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? '#e24b4a' : '#97C459'}"></div></div>`;
-  if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:#a32d2d;font-weight:700">${KO} ${esc(l.obs)}</div>`;
+  h += dimTxt ? `<div style="margin-top:8px;font-size:14px;color:var(--c-555)">Bouche : <b>${esc(dimTxt)}</b></div>` : `<div style="margin-top:8px;font-size:14px;color:var(--c-b45309)">Dimensions de la bouche à saisir dans la fiche complète</div>`;  h += `<div style="margin-top:10px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
+  if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
+  if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
   h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
   if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
   return h;
@@ -821,31 +836,31 @@ function vue66(ls, f, vue) {
   if (!vis.length) return '<div class="muted" style="margin:12px 0">Aucune ligne.</div>';
   const gs = zones66(ls, vis);
   const num = v => nb64(v) === null ? '' : String(v).replace('.', ',');
-  const band = b => `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
-  const box = x => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;overflow:hidden">${x}</div>`;
-  const chip = l => `<span style="flex:0 0 auto;min-width:30px;text-align:center;font-size:18px;font-weight:700;color:${l.fonct === OK ? '#27500A' : l.fonct === KO ? '#a32d2d' : '#999'}">${l.fonct === OK ? OK : l.fonct === KO ? KO : '·'}</span>`;
-  const fond = l => l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent';
+  const band = b => `<div style="margin:18px 0 0;padding:8px 12px;background:var(--band);color:var(--bandtxt);border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid var(--bandf)">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
+  const box = x => `<div style="background:var(--c-f4f6f9);border:1px solid var(--c-c8ccd2);border-top:0;border-radius:0 0 10px 10px;overflow:hidden">${x}</div>`;
+  const chip = l => `<span style="flex:0 0 auto;min-width:30px;text-align:center;font-size:18px;font-weight:700;color:${l.fonct === OK ? 'var(--c-27500a)' : l.fonct === KO ? 'var(--c-a32d2d)' : 'var(--c-999)'}">${l.fonct === OK ? OK : l.fonct === KO ? KO : '·'}</span>`;
+  const fond = l => l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent';
   const bandeZ = (g, droite, replie, attr) => {
-    const etat = g.lko ? ['#fde3e0', '#8a2d17', '#e9a79c'] : g.done ? ['#e3f2d3', '#27500A', '#97C459'] : ['#e3ecf8', '#0C447C', '#9db8de'];
+    const etat = g.lko ? ['var(--c-fde3e0)', 'var(--c-8a2d17)', 'var(--c-e9a79c)'] : g.done ? ['var(--c-e3f2d3)', 'var(--c-27500a)', 'var(--c-97c459)'] : ['var(--c-e3ecf8)', 'var(--m2t)', 'var(--c-9db8de)'];
     return `<div ${attr || ''} style="margin:8px 0 0;padding:5px 10px;background:${etat[0]};color:${etat[1]};border:1px solid ${etat[2]};border-radius:${replie ? '8px' : '8px 8px 0 0'};font-weight:700;font-size:13px;display:flex;justify-content:space-between;gap:8px"><span>${g.z ? 'Zone ' + esc(g.z) : '(sans zone)'}</span><span style="white-space:nowrap">${droite || ''}</span></div>`;
   };
   // une rangée de trois champs : vitesse, A mini, A maxi (PV ou GV)
   const rangee = (i, l, p, gros) => {
     const ks = [p + 'v', p + 'min', p + 'max'], ph = ['m/s', 'A mini', 'A maxi'];
     const av = l.avant || {}, a1 = ks.filter(k => !vide(av[k]) && String(l[k]) === '');
-    const idem = a1.length ? `<button type="button" data-act="idemRang" data-i="${i}" data-p="${p}" style="flex:0 0 auto;width:34px;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C" title="Reprendre l'an passé">=</button>` : '';
-    return `<div style="display:flex;align-items:flex-end;gap:5px;margin-top:${gros ? 8 : 4}px"><span style="flex:0 0 auto;width:${gros ? 34 : 28}px;font-weight:800;font-size:${gros ? 16 : 14}px;color:#0C447C;padding-bottom:${gros ? 14 : 10}px">${p.toUpperCase()}</span>` +
-      ks.map((k, n) => `<div style="flex:1;min-width:0">${gros ? `<div style="font-size:12px;color:#555">${['Vitesse (m/s)', 'A mini', 'A maxi'][n]}</div>` : ''}<input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-li="${i}" data-rule="1" value="${esc(l[k])}" placeholder="${esc(!vide(av[k]) ? String(av[k]).replace('.', ',') : ph[n])}" aria-label="${p.toUpperCase()} ${ph[n]}" style="width:100%;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0 2px;text-align:center;font-size:${gros ? 22 : 17}px;font-weight:700;border-radius:8px"></div>`).join('') + idem + `</div>`;
+    const idem = a1.length ? `<button type="button" data-act="idemRang" data-i="${i}" data-p="${p}" style="flex:0 0 auto;width:34px;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:var(--pap);color:var(--m2t);border:1px solid var(--m2t)" title="Reprendre l'an passé">=</button>` : '';
+    return `<div style="display:flex;align-items:flex-end;gap:5px;margin-top:${gros ? 8 : 4}px"><span style="flex:0 0 auto;width:${gros ? 34 : 28}px;font-weight:800;font-size:${gros ? 16 : 14}px;color:var(--m2t);padding-bottom:${gros ? 14 : 10}px">${p.toUpperCase()}</span>` +
+      ks.map((k, n) => `<div style="flex:1;min-width:0">${gros ? `<div style="font-size:12px;color:var(--c-555)">${['Vitesse (m/s)', 'A mini', 'A maxi'][n]}</div>` : ''}<input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-li="${i}" data-rule="1" value="${esc(l[k])}" placeholder="${esc(!vide(av[k]) ? String(av[k]).replace('.', ',') : ph[n])}" aria-label="${p.toUpperCase()} ${ph[n]}" style="width:100%;min-height:0;height:${gros ? 50 : 40}px;margin:0;padding:0 2px;text-align:center;font-size:${gros ? 22 : 17}px;font-weight:700;border-radius:8px"></div>`).join('') + idem + `</div>`;
   };
   const barre = l => {
     const d = debit66(l), t = nb64(l.theo); if (!t || d === null) return '';
     const p = Math.min(100, Math.round(d / t * 100));
-    return `<div style="display:flex;align-items:center;gap:6px;margin-top:5px"><div style="flex:1;height:7px;background:#dde1e6;border-radius:4px;overflow:hidden"><div style="height:100%;width:${p}%;background:${d < t ? '#e24b4a' : '#97C459'}"></div></div><span style="font-size:11px;color:#555;white-space:nowrap">${Math.round(d)} / ${num(l.theo)} m³/h</span></div>`;
+    return `<div style="display:flex;align-items:center;gap:6px;margin-top:5px"><div style="flex:1;height:7px;background:var(--c-dde1e6);border-radius:4px;overflow:hidden"><div style="height:100%;width:${p}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div><span style="font-size:11px;color:var(--c-555);white-space:nowrap">${Math.round(d)} / ${num(l.theo)} m³/h</span></div>`;
   };
   const dimTxt = l => String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
   const ligne = (i, j) => {
-    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(l.obs)}</div>` : '';
-    return `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${fond(l)}"><div style="display:flex;align-items:center;gap:8px"><button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;width:auto;text-align:left;padding:0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><div style="font-weight:700;font-size:15px;line-height:1.25">${esc(SCHEMAS['66'].titre(l))}</div><div style="font-size:12px;color:#666">${[dimTxt(l), String(l.theo) !== '' ? 'théo. ' + num(l.theo) : ''].filter(Boolean).join(' · ') || '<span style="color:#b45309">dimensions à saisir (fiche)</span>'}</div></button>${chip(l)}</div>${rangee(i, l, 'pv')}${rangee(i, l, 'gv')}${barre(l)}${obs}</div>`;
+    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
+    return `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}"><div style="display:flex;align-items:center;gap:8px"><button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;width:auto;text-align:left;padding:0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><div style="font-weight:700;font-size:15px;line-height:1.25">${esc(SCHEMAS['66'].titre(l))}</div><div style="font-size:12px;color:var(--c-666)">${[dimTxt(l), String(l.theo) !== '' ? 'théo. ' + num(l.theo) : ''].filter(Boolean).join(' · ') || '<span style="color:var(--c-b45309)">dimensions à saisir (fiche)</span>'}</div></button>${chip(l)}</div>${rangee(i, l, 'pv')}${rangee(i, l, 'gv')}${barre(l)}${obs}</div>`;
   };
   let h = '';
   if (vue === 'B') {
@@ -874,12 +889,12 @@ function vue66(ls, f, vue) {
   const g = gs.find(x => x.idx.includes(i)), d = debit66(l), t = nb64(l.theo);
   h += nav('Équipement', app.zc, vis.length);
   if (g) h += bandeZ(g, '');
-  h += `<div style="background:${fond(l) === 'transparent' ? '#fff' : fond(l)};border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(SCHEMAS['66'].titre(l))}</div></div>${chip(l)}</div>`;
+  h += `<div style="background:${fond(l) === 'transparent' ? 'var(--pap)' : fond(l)};border:1px solid var(--c-c8ccd2);border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(SCHEMAS['66'].titre(l))}</div></div>${chip(l)}</div>`;
   h += rangee(i, l, 'pv', true) + rangee(i, l, 'gv', true);
-  h += dimTxt(l) ? `<div style="margin-top:10px;font-size:14px;color:#555">Bouche : <b>${esc(dimTxt(l))}</b></div>` : `<div style="margin-top:10px;font-size:14px;color:#b45309">Dimensions de la bouche à saisir dans la fiche complète</div>`;
+  h += dimTxt(l) ? `<div style="margin-top:10px;font-size:14px;color:var(--c-555)">Bouche : <b>${esc(dimTxt(l))}</b></div>` : `<div style="margin-top:10px;font-size:14px;color:var(--c-b45309)">Dimensions de la bouche à saisir dans la fiche complète</div>`;
   h += `<div style="margin-top:8px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${t === null ? 'théorique à saisir (fiche)' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
-  if (t && d !== null) h += `<div style="height:8px;background:#dde1e6;border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.round(d / t * 100))}%;background:${d < t ? '#e24b4a' : '#97C459'}"></div></div>`;
-  if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:#a32d2d;font-weight:700">${KO} ${esc(l.obs)}</div>`;
+  if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.round(d / t * 100))}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
+  if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
   h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
   if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
   return h;
@@ -908,7 +923,7 @@ function viewLignes() {
     else g.idx.push(i);
     if (l.fonct === '') nbVides++;
   });
-  const bq = (i, v, on, cls) => `<button type="button" data-act="${v}" data-i="${i}" style="flex:0 0 auto;min-width:42px;padding:7px 0;margin:0;border-radius:8px;font-size:16px;border:1px solid ${on ? (cls === 'v' ? '#97C459' : '#F09595') : 'var(--line,#c8ccd2)'};background:${on ? (cls === 'v' ? '#EAF3DE' : '#FCEBEB') : '#fff'};color:${on ? (cls === 'v' ? '#27500A' : '#791F1F') : '#555'}">${cls === 'v' ? OK : KO}</button>`;
+  const bq = (i, v, on, cls) => `<button type="button" data-act="${v}" data-i="${i}" style="flex:0 0 auto;min-width:42px;padding:7px 0;margin:0;border-radius:8px;font-size:16px;border:1px solid ${on ? (cls === 'v' ? 'var(--c-97c459)' : 'var(--c-f09595)') : 'var(--line,var(--c-c8ccd2))'};background:${on ? (cls === 'v' ? 'var(--c-eaf3de)' : 'var(--c-fcebeb)') : 'var(--pap)'};color:${on ? (cls === 'v' ? 'var(--c-27500a)' : 'var(--c-791f1f)') : 'var(--c-555)'}">${cls === 'v' ? OK : KO}</button>`;
   let vue = vueDe(d.prest);   // présentation choisie pour ce formulaire (Réglages)
   let aff = groupes;
   if ((d.prest === '28' || d.prest === '27') && 'BCDE'.includes(vue)) { h += vue28(ls, f, vue, bq, d.prest); aff = []; }
@@ -927,27 +942,27 @@ function viewLignes() {
     if (S.zoneKeys) {
       if (l0.bat !== derBat) {   // le bâtiment n'est écrit qu'une fois : un bandeau à chaque changement de bâtiment
         derBat = l0.bat;
-        h += `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(l0.bat || '(bâtiment non renseigné)')}</div>`;
+        h += `<div style="margin:18px 0 0;padding:8px 12px;background:var(--band);color:var(--bandtxt);border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid var(--bandf)">🏢 ${esc(l0.bat || '(bâtiment non renseigné)')}</div>`;
       }
       if (vue === 'A') {   // 63/65 présentation A : chaque équipement sur 3 lignes, sans bandeau de zone
-        h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-radius:10px;overflow:hidden;margin-top:8px">`;
+        h += `<div style="background:var(--c-f4f6f9);border:1px solid var(--c-c8ccd2);border-radius:10px;overflow:hidden;margin-top:8px">`;
         g.idx.forEach((i, j) => {
           const l = ls[i], nb = String(l.ident || '');
           const titre = [l.empl, l.zone !== '' ? 'zone ' + l.zone : ''].filter(x => x !== '' && x != null).join(' · ') || '(emplacement non renseigné)';
           const marq = [l.marque, l.modele].filter(Boolean).join(' · ');
           const puces = d.prest === '63' ? [] : S.cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => `${l[c.k]} ${c.l.toLowerCase()}`);
-          const pu = (d.prest === '63' ? qtes63(l) : '') + puces.map(p => `<span style="display:inline-block;background:#fff;border:1px solid #c8ccd2;border-radius:999px;padding:1px 7px;margin:2px 3px 0 0;font-size:12px;color:#555;white-space:nowrap">${esc(p)}</span>`).join('') + battL(l);
-          const bdg = `<div style="flex:0 0 auto;min-width:48px;max-width:92px;text-align:center;padding:11px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 17 : nb.length <= 6 ? 15 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`;
-          h += `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:5px">${esc(titre)}</div><div style="display:flex;align-items:center;gap:8px">${bdg}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-size:13px;color:#222">${esc(marq || '(marque / modèle non renseignés)')}</div><div>${pu}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
+          const pu = (d.prest === '63' ? qtes63(l) : '') + puces.map(p => `<span style="display:inline-block;background:var(--pap);border:1px solid var(--c-c8ccd2);border-radius:999px;padding:1px 7px;margin:2px 3px 0 0;font-size:12px;color:var(--c-555);white-space:nowrap">${esc(p)}</span>`).join('') + battL(l);
+          const bdg = `<div style="flex:0 0 auto;min-width:48px;max-width:92px;text-align:center;padding:11px 5px;border-radius:8px;background:${nb ? 'var(--m2)' : 'var(--c-d9dee6)'};color:${nb ? '#fff' : 'var(--c-777)'};font-weight:800;font-size:${nb.length <= 4 ? 17 : nb.length <= 6 ? 15 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`;
+          h += `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent'}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:5px">${esc(titre)}</div><div style="display:flex;align-items:center;gap:8px">${bdg}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-size:13px;color:var(--c-222)">${esc(marq || '(marque / modèle non renseignés)')}</div><div>${pu}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
         });
         h += `</div>`;
         return;
       }
       const nom = [l0.empl, l0.zone !== '' ? 'zone ' + l0.zone : ''].filter(x => x !== '' && x != null).join(' · ') || '(zone sans nom)';
-      const idb = l0.ident !== '' && l0.ident != null ? `<span style="flex:0 0 auto;background:#0C447C;color:#fff;border-radius:7px;padding:4px 8px;font-weight:800;font-size:${String(l0.ident).length <= 6 ? 17 : 13}px;overflow-wrap:anywhere;max-width:96px;text-align:center;line-height:1.1">${esc(l0.ident)}</span>` : '';
+      const idb = l0.ident !== '' && l0.ident != null ? `<span style="flex:0 0 auto;background:var(--m2);color:#fff;border-radius:7px;padding:4px 8px;font-weight:800;font-size:${String(l0.ident).length <= 6 ? 17 : 13}px;overflow-wrap:anywhere;max-width:96px;text-align:center;line-height:1.1">${esc(l0.ident)}</span>` : '';
       const fini = ok + ko === n;
       replie = vue === 'B' && (app.plie && app.plie[g.idx[0]] !== undefined ? app.plie[g.idx[0]] : (fini && !ko));
-      const [fond, texte, bord] = fini ? (ko ? ['#fde3e0', '#8a2d17', '#e9a79c'] : ['#e3f2d3', '#27500A', '#97C459']) : ['#e3ecf8', '#0C447C', '#9db8de'];
+      const [fond, texte, bord] = fini ? (ko ? ['var(--c-fde3e0)', 'var(--c-8a2d17)', 'var(--c-e9a79c)'] : ['var(--c-e3f2d3)', 'var(--c-27500a)', 'var(--c-97c459)']) : ['var(--c-e3ecf8)', 'var(--m2t)', 'var(--c-9db8de)'];
       h += `<div ${vue === 'B' ? `data-act="plie" data-i="${g.idx[0]}"` : ''} style="margin:10px 0 0;padding:7px 10px;background:${fond};color:${texte};border:1px solid ${bord};border-radius:${replie ? '10px' : '10px 10px 0 0'};font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px">${idb}<span style="flex:1;min-width:0">${d.prest === '63' && l0.empl && l0.zone !== '' ? `<span style="display:block;line-height:1.25">${esc(l0.empl)}</span><span style="display:block;font-weight:600;font-size:14px;line-height:1.25">zone ${esc(l0.zone)}</span>` : esc(nom)}</span><span style="font-weight:600;white-space:nowrap">${ok + ko}/${n}${fini ? (ko ? ' ✘' : ' ✔') : ''}${vue === 'B' ? (replie ? ' ▾' : ' ▴') : ''}</span></div>`;
     }
     if (replie) return;
@@ -961,19 +976,19 @@ function viewLignes() {
       return;
     }
     if (bd64[g.idx[0]]) h += bd64[g.idx[0]];
-    h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;${S.zoneKeys || bd64[g.idx[0]] ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:10px'};overflow:hidden">`;
+    h += `<div style="background:var(--c-f4f6f9);border:1px solid var(--c-c8ccd2);${S.zoneKeys || bd64[g.idx[0]] ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:10px'};overflow:hidden">`;
     g.idx.forEach((i, j) => {
       const l = ls[i];
-      if (j && bd64[i]) h += `</div>${bd64[i]}<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 10px 10px;overflow:hidden">`;
+      if (j && bd64[i]) h += `</div>${bd64[i]}<div style="background:var(--c-f4f6f9);border:1px solid var(--c-c8ccd2);border-top:0;border-radius:0 0 10px 10px;overflow:hidden">`;
       const nb = S.num && !S.zoneKeys ? String(S.num(l) || '') : null;   // n° d'étiquette / d'identification bien visible à gauche
-      const badge = nb === null ? '' : `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere;white-space:normal">${nb ? esc(nb) : '—'}</div>`;
+      const badge = nb === null ? '' : `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? 'var(--m2)' : 'var(--c-d9dee6)'};color:${nb ? '#fff' : 'var(--c-777)'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere;white-space:normal">${nb ? esc(nb) : '—'}</div>`;
       if (d.prest === '64' || d.prest === '27') {   // titre sur toute la largeur, au-dessus de l'étiquette
-        h += `<div style="padding:6px 6px 5px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}"><button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;min-height:0;text-align:left;background:none;border:0;border-radius:0;padding:0;margin:0 0 4px;font:inherit;color:inherit"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${esc(S.titre(l))}${d.prest === '27' ? ` <span style="font-weight:400;color:#555">${esc(S.sous(l))}</span>` : ''}</span></button><div style="display:flex;align-items:center;gap:8px">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '27' ? bloc27(l) : `<span style="display:block;font-size:12px;color:#666">${esc(S.detail(l))}</span>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
+        h += `<div style="padding:6px 6px 5px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent'}"><button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;min-height:0;text-align:left;background:none;border:0;border-radius:0;padding:0;margin:0 0 4px;font:inherit;color:inherit"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${esc(S.titre(l))}${d.prest === '27' ? ` <span style="font-weight:400;color:var(--c-555)">${esc(S.sous(l))}</span>` : ''}</span></button><div style="display:flex;align-items:center;gap:8px">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '27' ? bloc27(l) : `<span style="display:block;font-size:12px;color:var(--c-666)">${esc(S.detail(l))}</span>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
         return;
       }
-      h += `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '63' ? mat63(l) : S.zoneKeys ? `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.detail(l) || '(matériel non renseigné)')}</div>${battL(l)}` : `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.titre(l))} <span style="font-weight:400;color:#555">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
+      h += `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent'}">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '63' ? mat63(l) : S.zoneKeys ? `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.detail(l) || '(matériel non renseigné)')}</div>${battL(l)}` : `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.titre(l))} <span style="font-weight:400;color:var(--c-555)">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:var(--c-666);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
     });
-    if (S.zoneKeys && n > 1 && ok + ko < n) h += `<div style="padding:5px 6px;border-top:1px solid #dde1e6"><button type="button" data-act="okZone" data-i="${g.idx[0]}" style="width:100%;margin:0;padding:7px;border-radius:8px;border:1px solid #97C459;background:#fff;color:#27500A;font-size:14px">${OK} Toute la zone RAS</button></div>`;
+    if (S.zoneKeys && n > 1 && ok + ko < n) h += `<div style="padding:5px 6px;border-top:1px solid var(--c-dde1e6)"><button type="button" data-act="okZone" data-i="${g.idx[0]}" style="width:100%;margin:0;padding:7px;border-radius:8px;border:1px solid var(--c-97c459);background:var(--pap);color:var(--c-27500a);font-size:14px">${OK} Toute la zone RAS</button></div>`;
     h += `</div>`;
     if (vue === 'C') h += `<button type="button" class="btn" data-act="okZone" data-next="1" data-i="${g.idx[0]}" style="margin-top:10px">${OK} Valider la zone et passer à la suivante ›</button>`;
   });
@@ -995,7 +1010,7 @@ function affDate(t, v) {
 function avantL(l, k, unite) {
   const a = l.avant && l.avant[k];
   if (a == null || String(a) === '' || String(l[k]) !== '') return '';
-  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:3px 0 6px;font-size:13px;color:#888;max-width:100%"><span style="flex:1 1 auto;min-width:0">Année passée : <b>${esc(String(a).replace('.', ','))}</b>${unite ? ' ' + unite : ''}</span><button type="button" class="btn sec small" data-act="idemL" data-f="${k}" style="flex:0 0 auto;width:auto;margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
+  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:3px 0 6px;font-size:13px;color:var(--c-888);max-width:100%"><span style="flex:1 1 auto;min-width:0">Année passée : <b>${esc(String(a).replace('.', ','))}</b>${unite ? ' ' + unite : ''}</span><button type="button" class="btn sec small" data-act="idemL" data-f="${k}" style="flex:0 0 auto;width:auto;margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
 }
 function champHTML(P, l, c, L) {
   const a = `data-s="l" data-f="${c.k}"`;
@@ -1052,7 +1067,7 @@ function viewLigne() {
       const sans = Object.assign({}, l, { avant: {} }), p = g.t.startsWith('Petite') ? 'pv' : 'gv';
       h += `<div class="fl w" style="display:flex;gap:8px">${cles.map(c => `<div style="flex:1;min-width:0">${champHTML(P, sans, Object.assign({}, c, { l: c.s || c.l }), L)}</div>`).join('')}</div>`;
       const av = l.avant || {}, vals = cles.map(c => !vide(av[c.k]) && String(l[c.k]) === '' ? String(av[c.k]).replace('.', ',') : null);
-      if (vals.some(x => x !== null)) h += `<div class="fl w" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:#888"><span style="flex:1 1 auto;min-width:0">Année passée : <b>${vals.map(x => x === null ? '—' : esc(x)).join(' · ')}</b></span><button type="button" class="btn sec small" data-act="idemRang" data-i="${app.zi}" data-p="${p}" style="flex:0 0 auto;width:auto;margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
+      if (vals.some(x => x !== null)) h += `<div class="fl w" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--c-888)"><span style="flex:1 1 auto;min-width:0">Année passée : <b>${vals.map(x => x === null ? '—' : esc(x)).join(' · ')}</b></span><button type="button" class="btn sec small" data-act="idemRang" data-i="${app.zi}" data-p="${p}" style="flex:0 0 auto;width:auto;margin:0;padding:2px 10px;min-height:0">Identique</button></div>`;
     } else if (P === '66' && /^(Bouche|Débit)/.test(g.t)) {
       h += `<div class="fl w" style="display:flex;gap:8px">${cles.map(c => `<div style="flex:1;min-width:0">${champHTML(P, l, Object.assign({}, c, { l: c.s || c.l }), L)}</div>`).join('')}</div>`;
     } else if (P === '64' && g.t === 'Bouche') {   // vitesse seule, puis largeur / hauteur / diametre sur une seule ligne
@@ -1065,7 +1080,7 @@ function viewLigne() {
     (g.k2 || []).forEach(k => { const c = S.cols.find(x => x.k === k); h += fl(c); });
     h += `</div>`;
   });
-  if (tot64) { const dt = debit64(l); h += `<div class="card fiche"><div class="kv"><span>Somme des débits de la zone (m³/h)</span><b>${dt === null ? '—' : Math.round(dt)}</b></div><div style="font-size:12px;color:#666;margin-top:4px">Les bouches de cette zone ne sont plus comparées une à une : seul ce total l'est, au débit théorique commun saisi ci-dessus.</div></div>`; }
+  if (tot64) { const dt = debit64(l); h += `<div class="card fiche"><div class="kv"><span>Somme des débits de la zone (m³/h)</span><b>${dt === null ? '—' : Math.round(dt)}</b></div><div style="font-size:12px;color:var(--c-666);margin-top:4px">Les bouches de cette zone ne sont plus comparées une à une : seul ce total l'est, au débit théorique commun saisi ci-dessus.</div></div>`; }
   else if (P === '64' && !mot64 && String(l.zone || '').trim() && !total64(l).tot) h += `<button class="btn sec" data-act="addTotal64">∑ Ajouter un total de zone (un seul débit théorique pour la zone)</button>`;
   if (S.zoneKeys) h += `<button class="btn" data-act="addEq">+ Autre matériel dans la même zone</button>`;
   h += `<button class="btn sec" data-act="dupLig">⧉ Dupliquer cette ligne</button><button class="btn ko" data-act="delLig">Supprimer cette ligne</button>`;
@@ -1160,8 +1175,8 @@ function majSugg(el) {
   }
   if (!items.length || (items.length === 1 && norm(items[0][0]) === t)) return;
   const box = document.createElement('div'); box.id = 'sugg';
-  box.style.cssText = 'max-height:210px;overflow:auto;border:2px solid #0a3a8f;border-radius:10px;background:#fff;margin:3px 0 6px;box-shadow:0 4px 10px rgba(0,0,0,.18)';
-  box.innerHTML = items.slice(0, 40).map(([v, x], i) => `<div data-sg="${i}" style="padding:9px 12px;border-top:${i ? 1 : 0}px solid #e3e7ee;font-size:16px"><b>${esc(v)}</b>${x ? ` <span style="color:#666;font-size:13px">${esc(x)}</span>` : ''}</div>`).join('') + (items.length > 40 ? `<div style="padding:6px 12px;color:#666;font-size:13px">… ${items.length - 40} autres : continuez à taper</div>` : '');
+  box.style.cssText = 'max-height:210px;overflow:auto;border:2px solid var(--bleut);border-radius:10px;background:var(--pap);margin:3px 0 6px;box-shadow:0 4px 10px rgba(0,0,0,.18)';
+  box.innerHTML = items.slice(0, 40).map(([v, x], i) => `<div data-sg="${i}" style="padding:9px 12px;border-top:${i ? 1 : 0}px solid var(--c-e3e7ee);font-size:16px"><b>${esc(v)}</b>${x ? ` <span style="color:var(--c-666);font-size:13px">${esc(x)}</span>` : ''}</div>`).join('') + (items.length > 40 ? `<div style="padding:6px 12px;color:var(--c-666);font-size:13px">… ${items.length - 40} autres : continuez à taper</div>` : '');
   box._items = items;
   el.closest('.row').insertAdjacentElement('afterend', box);
   box.addEventListener('pointerdown', e => {
@@ -1674,7 +1689,7 @@ SCHEMAS['66'] = {
     { t: 'Petite vitesse (PV)', k: ['pvv', 'pvmin', 'pvmax'] },
     { t: 'Grande vitesse (GV)', k: ['gvv', 'gvmin', 'gvmax'] },
     { t: 'Bouche', k: ['larg', 'haut', 'diam'], calc: l => { const s = surface66(l), d = debit66(l); return `<div class="kv"><span>Surface (m²)</span><b>${s === null ? '—' : s.toFixed(3)}</b></div><div class="kv"><span>Débit (m³/h)</span><b>${d === null ? '—' : Math.round(d)}</b></div>`; } },
-    { t: 'Débit théorique', k: ['places', 'theo'], calc: l => { const e = (app.dossier && app.dossier.saisie.entete) || {}; const b = t => `<button type="button" data-act="typeBat66" data-v="${t}" style="flex:1;margin:0;padding:11px 4px;border-radius:8px;font-size:15px;font-weight:700;border:2px solid ${e.typeBat === t ? '#0C447C' : '#c8ccd2'};background:${e.typeBat === t ? '#e3ecf8' : '#fff'};color:#222">${t} · ${TAUX66[t]} m³/h par place</button>`; return `<div style="font-size:13px;color:#555;margin-bottom:4px">Type de bâtiment (pour tout le rapport)</div><div style="display:flex;gap:8px">${b('ERP')}${b('Habitation')}</div>${e.typeBat ? '' : '<div style="font-size:13px;color:#b45309;margin-top:4px">Choisir ERP ou habitation : le débit théorique = places × débit par place.</div>'}`; } },
+    { t: 'Débit théorique', k: ['places', 'theo'], calc: l => { const e = (app.dossier && app.dossier.saisie.entete) || {}; const b = t => `<button type="button" data-act="typeBat66" data-v="${t}" style="flex:1;margin:0;padding:11px 4px;border-radius:8px;font-size:15px;font-weight:700;border:2px solid ${e.typeBat === t ? 'var(--m2t)' : 'var(--c-c8ccd2)'};background:${e.typeBat === t ? 'var(--c-e3ecf8)' : 'var(--pap)'};color:var(--c-222)">${t} · ${TAUX66[t]} m³/h par place</button>`; return `<div style="font-size:13px;color:var(--c-555);margin-bottom:4px">Type de bâtiment (pour tout le rapport)</div><div style="display:flex;gap:8px">${b('ERP')}${b('Habitation')}</div>${e.typeBat ? '' : '<div style="font-size:13px;color:var(--c-b45309);margin-top:4px">Choisir ERP ou habitation : le débit théorique = places × débit par place.</div>'}`; } },
     { t: 'État', k: ['fonct', 'obs'] }
   ],
   titre: l => [l.bat, l.empl].filter(Boolean).join(' — ') || '(sans emplacement)',
@@ -1708,11 +1723,11 @@ const nbDas26 = z => z.das.reduce((s, d) => s + (Number(d.nb) || 0), 0);
 const coffrets26 = z => z.organes.map((o, oi) => ({ o, oi })).filter(x => estCoffret(x.o.type));
 const court26 = t => String(t || 'Organe').replace(/^Coffret co² /, 'Coffret CO₂ ');
 const battKo26 = z => z.organes.some(o => battAlerte(battDe(o)));
-const fond26 = z => z.fonct === OK ? '#f1f8e8' : z.fonct === KO ? '#fdeeee' : '#fff';
-const badge26 = z => { const nb = String(z.etiq || ''); return `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : 12}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
-const titre26 = z => esc(z.empl || '(sans emplacement)') + (z.zone !== '' && z.zone != null ? ` <span style="font-weight:400;color:#555">zone ${esc(z.zone)}</span>` : '');
-const band26 = b => `<div style="margin:18px 0 0;padding:8px 12px;background:#06255e;color:#fff;border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid #ff8a00">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
-const COUL26 = { o: ['#fff3cd', '#e5c76b', '#6b5200'], d: ['#dff3ff', '#8cc7e8', '#0a4a6b'], a: ['#e8f5e0', '#b5d99c', '#27500A'], w: ['#fde3e0', '#e9a79c', '#8a2d17'], n: ['#fff', '#c8ccd2', '#555'] };
+const fond26 = z => z.fonct === OK ? 'var(--c-f1f8e8)' : z.fonct === KO ? 'var(--c-fdeeee)' : 'var(--pap)';
+const badge26 = z => { const nb = String(z.etiq || ''); return `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? 'var(--m2)' : 'var(--c-d9dee6)'};color:${nb ? '#fff' : 'var(--c-777)'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : 12}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`; };
+const titre26 = z => esc(z.empl || '(sans emplacement)') + (z.zone !== '' && z.zone != null ? ` <span style="font-weight:400;color:var(--c-555)">zone ${esc(z.zone)}</span>` : '');
+const band26 = b => `<div style="margin:18px 0 0;padding:8px 12px;background:var(--band);color:var(--bandtxt);border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid var(--bandf)">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
+const COUL26 = { o: ['var(--c-fff3cd)', 'var(--c-e5c76b)', 'var(--c-6b5200)'], d: ['var(--c-dff3ff)', 'var(--c-8cc7e8)', 'var(--c-0a4a6b)'], a: ['var(--c-e8f5e0)', 'var(--c-b5d99c)', 'var(--c-27500a)'], w: ['var(--c-fde3e0)', 'var(--c-e9a79c)', 'var(--c-8a2d17)'], n: ['var(--pap)', 'var(--c-c8ccd2)', 'var(--c-555)'] };
 const past26 = (t, k) => { const [f, b, c] = COUL26[k || 'n']; return `<span style="display:inline-block;border:1px solid ${b};background:${f};color:${c};border-radius:999px;padding:1px 8px;margin:3px 4px 0 0;font-size:12px;font-weight:700">${t}</span>`; };
 function pastilles26(z, dates) {   // dates : la date des batteries est écrite dans la pastille de l'organe
   let h = '';
@@ -1722,33 +1737,33 @@ function pastilles26(z, dates) {   // dates : la date des batteries est écrite 
   if (!z.organes.length && !nbDas26(z)) h += past26('à renseigner', 'n');
   return h;
 }
-const q26 = (i, z) => ['✔', '✘'].map(v => { const on = z.fonct === v, ok = v === OK; return `<button type="button" data-act="q26" data-i="${i}" data-v="${v}" style="flex:0 0 auto;min-width:42px;min-height:0;padding:7px 0;margin:0;border-radius:8px;font-size:16px;font-weight:400;border:1px solid ${on ? (ok ? '#97C459' : '#F09595') : '#c8ccd2'};background:${on ? (ok ? '#EAF3DE' : '#FCEBEB') : '#fff'};color:${on ? (ok ? '#27500A' : '#791F1F') : '#555'}">${v}</button>`; }).join('');
+const q26 = (i, z) => ['✔', '✘'].map(v => { const on = z.fonct === v, ok = v === OK; return `<button type="button" data-act="q26" data-i="${i}" data-v="${v}" style="flex:0 0 auto;min-width:42px;min-height:0;padding:7px 0;margin:0;border-radius:8px;font-size:16px;font-weight:400;border:1px solid ${on ? (ok ? 'var(--c-97c459)' : 'var(--c-f09595)') : 'var(--c-c8ccd2)'};background:${on ? (ok ? 'var(--c-eaf3de)' : 'var(--c-fcebeb)') : 'var(--pap)'};color:${on ? (ok ? 'var(--c-27500a)' : 'var(--c-791f1f)') : 'var(--c-555)'}">${v}</button>`; }).join('');
 // R2, colonne de droite : la pression de chaque coffret (l'an passé en gris, « = » pour la reprendre), au-dessus de ✔ / ✘
 function pression26(i, z) {
   const cs = coffrets26(z);
   return cs.map(x => {
     const av = vide(x.o.avant) ? '' : String(x.o.avant).replace('.', ',');
     const actif = av && vide(x.o.pression);   // toujours affiché ; pâle quand il n'y a rien à reprendre (pas de valeur l'an passé, ou pression déjà saisie)
-    const idem = `<button type="button" data-act="idem26" data-i="${i}" data-oi="${x.oi}" title="${av ? 'Reprendre ' + esc(av) + ' bar' : 'Pas de pression l\'an passé'}"${actif ? '' : ' disabled'} style="opacity:${actif ? 1 : 0.3};flex:0 0 auto;width:32px;min-height:0;height:40px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C">=</button>`;
-    return `<div style="margin-bottom:6px"><div style="font-size:11px;line-height:1.2;color:#555;text-align:center;margin-bottom:2px">${cs.length > 1 ? esc(court26(x.o.type)) + (x.o.empl ? ' · ' + esc(x.o.empl) : '') : 'Pression (bar)'}</div><div style="display:flex;gap:4px"><input type="text" inputmode="decimal" data-pz="${i}" data-oi="${x.oi}" value="${esc(x.o.pression)}" placeholder="${esc(av || 'bar')}" aria-label="Pression (bar)" style="flex:1;min-width:0;width:100%;min-height:0;height:40px;font-size:18px;font-weight:700;text-align:center;border:2px solid #0C447C;border-radius:8px;padding:0 2px;margin:0;background:#fff">${idem}</div></div>`;
+    const idem = `<button type="button" data-act="idem26" data-i="${i}" data-oi="${x.oi}" title="${av ? 'Reprendre ' + esc(av) + ' bar' : 'Pas de pression l\'an passé'}"${actif ? '' : ' disabled'} style="opacity:${actif ? 1 : 0.3};flex:0 0 auto;width:32px;min-height:0;height:40px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:var(--pap);color:var(--m2t);border:1px solid var(--m2t)">=</button>`;
+    return `<div style="margin-bottom:6px"><div style="font-size:11px;line-height:1.2;color:var(--c-555);text-align:center;margin-bottom:2px">${cs.length > 1 ? esc(court26(x.o.type)) + (x.o.empl ? ' · ' + esc(x.o.empl) : '') : 'Pression (bar)'}</div><div style="display:flex;gap:4px"><input type="text" inputmode="decimal" data-pz="${i}" data-oi="${x.oi}" value="${esc(x.o.pression)}" placeholder="${esc(av || 'bar')}" aria-label="Pression (bar)" style="flex:1;min-width:0;width:100%;min-height:0;height:40px;font-size:18px;font-weight:700;text-align:center;border:2px solid var(--m2t);border-radius:8px;padding:0 2px;margin:0;background:var(--pap)">${idem}</div></div>`;
   }).join('');
 }
 // L1, L2, L3 : pression de service en simple information (celle de la visite, sinon celle de l'an passé en gris)
 function pressionInfo26(z) {
   const cs = coffrets26(z); if (!cs.length) return '';
   const v = x => String(x).replace('.', ',').replace(/\s*bars?$/i, '');
-  return `<div style="text-align:center;margin-bottom:4px;line-height:1.25"><div style="font-size:11px;color:#555">Pression</div>` + cs.map(x => {
-    const ici = !vide(x.o.pression), an = !ici && !vide(x.o.avant), nom = cs.length > 1 ? `<span style="font-size:11px;font-weight:400;color:#555">${esc(String(x.o.type).replace(/^Coffret( co²)? ?/i, ''))} </span>` : '';
-    return `<div>${nom}<span style="font-size:15px;font-weight:${ici ? 800 : 600};color:${ici ? '#0C447C' : '#888'}">${ici ? esc(v(x.o.pression)) + ' bar' : an ? esc(v(x.o.avant)) + ' bar' : '—'}</span>${an ? '<div style="font-size:10px;color:#888">an passé</div>' : ''}</div>`;
+  return `<div style="text-align:center;margin-bottom:4px;line-height:1.25"><div style="font-size:11px;color:var(--c-555)">Pression</div>` + cs.map(x => {
+    const ici = !vide(x.o.pression), an = !ici && !vide(x.o.avant), nom = cs.length > 1 ? `<span style="font-size:11px;font-weight:400;color:var(--c-555)">${esc(String(x.o.type).replace(/^Coffret( co²)? ?/i, ''))} </span>` : '';
+    return `<div>${nom}<span style="font-size:15px;font-weight:${ici ? 800 : 600};color:${ici ? 'var(--m2t)' : 'var(--c-888)'}">${ici ? esc(v(x.o.pression)) + ' bar' : an ? esc(v(x.o.avant)) + ' bar' : '—'}</span>${an ? '<div style="font-size:10px;color:var(--c-888)">an passé</div>' : ''}</div>`;
   }).join('') + `</div>`;
 }
 function row26(i, z, saisie) {
-  const obs = z.fonct === KO && z.obs ? `<div style="font-size:12px;color:#a32d2d;font-weight:600">${esc(z.obs)}</div>` : '';
+  const obs = z.fonct === KO && z.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(z.obs)}</div>` : '';
   // titre sur toute la largeur ; dessous : étiquette | produits | pression au-dessus de ✔ / ✘ (R2 : à saisir ; L1, L2, L3 : pour information)
   const ouvre = 'data-act="zone" data-i="' + i + '"', nu = 'text-align:left;background:none;border:0;border-radius:0;padding:0;min-height:0;font:inherit;color:inherit';
-  return `<div style="padding:6px 6px 7px 8px;border-top:1px solid #dde1e6;background:${fond26(z)}"><button type="button" ${ouvre} style="display:block;width:100%;margin:0 0 3px;${nu}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${titre26(z)}</span></button><div style="display:flex;align-items:center;gap:8px">${badge26(z)}<button type="button" ${ouvre} style="flex:1;min-width:0;margin:0;${nu}"><div${saisie ? ' style="display:flex;flex-direction:column;align-items:flex-start"' : ''}>${pastilles26(z, true)}</div>${obs}</button><div style="flex:0 0 auto;width:92px">${saisie ? pression26(i, z) : pressionInfo26(z)}<div style="display:flex;justify-content:space-between">${q26(i, z)}</div></div></div></div>`;
+  return `<div style="padding:6px 6px 7px 8px;border-top:1px solid var(--c-dde1e6);background:${fond26(z)}"><button type="button" ${ouvre} style="display:block;width:100%;margin:0 0 3px;${nu}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${titre26(z)}</span></button><div style="display:flex;align-items:center;gap:8px">${badge26(z)}<button type="button" ${ouvre} style="flex:1;min-width:0;margin:0;${nu}"><div${saisie ? ' style="display:flex;flex-direction:column;align-items:flex-start"' : ''}>${pastilles26(z, true)}</div>${obs}</button><div style="flex:0 0 auto;width:92px">${saisie ? pression26(i, z) : pressionInfo26(z)}<div style="display:flex;justify-content:space-between">${q26(i, z)}</div></div></div></div>`;
 }
-const box26 = x => `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0;border-radius:0 0 12px 12px;overflow:hidden">${x}</div>`;
+const box26 = x => `<div style="background:var(--c-f4f6f9);border:1px solid var(--c-c8ccd2);border-top:0;border-radius:0 0 12px 12px;overflow:hidden">${x}</div>`;
 function liste26(vue, f) {
   const zs = app.dossier.saisie.zones, vis = [];
   zs.forEach((z, i) => { const hay = [z.empl, z.etiq, z.zone, z.batiment, z.obs].join(' ').toLowerCase(); if (!f || hay.includes(f)) vis.push(i); });
@@ -1758,10 +1773,10 @@ function liste26(vue, f) {
   if (vue === 'L3') {
     const faits = vis.filter(i => zs[i].fonct !== ''), faire = vis.filter(i => zs[i].fonct === '');
     const ong = app.ong26 === 'faits' ? 'faits' : 'faire', liste = ong === 'faits' ? faits : faire;
-    const tab = (v, t, n) => `<button type="button" data-act="ong26" data-v="${v}" style="flex:1;margin:0;padding:9px;border-radius:8px;font-size:15px;font-weight:700;border:1px solid ${ong === v ? '#97C459' : '#c8ccd2'};background:${ong === v ? '#EAF3DE' : '#fff'};color:${ong === v ? '#27500A' : '#555'}">${t} (${n})</button>`;
+    const tab = (v, t, n) => `<button type="button" data-act="ong26" data-v="${v}" style="flex:1;margin:0;padding:9px;border-radius:8px;font-size:15px;font-weight:700;border:1px solid ${ong === v ? 'var(--c-97c459)' : 'var(--c-c8ccd2)'};background:${ong === v ? 'var(--c-eaf3de)' : 'var(--pap)'};color:${ong === v ? 'var(--c-27500a)' : 'var(--c-555)'}">${t} (${n})</button>`;
     h += `<div style="display:flex;gap:8px;margin-top:10px">${tab('faire', 'À faire', faire.length)}${tab('faits', 'Faits', faits.length)}</div>`;
     if (!liste.length) h += `<div class="muted" style="margin:12px 0">${ong === 'faire' ? '✔ Toutes les zones sont traitées.' : 'Aucune zone traitée pour l\'instant.'}</div>`;
-    else { let der = null; liste.forEach(i => { const b = zs[i].batiment || ''; if (b !== der) { der = b; h += band26(b); } h += `<div style="background:#f4f6f9;border:1px solid #c8ccd2;border-top:0">${row26(i, zs[i], false)}</div>`; }); }
+    else { let der = null; liste.forEach(i => { const b = zs[i].batiment || ''; if (b !== der) { der = b; h += band26(b); } h += `<div style="background:var(--c-f4f6f9);border:1px solid var(--c-c8ccd2);border-top:0">${row26(i, zs[i], false)}</div>`; }); }
     if (faire.length) h += `<button type="button" class="btn" data-act="suiv26" style="margin-top:12px">Zone suivante à faire ›</button>`;
     return h;
   }
@@ -1770,7 +1785,7 @@ function liste26(vue, f) {
     const ok = g.idx.filter(i => zs[i].fonct === OK).length, ko = g.idx.filter(i => zs[i].fonct === KO).length, n = g.idx.length, fini = ok + ko === n;
     if (vue === 'L2') {
       const k = g.bat || '?', replie = app.plie26[k] !== undefined ? app.plie26[k] : (fini && !ko);
-      const [fo, te, bo] = fini ? (ko ? ['#fde3e0', '#8a2d17', '#e9a79c'] : ['#e3f2d3', '#27500A', '#97C459']) : ['#e3ecf8', '#0C447C', '#9db8de'];
+      const [fo, te, bo] = fini ? (ko ? ['var(--c-fde3e0)', 'var(--c-8a2d17)', 'var(--c-e9a79c)'] : ['var(--c-e3f2d3)', 'var(--c-27500a)', 'var(--c-97c459)']) : ['var(--c-e3ecf8)', 'var(--m2t)', 'var(--c-9db8de)'];
       h += `<div data-act="pl26" data-k="${esc(k)}" data-r="${replie ? 1 : 0}" style="margin:14px 0 0;padding:7px 10px;background:${fo};color:${te};border:1px solid ${bo};border-radius:${replie ? '10px' : '10px 10px 0 0'};font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:8px"><span>🏢 ${esc(g.bat || '(bâtiment non renseigné)')}</span><span style="white-space:nowrap">${ok + ko}/${n}${fini ? (ko ? ' ✘' : ' ✔') : ''} ${replie ? '▾' : '▴'}</span></div>`;
       if (!replie) h += box26(g.idx.map(i => row26(i, zs[i], false)).join(''));
     } else {   // L1 et R2
@@ -1781,7 +1796,7 @@ function liste26(vue, f) {
 }
 
 /* ----- fiche d'une zone ----- */
-const chip26 = (t, on, attrs) => `<button type="button" ${attrs} style="min-height:0;padding:8px 12px;margin:0;border-radius:8px;border:1px solid ${on ? '#0C447C' : '#c8ccd2'};background:${on ? '#0C447C' : '#fff'};color:${on ? '#fff' : '#222'};font-weight:600;font-size:15px">${esc(t)}</button>`;
+const chip26 = (t, on, attrs) => `<button type="button" ${attrs} style="min-height:0;padding:8px 12px;margin:0;border-radius:8px;border:1px solid ${on ? 'var(--m2t)' : 'var(--c-c8ccd2)'};background:${on ? 'var(--m2)' : 'var(--pap)'};color:${on ? '#fff' : 'var(--c-222)'};font-weight:600;font-size:15px">${esc(t)}</button>`;
 function locHtml26(z) {
   const a = f => `data-s="z" data-f="${f}"`;
   return `<div class="card"><label class="l" style="margin-top:0">Bâtiment</label><input type="text" ${a('batiment')} value="${esc(z.batiment)}">
@@ -1815,10 +1830,10 @@ function orgHtml26(z, chips) {
 function dasHtml26(z, chips) {
   if (chips) {
     const types = TYPES_DAS.concat(z.das.map(x => x.type).filter(t => t && !TYPES_DAS.includes(t)));
-    const bt = (t, d, s) => `<button type="button" data-act="f3das" data-t="${esc(t)}" data-d="${d}" style="min-width:36px;min-height:0;padding:6px 0;margin:0;border:0;background:transparent;font-size:20px;font-weight:700;color:#27500A">${s}</button>`;
+    const bt = (t, d, s) => `<button type="button" data-act="f3das" data-t="${esc(t)}" data-d="${d}" style="min-width:36px;min-height:0;padding:6px 0;margin:0;border:0;background:transparent;font-size:20px;font-weight:700;color:var(--c-27500a)">${s}</button>`;
     return `<div style="display:flex;flex-wrap:wrap;gap:8px">` + types.map(t => {
       const x = z.das.find(y => y.type === t), n = x ? Number(x.nb) || 0 : 0;
-      return n ? `<span style="display:inline-flex;align-items:center;border:1px solid #97C459;border-radius:8px;background:#EAF3DE;overflow:hidden">${bt(t, -1, '−')}<b style="font-size:15px;padding:0 4px">${esc(t)} ${n}</b>${bt(t, 1, '+')}</span>` : chip26(t, false, `data-act="f3das" data-t="${esc(t)}" data-d="1"`);
+      return n ? `<span style="display:inline-flex;align-items:center;border:1px solid var(--c-97c459);border-radius:8px;background:var(--c-eaf3de);overflow:hidden">${bt(t, -1, '−')}<b style="font-size:15px;padding:0 4px">${esc(t)} ${n}</b>${bt(t, 1, '+')}</span>` : chip26(t, false, `data-act="f3das" data-t="${esc(t)}" data-d="1"`);
     }).join('') + `</div>`;
   }
   let h = '';
@@ -1843,10 +1858,10 @@ function resume26(z) {
   const org = z.organes.length ? z.organes.map(o => esc(court26(o.type)) + (o.empl ? ' (' + esc(o.empl) + ')' : '') + (battDe(o) ? ' ' + pastBatt(o.batt, battAlerte(o.batt)) : '')).join('<br>') : '—';
   const das = z.das.filter(x => Number(x.nb) > 0).map(x => `${esc(x.nb)} ${esc(x.type || 'DAS')}`).join(' · ') || '—';
   const aer = z.aer === OK ? 'oui' + (z.aerEmpl ? ' (' + esc(z.aerEmpl) + ')' : '') : z.aer === KO ? 'non' : '—';
-  return `<div style="background:#f4f6f9;border:1px dashed #b8c0cc;border-radius:8px;padding:7px 10px;margin-top:8px;font-size:14px;line-height:1.5;color:#333">${L('Organes :', org)}${L('DAS :', das)}${L('Aération asservie :', aer)}</div>`;
+  return `<div style="background:var(--c-f4f6f9);border:1px dashed var(--c-b8c0cc);border-radius:8px;padding:7px 10px;margin-top:8px;font-size:14px;line-height:1.5;color:var(--c-333)">${L('Organes :', org)}${L('DAS :', das)}${L('Aération asservie :', aer)}</div>`;
 }
 function r1Html26(z) {
-  let h = `<div class="card"><div style="display:flex;gap:12px;align-items:center">${badge26(z)}<div><div style="font-weight:700;font-size:17px;line-height:1.2">${esc(z.empl || '(sans emplacement)')}</div><div style="color:#555;font-size:13px">${z.zone !== '' ? 'zone ' + esc(z.zone) + ' · ' : ''}${esc(z.batiment || '')}</div></div></div>${resume26(z)}`;
+  let h = `<div class="card"><div style="display:flex;gap:12px;align-items:center">${badge26(z)}<div><div style="font-weight:700;font-size:17px;line-height:1.2">${esc(z.empl || '(sans emplacement)')}</div><div style="color:var(--c-555);font-size:13px">${z.zone !== '' ? 'zone ' + esc(z.zone) + ' · ' : ''}${esc(z.batiment || '')}</div></div></div>${resume26(z)}`;
   coffrets26(z).forEach(x => { h += `<label class="l">Pression de service — ${esc(court26(x.o.type))}${x.o.empl ? ' (' + esc(x.o.empl) + ')' : ''} (bar)</label><input type="text" inputmode="decimal" data-s="o" data-oi="${x.oi}" data-f="pression" value="${esc(x.o.pression)}" style="font-size:22px;font-weight:700;text-align:center">${avantPr(x.o, x.oi)}`; });
   if (!coffrets26(z).length) h += `<div class="muted" style="margin-top:10px">Pas de coffret dans cette zone : rien à mesurer.</div>`;
   h += `<label class="l">Fonctionnel</label>${seg('z', 'fonct', z.fonct)}
@@ -1868,7 +1883,7 @@ function viewZone() {
   if (vue === 'R1') h = r1Html26(z);
   else if (vue === 'F1') {
     app.sec26 = app.sec26 || { org: true, das: true, etat: false };
-    const sec = (k, titre, resu, corps) => { const rep = app.sec26[k]; return `<div style="border:1px solid #c8ccd2;border-radius:10px;margin-top:10px;overflow:hidden"><button type="button" data-act="sec26" data-k="${k}" data-r="${rep ? 1 : 0}" style="display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:8px 12px;border:0;border-radius:0;background:#e3ecf8;color:#0C447C;font-size:16px;font-weight:700;text-align:left"><span>${titre}<br><span style="font-weight:400;font-size:13px;color:#333">${resu}</span></span><span>${rep ? '▾' : '▴'}</span></button>${rep ? '' : `<div style="padding:4px 10px 10px">${corps}</div>`}</div>`; };
+    const sec = (k, titre, resu, corps) => { const rep = app.sec26[k]; return `<div style="border:1px solid var(--c-c8ccd2);border-radius:10px;margin-top:10px;overflow:hidden"><button type="button" data-act="sec26" data-k="${k}" data-r="${rep ? 1 : 0}" style="display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:8px 12px;border:0;border-radius:0;background:var(--c-e3ecf8);color:var(--m2t);font-size:16px;font-weight:700;text-align:left"><span>${titre}<br><span style="font-weight:400;font-size:13px;color:var(--c-333)">${resu}</span></span><span>${rep ? '▾' : '▴'}</span></button>${rep ? '' : `<div style="padding:4px 10px 10px">${corps}</div>`}</div>`; };
     h = locHtml26(z)
       + sec('org', `Organes de commande (${z.organes.length})`, esc(z.organes.map(o => court26(o.type)).join(' · ') || '—'), orgHtml26(z))
       + sec('das', `DAS (${nbDas26(z)})`, esc(z.das.filter(x => Number(x.nb) > 0).map(x => x.nb + ' ' + x.type).join(' · ') || '—'), dasHtml26(z))
@@ -1876,7 +1891,7 @@ function viewZone() {
       + `<button class="btn ko" data-act="delZone">Supprimer cette zone</button>`;
   } else if (vue === 'F2') {
     const st = app.etp26 && app.etp26.zi === app.zi ? app.etp26.n : 0, noms = ['Localisation', 'Organes de commande', 'DAS (désenfumage)', 'Aération et état'];
-    h = `<div style="display:flex;gap:6px;margin-top:10px">${noms.map((x, k) => `<i style="flex:1;height:6px;border-radius:3px;background:${k <= st ? '#0C447C' : '#c8d6ee'}"></i>`).join('')}</div><div style="font-weight:700;font-size:16px;margin-top:6px">Étape ${st + 1} sur 4 — ${noms[st]}</div>`;
+    h = `<div style="display:flex;gap:6px;margin-top:10px">${noms.map((x, k) => `<i style="flex:1;height:6px;border-radius:3px;background:${k <= st ? 'var(--m2)' : 'var(--c-c8d6ee)'}"></i>`).join('')}</div><div style="font-weight:700;font-size:16px;margin-top:6px">Étape ${st + 1} sur 4 — ${noms[st]}</div>`;
     h += [locHtml26(z), orgHtml26(z), dasHtml26(z), etatHtml26(z)][st];
     h += `<div style="display:flex;gap:10px;margin-top:10px"><button type="button" class="btn sec" data-act="etp26" data-d="-1" style="margin:0"${st ? '' : ' disabled'}>‹ Retour</button>` + (st < 3 ? `<button type="button" class="btn" data-act="etp26" data-d="1" style="margin:0">Étape suivante ›</button>` : `<button type="button" class="btn ok" data-act="valz" style="margin:0">✔ Valider la zone ›</button>`) + `</div>`;
   } else {   // F3 : pastilles
@@ -1929,7 +1944,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.24.8';
+const APP_VERSION = '1.25.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2194,7 +2209,7 @@ function zoneVide() { return { batiment: (app.dossier && app.dossier.saisie.ente
 // Pression de l'an passe : lue dans le rapport de l'annee precedente au telechargement (o.avant) ; proposee tant que la case est vide.
 function avantPr(o, oi, i) {
   if (vide(o.avant) || !vide(o.pression)) return '';
-  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 0;font-size:13px;color:#666">Année passée : <b style="color:#333">${esc(o.avant)}</b> bar<button type="button" data-act="idem26" data-i="${i === undefined ? app.zi : i}" data-oi="${oi}" style="width:auto;min-height:0;margin:0;padding:5px 12px;font-size:13px;font-weight:600;border-radius:8px;background:#fff;color:#0C447C;border:1px solid #0C447C">Identique</button></div>`;
+  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 0;font-size:13px;color:var(--c-666)">Année passée : <b style="color:var(--c-333)">${esc(o.avant)}</b> bar<button type="button" data-act="idem26" data-i="${i === undefined ? app.zi : i}" data-oi="${oi}" style="width:auto;min-height:0;margin:0;padding:5px 12px;font-size:13px;font-weight:600;border-radius:8px;background:var(--pap);color:var(--m2t);border:1px solid var(--m2t)">Identique</button></div>`;
 }
 function organeVide() { return { type: '', empl: '', ouv: '', ferm: '', pression: '', dad: '', batt: '' }; }
 
@@ -2490,10 +2505,20 @@ function appliquerTaille() {
 }
 const boutonsTaille = () => TAILLES.map(([k, t, , px]) => `<button type="button" data-tz="${k}" class="${tailleChoisie() === k ? 'on' : ''}"><b style="font-size:${px}px">A</b>${t}</button>`).join('');
 
+/* Couleurs choisies dans les Réglages, propres à chaque appareil. [code, nom, bandeau, filet, fond, bouton] (les 4 dernières : petite vignette du bouton) */
+const COULEURS = [['BL', 'Bleu', '#06255e', '#ff8a00', '#f1f4f9', '#0a3a8f'], ['EP', 'Blanc épuré', '#ffffff', '#d5d9df', '#ffffff', '#1f2937'], ['AN', 'Anthracite', '#23282e', '#ff8a00', '#f4f5f6', '#3a424b'], ['PE', 'Pétrole', '#0b4450', '#f2b134', '#f4f8f8', '#0f5e6e'], ['NU', 'Nuit', '#0b0f14', '#ff9f2e', '#12171d', '#2f6fdb']];
+function couleurChoisie() { const c = LS.get('sdn.couleur'); return COULEURS.some(x => x[0] === c) ? c : 'BL'; }
+function appliquerCouleur() {
+  const c = couleurChoisie(), m = document.querySelector('meta[name="theme-color"]');
+  document.documentElement.setAttribute('data-th', c);
+  if (m) m.setAttribute('content', COULEURS.find(x => x[0] === c)[2]);
+}
+const boutonsCouleur = () => COULEURS.map(([k, t, b, f, d, p]) => `<button type="button" data-tc="${k}" class="${couleurChoisie() === k ? 'on' : ''}"><i style="background:${d}"><u style="background:${b};border-color:${f}"></u><s style="background:${p}"></s></i>${t}</button>`).join('');
+
 function render() {
   if (app.dossier && (app.dossier.prest || '26') === '26') normOrganes(app.dossier);
   const y = window.scrollY;
-  appliquerTaille();
+  appliquerTaille(); appliquerCouleur();
   const bar = $('#bar'); bar.classList.add('hide'); bar.innerHTML = '';
   const v = app.view;
   if (v === 'home' || !app.dossier) viewHome();
@@ -2645,7 +2670,7 @@ function viewZones() {
     const chip = z.fonct === OK ? '<span class="chip ok">✔</span>' : z.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
     const t = (z.empl || '(sans emplacement)');
     const sub = [z.zone !== '' ? 'zone ' + z.zone : ''].filter(Boolean).join(' · ');
-    const pil = z.etiq !== '' && z.etiq != null ? `<span style="display:inline-block;background:#0C447C;color:#fff;border-radius:7px;padding:3px 9px;margin-right:8px;font-weight:800;font-size:${String(z.etiq).length <= 6 ? 17 : 13}px;vertical-align:1px">${esc(z.etiq)}</span>` : '';
+    const pil = z.etiq !== '' && z.etiq != null ? `<span style="display:inline-block;background:var(--m2);color:#fff;border-radius:7px;padding:3px 9px;margin-right:8px;font-weight:800;font-size:${String(z.etiq).length <= 6 ? 17 : 13}px;vertical-align:1px">${esc(z.etiq)}</span>` : '';
     h += `<button class="card zcard ${z.fonct === OK ? 'zok' : z.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}"><div class="zt">${pil}${esc(t)} <span>${esc(sub)}</span></div><div class="zs">${esc(resumeZone(z))}${z.organes.some(battDe) ? '<br>' + z.organes.filter(battDe).map(o => pastBatt(battDe(o), battAlerte(battDe(o)))).join('') : ''}</div>${chip}</button>`;
   });
   h += `<button class="btn" data-act="addZone">+ Ajouter une zone</button>
@@ -3004,7 +3029,7 @@ function apercuVue(K, v) {
   }
   boite.querySelectorAll(':scope > .banner.info, #filtre').forEach(e => e.remove());   // message d'origine du rapport et recherche : communs à toutes les présentations
   boite.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
-  return `<div inert class="apercu" style="pointer-events:none;background:var(--fond);border:1px solid #c8ccd2;border-radius:10px;padding:2px 0 8px;margin:4px -5px 8px;overflow:hidden">${boite.innerHTML}</div>`;
+  return `<div inert class="apercu" style="pointer-events:none;background:var(--fond);border:1px solid var(--c-c8ccd2);border-radius:10px;padding:2px 0 8px;margin:4px -5px 8px;overflow:hidden">${boite.innerHTML}</div>`;
 }
 const VUES_26 = [['A', 'Classique (grosses cartes)'], ['L1', 'L1 · Pastilles de contenu'], ['L2', 'L2 · Par bâtiment, repliable'], ['L3', 'L3 · Onglets À faire / Faits'], ['R2', 'R2 · Saisie directe : pression et ✔/✘ dans la liste']];
 const VUES_26F = [['A', 'Classique (tout sur un écran)'], ['F1', 'F1 · Sections repliables'], ['F2', 'F2 · Étapes (assistant)'], ['F3', 'F3 · Pastilles à toucher'], ['R1', 'R1 · Résumé de l\'installation + saisie rapide']];
@@ -3015,8 +3040,8 @@ function resumeVueForm(P) { return P === '26' ? `Liste : ${lib26v('26')}\nFiche 
 const RECO = { '26:R2': 'Recommandé maintenance', '26f:F3': 'Recommandé nouveau site', '26f:R1': 'Recommandé maintenance', '27:B': 'Recommandé maintenance', '28:B': 'Recommandé maintenance', '63:A': 'Recommandé maintenance', '64:B': 'Recommandé maintenance', '65:B': 'Recommandé maintenance', '66:B': 'Recommandé maintenance' };
 function reglagesVue(P) {
   const groupes = P === '26' ? [['26', 'Liste des zones'], ['26f', "Fiche d'une zone"]] : [[P, '']];
-  const opts = K => vuesDe(K).map(([k, t]) => { const on = vueDe(K) === k; return `<button type="button" data-vs="${K}" data-v="${k}" style="display:block;width:100%;text-align:left;margin:6px 0 0;padding:12px 14px;min-height:54px;border-radius:12px;font-size:18px;font-weight:${on ? 800 : 600};border:3px solid ${on ? '#0C447C' : '#c8ccd2'};background:${on ? '#e3ecf8' : '#fff'};color:#222">${on ? '● ' : '○ '}${esc(t)}${RECO[K + ':' + k] ? `<br><span style="display:inline-block;margin-top:5px;padding:2px 10px;border-radius:999px;background:#ff8a00;color:#111;font-size:13px;font-weight:800">★ ${RECO[K + ':' + k]}</span>` : ''}</button>`; }).join('');
-  const bloc = ([K, t]) => `${t ? `<h3 style="margin-top:16px">${esc(t)}</h3>` : ''}<div id="vo${K}">${opts(K)}</div><div style="font-size:13px;color:#555;margin:10px 0 0">Aperçu :</div><div id="apv${K}">${apercuVue(K, vueDe(K))}</div>`;
+  const opts = K => vuesDe(K).map(([k, t]) => { const on = vueDe(K) === k; return `<button type="button" data-vs="${K}" data-v="${k}" style="display:block;width:100%;text-align:left;margin:6px 0 0;padding:12px 14px;min-height:54px;border-radius:12px;font-size:18px;font-weight:${on ? 800 : 600};border:3px solid ${on ? 'var(--m2t)' : 'var(--c-c8ccd2)'};background:${on ? 'var(--c-e3ecf8)' : 'var(--pap)'};color:var(--c-222)">${on ? '● ' : '○ '}${esc(t)}${RECO[K + ':' + k] ? `<br><span style="display:inline-block;margin-top:5px;padding:2px 10px;border-radius:999px;background:var(--accent);color:#111;font-size:13px;font-weight:800">★ ${RECO[K + ':' + k]}</span>` : ''}</button>`; }).join('');
+  const bloc = ([K, t]) => `${t ? `<h3 style="margin-top:16px">${esc(t)}</h3>` : ''}<div id="vo${K}">${opts(K)}</div><div style="font-size:13px;color:var(--c-555);margin:10px 0 0">Aperçu :</div><div id="apv${K}">${apercuVue(K, vueDe(K))}</div>`;
   modal(`<h3>${esc(NOM_FORM[P])}</h3><p class="muted">Touchez une présentation : elle est enregistrée tout de suite.</p>${groupes.map(bloc).join('')}<button class="btn" data-pick="retour" style="margin-top:14px">‹ Retour aux réglages</button>`, () => reglages());
   const mb = $('#modalbox'); mb.style.overflowY = 'auto';
   groupes.forEach(([K]) => {
@@ -3037,6 +3062,9 @@ function reglages() {
     <label class="l">Taille de l'affichage</label>
     <div class="tz" id="rtz">${boutonsTaille()}</div>
     <p class="muted">Touchez une taille : l'écran change tout de suite. Le choix reste sur cet appareil.</p>
+    <label class="l">Couleurs de l'appli</label>
+    <div class="tc" id="rtc">${boutonsCouleur()}</div>
+    <p class="muted">Touchez un style : les couleurs changent tout de suite. Le choix reste sur cet appareil.</p>
     <h3 style="margin-top:14px">Présentation des listes</h3>
     <p class="muted">Touchez un formulaire pour choisir sa présentation (grand aperçu).</p>
     ${secVues}
@@ -3074,6 +3102,10 @@ function reglages() {
   $('#rtz').addEventListener('click', e => {
     const b = e.target.closest('[data-tz]'); if (!b) return; e.stopPropagation();
     LS.set('sdn.zoom', b.getAttribute('data-tz')); appliquerTaille(); $('#rtz').innerHTML = boutonsTaille(); $('#rtz').scrollIntoView({ block: 'center' });
+  });
+  $('#rtc').addEventListener('click', e => {
+    const b = e.target.closest('[data-tc]'); if (!b) return; e.stopPropagation();
+    LS.set('sdn.couleur', b.getAttribute('data-tc')); appliquerCouleur(); $('#rtc').innerHTML = boutonsCouleur();
   });
   mb.querySelectorAll('select[data-vue]').forEach(s => s.addEventListener('change', () => { const P = s.getAttribute('data-vue'); $('#apv' + P).innerHTML = apercuVue(P, s.value); }));
 }
