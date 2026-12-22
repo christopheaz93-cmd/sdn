@@ -796,15 +796,17 @@ function vue66(ls, f, vue) {
 
 
 /* ---------- Écrans ---------- */
-function viewLignes() {
-  const d = app.dossier, S = SCHEMAS[d.prest], ls = d.saisie.lignes;
-  topbar(libelle(d), 'home');
+// ap = { d, vue } : aperçu des Réglages (63 / 65), produit par ce même code sur des lignes d'exemple ; rien n'est écrit à l'écran ni gardé
+function viewLignes(ap) {
+  const d = ap ? ap.d : app.dossier, S = SCHEMAS[d.prest], ls = d.saisie.lignes;
+  if (!ap) topbar(libelle(d), 'home');
   let h = `<div class="banner info">${esc(d.meta.sourceTxt || '')}</div>`;
-  const q = qLoad(), st = q.find(x => x.key === d.key);
+  const q = ap ? [] : qLoad(), st = q.find(x => x.key === d.key);
   if (st && st.etat === 'attente') h += `<div class="banner warn">⏳ Envoi en attente de réseau — il partira automatiquement.</div>`;
   if (st && st.etat === 'conflit') h += `<div class="banner ko">⚠ Conflit : deux versions.<button class="btn small" data-act="conflit" data-id="${st.id}">Choisir</button></div>`;
   h += `<input type="text" id="filtre" placeholder="🔍 Chercher (emplacement, étiquette, marque…)" value="${esc(app.filtre)}" data-act="filtre" style="margin-bottom:6px">`;
-  const f = app.filtre.trim().toLowerCase();
+  const f = ap ? '' : app.filtre.trim().toLowerCase();
+  if (ap) h = '';
   let nbVides = 0;
   const hautListe = h.length;
   // présentation « encadré par zone » : une barre de titre par zone (63/65), puis une ligne compacte par matériel
@@ -818,15 +820,15 @@ function viewLignes() {
     if (l.fonct === '') nbVides++;
   });
   const bq = (i, v, on, cls) => `<button type="button" data-act="${v}" data-i="${i}" style="flex:0 0 auto;min-width:42px;padding:7px 0;margin:0;border-radius:8px;font-size:16px;border:1px solid ${on ? (cls === 'v' ? '#97C459' : '#F09595') : 'var(--line,#c8ccd2)'};background:${on ? (cls === 'v' ? '#EAF3DE' : '#FCEBEB') : '#fff'};color:${on ? (cls === 'v' ? '#27500A' : '#791F1F') : '#555'}">${cls === 'v' ? OK : KO}</button>`;
-  let vue = vueDe(d.prest);   // présentation choisie pour ce formulaire (Réglages)
+  let vue = ap ? ap.vue : vueDe(d.prest);   // présentation choisie pour ce formulaire (Réglages)
   let aff = groupes;
   if ((d.prest === '28' || d.prest === '27') && 'BCDE'.includes(vue)) { h += vue28(ls, f, vue, bq, d.prest); aff = []; }
   else if (d.prest === '64' && 'BCD'.includes(vue)) { h += vue64(ls, f, vue); aff = []; nbVides = 0; }
   else if (d.prest === '66' && 'BCD'.includes(vue)) { h += vue66(ls, f, vue); aff = []; nbVides = 0; }
   else if (vue === 'C' && S.zoneKeys && groupes.length) {   // une zone par écran
-    app.zc = Math.max(0, Math.min(app.zc || 0, groupes.length - 1));
-    aff = [groupes[app.zc]];
-    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${app.zc + 1} sur ${groupes.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < groupes.length - 1 ? '' : ' disabled'}>›</button></div>`;
+    const zc = ap ? 1 : (app.zc = Math.max(0, Math.min(app.zc || 0, groupes.length - 1)));
+    aff = [groupes[zc]];
+    h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Zone ${zc + 1} sur ${groupes.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${zc < groupes.length - 1 ? '' : ' disabled'}>›</button></div>`;
   }
   let derBat = null;
   const bd64 = d.prest === '64' ? bandes64(ls) : {};
@@ -856,7 +858,7 @@ function viewLignes() {
       const nom = [l0.empl, l0.zone !== '' ? 'zone ' + l0.zone : ''].filter(x => x !== '' && x != null).join(' · ') || '(zone sans nom)';
       const idb = l0.ident !== '' && l0.ident != null ? `<span style="flex:0 0 auto;background:#0C447C;color:#fff;border-radius:7px;padding:4px 8px;font-weight:800;font-size:${String(l0.ident).length <= 6 ? 17 : 13}px;overflow-wrap:anywhere;max-width:96px;text-align:center;line-height:1.1">${esc(l0.ident)}</span>` : '';
       const fini = ok + ko === n;
-      replie = vue === 'B' && (app.plie && app.plie[g.idx[0]] !== undefined ? app.plie[g.idx[0]] : (fini && !ko));
+      replie = vue === 'B' && (!ap && app.plie && app.plie[g.idx[0]] !== undefined ? app.plie[g.idx[0]] : (fini && !ko));
       const [fond, texte, bord] = fini ? (ko ? ['#fde3e0', '#8a2d17', '#e9a79c'] : ['#e3f2d3', '#27500A', '#97C459']) : ['#e3ecf8', '#0C447C', '#9db8de'];
       h += `<div ${vue === 'B' ? `data-act="plie" data-i="${g.idx[0]}"` : ''} style="margin:10px 0 0;padding:7px 10px;background:${fond};color:${texte};border:1px solid ${bord};border-radius:${replie ? '10px' : '10px 10px 0 0'};font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px">${idb}<span style="flex:1;min-width:0">${esc(nom)}</span><span style="font-weight:600;white-space:nowrap">${ok + ko}/${n}${fini ? (ko ? ' ✘' : ' ✔') : ''}${vue === 'B' ? (replie ? ' ▾' : ' ▴') : ''}</span></div>`;
     }
@@ -887,6 +889,7 @@ function viewLignes() {
     h += `</div>`;
     if (vue === 'C') h += `<button type="button" class="btn" data-act="okZone" data-next="1" data-i="${g.idx[0]}" style="margin-top:10px">${OK} Valider la zone et passer à la suivante ›</button>`;
   });
+  if (ap) return h;
   if (nbVides && d.prest !== '64' && d.prest !== '66') h = h.slice(0, hautListe) + `<button class="btn" data-act="okTous">${OK} Tout valider (RAS) : ${nbVides} ligne${nbVides > 1 ? 's' : ''} non traitée${nbVides > 1 ? 's' : ''}</button>` + h.slice(hautListe);
   h += `<div class="muted">${ls.length} ligne${ls.length > 1 ? 's' : ''}</div>
         <button class="btn" data-act="addLig">+ Ajouter une ligne</button>
@@ -1840,7 +1843,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.23.3';
+const APP_VERSION = '1.23.4';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2844,7 +2847,22 @@ const APERCU_DATA = {
   '66': { l1: 'Parking -1 · Armoire A', d1: 'Extraction PV / GV', i1: 'ZF 1', l2: 'Parking -2 · Armoire B', d2: 'Extraction PV / GV', i2: 'ZF 2' },
   '64': { l1: 'Bouche R+1 · Bât A', d1: 'Aldes · extraction', i1: '64-01', l2: 'Bouche R+2 · Bât A', d2: 'Aldes · extraction', i2: '64-02' }
 };
+// 63 / 65 : l'aperçu est la vraie liste (même code que l'écran de travail), avec des lignes d'exemple
+const EXEMPLES_VUE = {
+  '63': [['Escalier vers RDC', 'SS-1', '01-001', 'Neutronic', '5710R1', { baas: 1, batt: '2025-03' }, OK], ['Escalier vers RDC', 'SS-1', '01-001', 'Neutronic', 'Déclencheur', { declen: 2 }, OK],
+    ['Couloir SAS n°1', 'SS-1', '02-001', 'Finsecur', 'EGEE II', { declen: 1 }, OK], ['Couloir SAS n°1', 'SS-1', '02-001', 'Panol', 'Sirène', { sonore: 2 }, ''], ['Couloir SAS n°1', 'SS-1', '02-001', 'Aviss', 'Flash', { lumin: 1 }, ''],
+    ['Hall', 'RDC', '03-001', 'Neutronic', '5710R1', { baas: 1 }, '']],
+  '65': [['Palier 2e étage', '2', '02-001', 'BEA', 'EGEE II', { declen: 1 }, OK], ['Palier 2e étage', '2', '02-001', 'Panol', 'Volets CF', { volets: 2 }, OK],
+    ['RDC', '', '', 'Finsecur', 'DM Sextant-DF', { declen: 1 }, OK], ['RDC', '', '', 'AVISS', 'Détecteur VISION', { detect: 1 }, ''], ['RDC', '', '', 'Panol', 'Volets CF', { volets: 2 }, ''],
+    ['R+1', '', '', 'AVISS', 'AGEMA II', { batt: '2025-03' }, '']]
+};
+function apercuReel(P, v) {
+  const S = SCHEMAS[P], bat = APERCU_DATA[P].bat;
+  const lignes = EXEMPLES_VUE[P].map(([empl, zone, ident, marque, modele, plus, fonct]) => { const l = {}; S.cols.forEach(c => { l[c.k] = ''; }); return Object.assign(l, { bat, empl, zone, ident, marque, modele, fonct }, plus); });
+  return `<div inert style="pointer-events:none;background:#eef1f5;border-radius:8px;padding:0 6px 8px;margin:4px 0 8px;overflow:hidden">${viewLignes({ d: { prest: P, saisie: { lignes }, meta: {} }, vue: v })}</div>`;
+}
 function apercuVue(P, v) {
+  if (EXEMPLES_VUE[P]) return apercuReel(P, v);
   const h = P === '26' || P === '26f' ? apercu26(P, v) : apercuBrut(P, v);
   return h.replace(/font-size:(\d+)px/g, (m, n) => 'font-size:' + Math.round(n * 1.2) + 'px');
 }
@@ -2946,7 +2964,7 @@ const NOM_FORM = { '26': 'Désenfumage SDN (26)', '27': 'Blocs de secours (27)',
 const lib26v = k => { const t = vuesDe(k).find(x => x[0] === vueDe(k)); return t ? t[1] : ''; };
 function resumeVueForm(P) { return P === '26' ? `Liste : ${lib26v('26')}\nFiche : ${lib26v('26f')}` : lib26v(P); }
 // Présentations conseillées, signalées dans les Réglages
-const RECO = { '26:R2': 'Recommandé maintenance', '26f:F3': 'Recommandé nouveau site', '26f:R1': 'Recommandé maintenance' };
+const RECO = { '26:R2': 'Recommandé maintenance', '26f:F3': 'Recommandé nouveau site', '26f:R1': 'Recommandé maintenance', '28:B': 'Recommandé maintenance', '64:B': 'Recommandé maintenance', '65:B': 'Recommandé maintenance', '66:B': 'Recommandé maintenance' };
 function reglagesVue(P) {
   const groupes = P === '26' ? [['26', 'Liste des zones'], ['26f', "Fiche d'une zone"]] : [[P, '']];
   const opts = K => vuesDe(K).map(([k, t]) => { const on = vueDe(K) === k; return `<button type="button" data-vs="${K}" data-v="${k}" style="display:block;width:100%;text-align:left;margin:6px 0 0;padding:12px 14px;min-height:54px;border-radius:12px;font-size:18px;font-weight:${on ? 800 : 600};border:3px solid ${on ? '#0C447C' : '#c8ccd2'};background:${on ? '#e3ecf8' : '#fff'};color:#222">${on ? '● ' : '○ '}${esc(t)}${RECO[K + ':' + k] ? `<br><span style="display:inline-block;margin-top:5px;padding:2px 10px;border-radius:999px;background:#ff8a00;color:#111;font-size:13px;font-weight:800">★ ${RECO[K + ':' + k]}</span>` : ''}</button>`; }).join('');
