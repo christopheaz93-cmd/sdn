@@ -193,6 +193,17 @@ function regleAge28(l) {
   l.obs = nouv;
 }
 
+// 28 : ✘ -> « Extincteur à remplacer » d'office, sauf au-delà de 10 ans (MSG_PLUS le dit déjà) ou si l'appareil vient d'être remplacé ;
+// une observation tapée à la main n'est jamais écrasée
+const MSG_EXT = 'Extincteur à remplacer';
+function regle28(l) {
+  regleAge28(l);   // d'abord l'âge : une année corrigée retire la ✘ mise d'office
+  const y = parseInt(l.annee, 10), plus10 = y >= 1900 && new Date().getFullYear() - y > 10;
+  const base = retirerMsg(retirerMsg(String(l.obs || '').trim(), MSG_DIX), MSG_PLUS);
+  if (l.fonct === KO && !plus10 && l.remp !== OK) { if (!base || base.toUpperCase() === 'RAS') l.obs = MSG_EXT; }
+  else if (base === MSG_EXT) l.obs = l.fonct === OK ? 'RAS' : '';
+  regleAge28(l);
+}
 // 27 : ✘ -> « Bloc de secours à remplacer » d'office, ✔ -> « RAS » ; une observation tapée à la main n'est jamais écrasée
 const MSG_BLOC = 'Bloc de secours à remplacer';
 function regleBloc27(l) {
@@ -346,10 +357,10 @@ const SCHEMAS = {
         l.pression = /^oui$/i.test(String(x.pp).trim()) ? OK : '';
         return true;
       }
-      if (f === 'annee') { regleAge28(l); return true; }
+      if (f === 'annee') { regle28(l); return true; }
       return false;
     },
-    apresFonct(l) { regleAge28(l); },
+    apresFonct(l) { regle28(l); },
     listes(ws) {
       const modeles = [];
       for (let r = 1; r <= 399; r++) { const m = txt(ws, r, 2); if (!vide(m)) modeles.push({ m: String(m), pp: String(txt(ws, r, 3) || ''), desc: String(txt(ws, r, 4) || '') }); }
@@ -511,7 +522,7 @@ function parseTableau(P, b64) {
 function apresTick28(l, f) {
   if (!app.dossier || app.dossier.prest !== '28' || l[f] !== OK) return;
   const n = new Date(), p = x => String(x).padStart(2, '0');
-  if (f === 'remp') { l.annee = String(n.getFullYear()); regleAge28(l); }
+  if (f === 'remp') { const auto = l.fonct === KO && retirerMsg(String(l.obs || '').trim(), MSG_DIX) === MSG_EXT; l.annee = String(n.getFullYear()); if (auto) l.fonct = ''; regle28(l); }
   if (f === 'quinq') {   // date du rapport (en-tête) par défaut, à défaut la date du jour
     const dr = String((app.dossier.saisie.entete || {}).date || '');
     l.recharge = /^\d{4}-\d{2}-\d{2}/.test(dr) ? dr.slice(0, 10) : n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
@@ -1871,7 +1882,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.24.5';
+const APP_VERSION = '1.24.6';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
