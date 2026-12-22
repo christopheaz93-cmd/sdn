@@ -855,7 +855,7 @@ function vue66(ls, f, vue) {
   const barre = l => {
     const d = debit66(l), t = nb64(l.theo); if (!t || d === null) return '';
     const p = Math.min(100, Math.round(d / t * 100));
-    return `<div style="display:flex;align-items:center;gap:6px;margin-top:5px"><div style="flex:1;height:7px;background:var(--c-dde1e6);border-radius:4px;overflow:hidden"><div style="height:100%;width:${p}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div><span style="font-size:11px;color:var(--c-555);white-space:nowrap">${Math.round(d)} / ${num(l.theo)} m³/h</span></div>`;
+    return `<div style="display:flex;align-items:center;gap:6px;margin-top:5px"><div style="flex:1;height:7px;background:var(--c-dde1e6);border-radius:4px;overflow:hidden"><div style="height:100%;width:${p}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div><span style="font-size:11px;color:var(--c-555);white-space:nowrap">${Math.round(d)} / ${num(l.theo)} m³/h · <b>${pct66(l)}</b></span></div>`;
   };
   const dimTxt = l => String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
   const ligne = (i, j) => {
@@ -892,7 +892,7 @@ function vue66(ls, f, vue) {
   h += `<div style="background:${fond(l) === 'transparent' ? 'var(--pap)' : fond(l)};border:1px solid var(--c-c8ccd2);border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(SCHEMAS['66'].titre(l))}</div></div>${chip(l)}</div>`;
   h += rangee(i, l, 'pv', true) + rangee(i, l, 'gv', true);
   h += dimTxt(l) ? `<div style="margin-top:10px;font-size:14px;color:var(--c-555)">Bouche : <b>${esc(dimTxt(l))}</b></div>` : `<div style="margin-top:10px;font-size:14px;color:var(--c-b45309)">Dimensions de la bouche à saisir dans la fiche complète</div>`;
-  h += `<div style="margin-top:8px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${t === null ? 'théorique à saisir (fiche)' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
+  h += `<div style="margin-top:8px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${t === null ? 'théorique à saisir (fiche)' : 'théorique <b>' + num(l.theo) + '</b>'}${pct66(l) ? ' · écart <b>' + pct66(l) + '</b>' : ''}</div>`;
   if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.round(d / t * 100))}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
   if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
   h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
@@ -1655,7 +1655,7 @@ SCHEMAS['64'] = {
   titre: l => [l.bat, l.empl].filter(Boolean).join(' — ') || '(sans emplacement)',
   num: l => l.ident,
   sous: l => [l.zone !== '' ? 'zone ' + l.zone : ''].filter(Boolean).join(' · '),
-  detail: l => { const d = debit64(l); return [l.vit !== '' ? l.vit + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', l.theo !== '' ? 'théo. ' + l.theo : ''].filter(Boolean).join(' · '); },
+  detail: l => { const d = debit64(l), c = compare64(l); return [l.vit !== '' ? l.vit + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', c.gd ? 'théo. ' + c.t + ' (G+D)' : l.theo !== '' ? 'théo. ' + l.theo : '', !estTotal64(l) && total64(l).tot ? '' : pct64(c.d, c.t)].filter(Boolean).join(' · '); },
   nouvelle: prec => ({ bat: prec ? prec.bat : '' }),
   regles(l, f) {
     if (['vit', 'larg', 'haut', 'diam', 'theo', 'ident', 'zone', 'pvmin', 'pvmax', 'gvmin', 'gvmax'].includes(f)) {
@@ -1701,14 +1701,20 @@ function recalcTheo66(l) {
   const e = (app.dossier && app.dossier.saisie.entete) || {}, taux = TAUX66[e.typeBat], p = nb64(l.places);
   if (taux && p !== null) l.theo = String(Math.round(p * taux * 100) / 100);
 }
+// Écart entre débit mesuré et débit théorique, avec les mêmes textes que le 64 (une observation tapée à la main n'est jamais écrasée)
+const pct66 = l => pct64(debit66(l), nb64(l.theo));
 function regle66(l) {
-  const t = nb64(l.theo), d = debit66(l);
-  const cur = String(l.obs || '').trim();
-  if (t !== null && d !== null && d < t) {
-    if (!cur || cur.toUpperCase() === 'RAS' || cur === OBS_VH) l.obs = OBS_VH;
-    if (l.fonct !== KO) l.fonct = KO;
-  } else if (cur === OBS_VH) { l.obs = ''; if (l.fonct === KO) l.fonct = OK; regleFonct(l); }
-  else if (vit66(l) !== null && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); }
+  const t = nb64(l.theo), d = debit66(l), cur = String(l.obs || '').trim(), pc = pct66(l), e = pc ? 'écart de ' + pc : '', mesure = vit66(l) !== null;
+  if (e && d < t) { l.fonct = KO; if (libre64(cur)) l.obs = texte64(l, OBS_VH, e); return; }
+  if (auto64(cur)) {
+    if (/insuffisant|écart de -/i.test(cur) && l.fonct === KO) l.fonct = mesure ? OK : '';   // l'anomalie a disparu
+    l.obs = '';
+  }
+  if (mesure && String(l.fonct) === '') l.fonct = OK;
+  if (e && libre64(l.obs)) l.obs = texte64(l, '', e); else regleFonct(l);
+}
+function apresFonct66(l) {   // ✔ / ✘ touché à la main : le choix est gardé, seul le texte automatique s'adapte
+  const pc = pct66(l); if (pc && libre64(l.obs)) l.obs = texte64(l, debit66(l) < nb64(l.theo) ? OBS_VH : '', 'écart de ' + pc);
 }
 SCHEMAS['66'] = {
   titreForm: 'Désenfumage mécanique parking',
@@ -1736,20 +1742,20 @@ SCHEMAS['66'] = {
     { t: 'Petite vitesse (PV)', k: ['pvv', 'pvmin', 'pvmax'] },
     { t: 'Grande vitesse (GV)', k: ['gvv', 'gvmin', 'gvmax'] },
     { t: 'Bouche', k: ['larg', 'haut', 'diam'], calc: l => { const s = surface66(l), d = debit66(l); return `<div class="kv"><span>Surface (m²)</span><b>${s === null ? '—' : s.toFixed(3)}</b></div><div class="kv"><span>Débit (m³/h)</span><b>${d === null ? '—' : Math.round(d)}</b></div>`; } },
-    { t: 'Débit théorique', k: ['places', 'theo'], calc: l => { const e = (app.dossier && app.dossier.saisie.entete) || {}; const b = t => `<button type="button" data-act="typeBat66" data-v="${t}" style="flex:1;margin:0;padding:11px 4px;border-radius:8px;font-size:15px;font-weight:700;border:2px solid ${e.typeBat === t ? 'var(--m2t)' : 'var(--c-c8ccd2)'};background:${e.typeBat === t ? 'var(--c-e3ecf8)' : 'var(--pap)'};color:var(--c-222)">${t} · ${TAUX66[t]} m³/h par place</button>`; return `<div style="font-size:13px;color:var(--c-555);margin-bottom:4px">Type de bâtiment (pour tout le rapport)</div><div style="display:flex;gap:8px">${b('ERP')}${b('Habitation')}</div>${e.typeBat ? '' : '<div style="font-size:13px;color:var(--c-b45309);margin-top:4px">Choisir ERP ou habitation : le débit théorique = places × débit par place.</div>'}`; } },
+    { t: 'Débit théorique', k: ['places', 'theo'], calc: l => { const e = (app.dossier && app.dossier.saisie.entete) || {}; const b = t => `<button type="button" data-act="typeBat66" data-v="${t}" style="flex:1;margin:0;padding:11px 4px;border-radius:8px;font-size:15px;font-weight:700;border:2px solid ${e.typeBat === t ? 'var(--m2t)' : 'var(--c-c8ccd2)'};background:${e.typeBat === t ? 'var(--c-e3ecf8)' : 'var(--pap)'};color:var(--c-222)">${t} · ${TAUX66[t]} m³/h par place</button>`; return `<div style="font-size:13px;color:var(--c-555);margin-bottom:4px">Type de bâtiment (pour tout le rapport)</div><div style="display:flex;gap:8px">${b('ERP')}${b('Habitation')}</div>${e.typeBat ? '' : '<div style="font-size:13px;color:var(--c-b45309);margin-top:4px">Choisir ERP ou habitation : le débit théorique = places × débit par place.</div>'}${nb64(l.theo) !== null ? `<div class="kv" style="margin-top:6px"><span>Écart avec le théorique</span><b style="color:${pct66(l).startsWith('-') ? 'var(--c-a32d2d)' : 'inherit'}">${pct66(l) || '—'}</b></div>` : ''}`; } },
     { t: 'État', k: ['fonct', 'obs'] }
   ],
   titre: l => [l.bat, l.empl].filter(Boolean).join(' — ') || '(sans emplacement)',
   num: l => l.zone,
   sous: l => [l.zone !== '' ? 'zone ' + l.zone : ''].filter(Boolean).join(' · '),
-  detail: l => { const d = debit66(l), v = vit66(l); return [v !== null ? String(v).replace('.', ',') + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', l.theo !== '' ? 'théo. ' + l.theo : ''].filter(Boolean).join(' · '); },
+  detail: l => { const d = debit66(l), v = vit66(l); return [v !== null ? String(v).replace('.', ',') + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', l.theo !== '' ? 'théo. ' + l.theo : '', pct66(l)].filter(Boolean).join(' · '); },
   nouvelle: prec => ({ bat: prec ? prec.bat : '' }),
   regles(l, f) {
     if (f === 'places') { recalcTheo66(l); regle66(l); return true; }
     if (['pvv', 'gvv', 'larg', 'haut', 'diam', 'theo'].includes(f)) { regle66(l); return true; }
     return false;
   },
-  apresFonct() {},
+  apresFonct: apresFonct66,
   listes: () => ({}),
   datalist: () => [],
   controles(l) {
@@ -1991,7 +1997,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.28.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -3072,7 +3078,7 @@ const EXEMPLES_VUE = {
     const l = (empl, zone, plus) => Object.assign({ bat: 'Résidence du Parc', empl, zone, larg: '800', haut: '800', theo: '16200' }, plus);
     return [
       l('Parking -1, armoire A', 'ZF 1', { pvv: '4.1', pvmin: '3.2', pvmax: '3.6', gvv: '8.2', gvmin: '6.1', gvmax: '6.9', fonct: OK, obs: 'RAS' }),
-      l('Parking -1, armoire B', 'ZF 1', { pvv: '3', pvmin: '3.1', pvmax: '3.5', gvv: '5.9', gvmin: '5.8', gvmax: '6.7', fonct: KO, obs: OBS_VH }),
+      l('Parking -1, armoire B', 'ZF 1', { pvv: '3', pvmin: '3.1', pvmax: '3.5', gvv: '5.9', gvmin: '5.8', gvmax: '6.7', fonct: KO, obs: OBS_VH + ' - écart de -16%' }),
       l('Parking -2, armoire C', 'ZF 2', { avant: { pvv: '4', pvmin: '3.1', pvmax: '3.5', gvv: '8', gvmin: '6', gvmax: '6.8' } })];
   }
 };
