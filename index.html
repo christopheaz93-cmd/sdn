@@ -1997,7 +1997,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.28.0';
+const APP_VERSION = '1.28.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2283,10 +2283,28 @@ const loadDossier = key => LS.get('sdn.d.' + key);
 function saveDossier(d) { d.meta.modifiedAt = d.meta.modifiedAt || new Date().toISOString(); return LS.set('sdn.d.' + d.key, d); }
 function listeDossiers() { return LS.keys('sdn.d.').map(k => LS.get(k)).filter(Boolean).sort((a, b) => String(b.meta.modifiedAt).localeCompare(String(a.meta.modifiedAt))); }
 
+// 26 : commentaire seul (texte dans Observations, rien d'autre) = pas une installation. Il est sorti de la liste à l'ouverture (saisie.notes)
+// et remis à sa place à l'envoi : la macro d'import compte les lignes du rapport, sans lui elle reconstruirait le tableau et le perdrait.
+const estNote26 = z => !vide(z.obs) && String(z.obs).trim() !== '' && ['batiment', 'empl', 'zone', 'etiq', 'aer', 'aerEmpl', 'fonct'].every(k => String(z[k] == null ? '' : z[k]).trim() === '') && !(z.organes || []).length && !(z.das || []).length;
+function sortirNotes26(liste) {
+  const zones = [], notes = [];
+  (liste || []).forEach(z => { if (estNote26(z)) notes.push({ i: zones.length, obs: String(z.obs) }); else zones.push(z); });
+  notes.forEach(n => { if (n.i === zones.length) n.i = -1; });   // -1 : en bas du tableau, y reste même si on ajoute une zone
+  return { zones, notes };
+}
+function saisieEnvoi(d) {
+  const s = d.saisie; if (d.prest !== '26' && d.prest) return s;
+  if (!(s.notes || []).length) return s;
+  const zones = [], note = n => ({ batiment: ' ', empl: '', zone: '', etiq: '', organes: [], das: [], aer: '', aerEmpl: '', fonct: '', obs: n.obs });   // espace : sinon la macro écrit le nom du client
+  s.zones.forEach((z, i) => { s.notes.filter(n => n.i === i).forEach(n => zones.push(note(n))); zones.push(z); });
+  s.notes.filter(n => n.i < 0 || n.i >= s.zones.length).forEach(n => zones.push(note(n)));
+  return { entete: s.entete, zones };
+}
+
 function nouveauDossier(client, annee, saisie, extra, site, prest) {
   site = site || ''; prest = prest || '26';
   return { key: cleDossier(client, annee, site, prest), client, site, annee, prest,
-    saisie: prest === '26' ? { entete: saisie.entete, zones: saisie.zones } : { entete: saisie.entete, lignes: saisie.lignes || [] },
+    saisie: prest === '26' ? Object.assign({ entete: saisie.entete }, sortirNotes26(saisie.zones)) : { entete: saisie.entete, lignes: saisie.lignes || [] },
     meta: Object.assign({ source: 'excel', sourceTxt: '', baseVersion: 0, sentVersion: 0, dirty: false, rev: 0, modifiedAt: new Date().toISOString(), refTime: new Date().toISOString(), xlsmModifie: null }, extra || {}) };
 }
 
@@ -2450,7 +2468,7 @@ async function envoyer() {
   const ancien = q.find(x => x.key === d.key);
   q = q.filter(x => x.key !== d.key);
   q.push({ id: Date.now() + '-' + Math.random().toString(16).slice(2, 6), key: d.key, client: d.client, site: d.site || '', annee: d.annee, prest: d.prest || '26',
-           saisie: JSON.parse(JSON.stringify(d.saisie)), rev: d.meta.rev,
+           saisie: JSON.parse(JSON.stringify(saisieEnvoi(d))), rev: d.meta.rev,
            baseVersion: ancien ? ancien.baseVersion : d.meta.baseVersion, creeLe: new Date().toISOString(), etat: 'attente' });
   if (!qSave(q)) return alerte('Mémoire pleine', "Impossible d'enregistrer l'envoi sur ce téléphone. Libérez de la place.");
   render();
@@ -2977,7 +2995,7 @@ document.addEventListener('click', async e => {
     case 'addZone': d.saisie.zones.push(zoneVide()); app.zi = d.saisie.zones.length - 1; app.full26 = app.zi; modifie(); ouvrir('zone', app.zi); break;   // R1 : une zone neuve s'ouvre dans la fiche complète
     case 'delZone':
       if (await confirmer('Supprimer la zone', 'Supprimer « ' + (z.empl || 'zone ' + (app.zi + 1)) + ' » et tout son contenu ?', 'Supprimer', true)) {
-        d.saisie.zones.splice(app.zi, 1); modifie(); ouvrir('zones');
+        d.saisie.zones.splice(app.zi, 1); (d.saisie.notes || []).forEach(n => { if (n.i > app.zi) n.i--; }); modifie(); ouvrir('zones');
       }
       break;
     case 'addOrgane': z.organes.push(organeVide()); modifie(z); app.keepScroll = true; render(); break;
@@ -3009,7 +3027,7 @@ document.addEventListener('click', async e => {
 
 function exporterJson() {
   const d = app.dossier;
-  const blob = new Blob([JSON.stringify({ prestation: d.prest || '26', client: d.client, site: d.site || '', annee: d.annee, saisie: d.saisie }, null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ prestation: d.prest || '26', client: d.client, site: d.site || '', annee: d.annee, saisie: saisieEnvoi(d) }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = (d.prest || '26') + '-SAISIE ' + (d.client + (d.site ? '_' + d.site : '')).replace(/[^\w\-]+/g, '_') + '_' + d.annee + '.json';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
