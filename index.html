@@ -717,10 +717,10 @@ function vue64(ls, f, vue) {
   const fond = l => l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent';
   const detail = (l, long) => {
     if (estMoteur64(l)) { const a = (p) => [num(l[p + 'min']), num(l[p + 'max'])].some(Boolean) ? p.toUpperCase() + ' ' + (num(l[p + 'min']) || '—') + ' – ' + (num(l[p + 'max']) || '—') + ' A' : ''; return ampSaisi64(l) ? [a('pv'), a('gv')].filter(Boolean).join(' · ') : '<span style="color:var(--c-b45309)">ampérages à saisir</span>'; }
-    if (estTotal64(l)) { const dt = debit64(l); return `Σ ${dt === null ? '—' : Math.round(dt) + ' m³/h'} · ` + (String(l.theo) === '' ? '<span style="color:var(--c-b45309)">théorique à saisir</span>' : 'théo. ' + num(l.theo)); }
+    if (estTotal64(l)) { const dt = debit64(l); return `Σ ${dt === null ? '—' : Math.round(dt) + ' m³/h'} · ` + (String(l.theo) === '' ? '<span style="color:var(--c-b45309)">théorique à saisir</span>' : 'théo. ' + num(l.theo) + (pct64(dt, nb64(l.theo)) ? ' · ' + pct64(dt, nb64(l.theo)) : '')); }
     const d = debit64(l), v = num(l.vit);
     const dim = String(l.larg) !== '' ? `${num(l.larg)}×${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
-    const t = String(l.theo) === '' ? 'air naturel' : 'théo. ' + num(l.theo);
+    const cp = compare64(l), ec = total64(l).tot ? '' : pct64(cp.d, cp.t), t = (cp.gd ? 'G+D ' + (cp.d === null ? '—' : Math.round(cp.d)) + ' / ' + num(cp.t) : String(l.theo) === '' ? 'air naturel' : 'théo. ' + num(l.theo)) + (ec ? ' · ' + ec : '');
     return v === '' ? '<span style="color:var(--c-b45309)">vitesse à saisir</span>' : [v + ' m/s', long ? dim : '', d !== null ? Math.round(d) + ' m³/h' : '', t].filter(Boolean).join(' · ');
   };
   // B : la vitesse se saisit directement sur la ligne (on fait defiler la liste au lieu de changer d'ecran)
@@ -740,12 +740,12 @@ function vue64(ls, f, vue) {
   const ligneSaisie = (i, j) => {
     if (estMoteur64(ls[i])) return ligneMoteur(i, j);
     if (estTotal64(ls[i])) return ligne(i, j, false);
-    const l = ls[i], av = l.avant && !vide(l.avant.vit) ? String(l.avant.vit).replace('.', ',') : ''; const dq = debit64(l), tq = nb64(l.theo), sf = surface64(l), enTotal = !!total64(l).tot, vq = nb64(l.vit), vm = vmax64();
+    const l = ls[i], av = l.avant && !vide(l.avant.vit) ? String(l.avant.vit).replace('.', ',') : ''; const cp = compare64(l), dq = cp.d, tq = cp.t, ec = pct64(dq, tq), sf = surface64(l), enTotal = !!total64(l).tot, vq = nb64(l.vit), vm = vmax64();
     // la vitesse se lit dans la case, le débit dans la barre : sous le titre, il ne reste que la bouche
     const dimL = String(l.larg) !== '' ? `${num(l.larg)}×${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
     const info = dimL ? `<span>${dimL}</span>` + (sf ? ` · <span style="white-space:nowrap">${sf.toFixed(1).replace('.', ',')} dm²</span>` : '') + (enTotal && dq !== null ? ` · <span style="white-space:nowrap">${Math.round(dq)} m³/h</span>` : '') : '<span style="color:var(--c-b45309)">dimensions à saisir (fiche)</span>';
     const jauge = (p, rouge, txt) => `<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:7px;background:var(--c-dde1e6);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.max(0, Math.min(100, Math.round(p * 100)))}%;background:${rouge ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div><span style="font-size:11px;line-height:1.2;color:var(--c-555)">${txt}</span></div>`;
-    const barre = enTotal ? '' : tq ? jauge(dq === null ? 0 : dq / tq, dq !== null && dq < tq, `${dq === null ? '—' : Math.round(dq)} / ${num(l.theo)} m³/h`)
+    const barre = enTotal ? '' : tq ? jauge(dq === null ? 0 : dq / tq, dq !== null && dq < tq, `${dq === null ? '—' : Math.round(dq)} / ${num(tq)} m³/h${cp.gd ? ' (G+D)' : ''}${ec ? ' · <b>' + ec + '</b>' : ''}`)
       : String(l.theo) === '' ? jauge(vq === null ? 0 : vq / vm, vq !== null && vq > vm, `${vq === null ? '—' : num(l.vit)} / ${String(vm).replace('.', ',')} m/s`) : '';
     const obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
     const idem = av && String(l.vit) === '' ? `<button type="button" data-act="idemL" data-f="vit" data-i="${i}" title="Reprendre ${esc(av)} m/s" style="flex:0 0 auto;width:34px;min-height:0;height:40px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:var(--pap);color:var(--m2t);border:1px solid var(--m2t)">=</button>` : '';
@@ -783,7 +783,7 @@ function vue64(ls, f, vue) {
   // D : un équipement par écran, mesures saisies sur place
   app.zc = Math.max(0, Math.min(app.zc || 0, vis.length - 1));
   const i = vis[app.zc], l = ls[i]; app.zi = i;
-  const g = gs.find(x => x.idx.includes(i)), d = debit64(l), t = nb64(l.theo);
+  const g = gs.find(x => x.idx.includes(i)), cp = compare64(l), d = cp.d, t = cp.t, ec = total64(l).tot && !estTotal64(l) ? '' : pct64(d, t);
   const ch = (k, lab, ph) => `<div style="flex:1;min-width:0"><div style="font-size:12px;color:var(--c-555)">${lab}</div><input type="text" inputmode="decimal" data-s="l" data-f="${k}" data-rule="1" value="${esc(l[k])}" placeholder="${ph || ''}" style="font-size:22px;font-weight:700;text-align:center;margin:2px 0 0"></div>`;
   h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">Équipement ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
   if (g) h += bande64(g, '');
@@ -797,7 +797,7 @@ function vue64(ls, f, vue) {
     return h;
   }
   if (estTotal64(l)) {
-    h += `<div style="margin-top:10px;font-size:14px">Total de la zone : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'débit théorique commun à saisir dans la fiche' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
+    h += `<div style="margin-top:10px;font-size:14px">Total de la zone : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'débit théorique commun à saisir dans la fiche' : 'théorique <b>' + num(l.theo) + '</b>'}${ec ? ' · écart <b>' + ec + '</b>' : ''}</div>`;
     if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
     if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
     h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
@@ -807,7 +807,7 @@ function vue64(ls, f, vue) {
   h += `<div style="display:flex;margin-top:10px">${ch('vit', 'Vitesse (m/s)')}</div>`;
   h += avantL(l, 'vit', 'm/s');
   const dimTxt = String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
-  h += dimTxt ? `<div style="margin-top:8px;font-size:14px;color:var(--c-555)">Bouche : <b>${esc(dimTxt)}</b></div>` : `<div style="margin-top:8px;font-size:14px;color:var(--c-b45309)">Dimensions de la bouche à saisir dans la fiche complète</div>`;  h += `<div style="margin-top:10px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(l.theo) + '</b>'}</div>`;
+  h += dimTxt ? `<div style="margin-top:8px;font-size:14px;color:var(--c-555)">Bouche : <b>${esc(dimTxt)}</b></div>` : `<div style="margin-top:8px;font-size:14px;color:var(--c-b45309)">Dimensions de la bouche à saisir dans la fiche complète</div>`;  h += `<div style="margin-top:10px;font-size:14px">${cp.gd ? 'Débit gauche + droite' : 'Débit relevé'} : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${t === null && String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(cp.gd ? t : l.theo) + '</b>'}${ec ? ' · écart <b>' + ec + '</b>' : ''}</div>`;
   if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
   if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
   h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
@@ -1554,33 +1554,75 @@ function vmax64() {
   const m = app.dossier && app.dossier.meta, L = listesDe('64');
   return (m && nb64(m.vmax)) || (L && nb64(L.vmax)) || 5;
 }
+// Deux bouches gauche / droite (« VH-G » et « VH-D », lignes collées, même bâtiment, emplacement et zone) avec UN débit théorique
+// sur une seule des deux : les deux débits s'ajoutent, comme pour un total de zone.
+function paire64(l) {
+  const ls = (app.dossier && app.dossier.saisie && app.dossier.saisie.lignes) || [], i = ls.indexOf(l);
+  if (i < 0 || estMoteur64(l) || estTotal64(l)) return null;
+  const c = v => String(v == null ? '' : v).trim().toUpperCase();
+  for (const j of [i + 1, i - 1]) {
+    const o = ls[j]; if (!o || estMoteur64(o) || estTotal64(o)) continue;
+    const a = c(l.ident), b = c(o.ident);
+    if (a.length < 2 || b.length !== a.length || a.slice(0, -1) !== b.slice(0, -1) || !['GD', 'DG'].includes(a.slice(-1) + b.slice(-1))) continue;
+    if (['bat', 'empl', 'zone'].some(k => c(l[k]) !== c(o[k]))) continue;
+    if ((c(l.theo) === '') === (c(o.theo) === '')) continue;
+    if (total64(l).tot) return null;
+    return { base: c(l.theo) !== '' ? l : o, parts: j > i ? [l, o] : [o, l] };
+  }
+  return null;
+}
+// Débit comparé au théorique : { d, t, gd } ; d reste vide tant que les deux bouches d'une paire ne sont pas mesurées
+function compare64(l) {
+  const p = paire64(l);
+  if (!p) return { d: debit64(l), t: nb64(l.theo), gd: false };
+  const ds = p.parts.map(debitBrut64);
+  return { d: ds.some(x => x === null) ? null : ds[0] + ds[1], t: nb64(p.base.theo), gd: true };
+}
+// Écart entre débit mesuré et débit théorique : « -12% », « +1% », « -0,3% » ; '' si l'un des deux manque
+function pct64(d, t) {
+  if (d === null || t === null || !(t > 0)) return '';
+  const x = Math.abs(d / t - 1) * 100 + 1e-7, s = d < t ? '-' : '+';
+  let n = Math.floor(x + 0.5), txt = String(n);
+  if (n === 0) { const u = Math.floor(x * 10 + 0.5) / 10; if (d < t) txt = String(Math.max(0.1, u)).replace('.', ','); else return '0%'; }
+  return s + txt + '%';
+}
+const ecart64 = l => { const c = compare64(l), p = pct64(c.d, c.t); return p ? 'écart de ' + p + (c.gd ? ' (G+D)' : '') : ''; };
+// Textes écrits par l'appli (ou « écart de -12% » noté à la main) : eux seuls sont remplacés
+const RE_AUTO64 = /^(?:(?:Extraction insuffisante|Soufflage insuffisant)(?: - écart de [+-]?[\d.,]+ ?%(?: \(G\+D\))?)?|Vitesse d'introduction trop élevée|(?:RAS - )?écart de [+-]?[\d.,]+ ?%(?: \(G\+D\))?)$/i;
+const auto64 = o => RE_AUTO64.test(String(o || '').trim());
+const libre64 = o => { const s = String(o || '').trim(); return !s || s.toUpperCase() === 'RAS' || auto64(s); };
+// Observation selon l'état : ✘ insuffisant -> anomalie + écart ; ✔ -> « RAS - écart » ; ✔ mis à la main malgré un débit trop faible -> l'écart seul
+function texte64(l, an, e) {
+  if (an) return l.fonct === OK ? e : an + ' - ' + e;
+  return l.fonct === OK ? 'RAS - ' + e : l.fonct === KO ? '' : e;
+}
+function anomalie64(l, c) {
+  if (c.d === null || c.t === null || !(c.d < c.t)) return '';
+  const vsd = estTotal64(l) ? (g => g.length > 0 && g.every(p => String(p.ident || '').trim().toUpperCase().startsWith('VSD')))(total64(l).parts) : String(l.ident || '').trim().toUpperCase().startsWith('VSD');
+  return vsd ? OBS_VSD : OBS_VH;
+}
 function regle64(l) {
   if (estMoteur64(l)) { if (ampComplet64(l) && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); } return; }
-  const AUTO64 = [OBS_VB, OBS_VH, OBS_VSD];
-  if (estTotal64(l)) {   // total de zone : somme des débits contre le débit théorique commun
-    const d = debit64(l), t = nb64(l.theo), cur = String(l.obs || '').trim(), g = total64(l);
-    const vsd = g.parts.length > 0 && g.parts.every(p => String(p.ident || '').trim().toUpperCase().startsWith('VSD'));
-    if (d !== null && t !== null && d < t) { if (!cur || cur.toUpperCase() === 'RAS' || AUTO64.includes(cur)) l.obs = vsd ? OBS_VSD : OBS_VH; if (l.fonct !== KO) l.fonct = KO; }
-    else if (AUTO64.includes(cur)) { l.obs = ''; if (l.fonct === KO) l.fonct = OK; regleFonct(l); }
-    else if (d !== null && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); }
-    return;
-  }
-  if (total64(l).tot) {   // zone avec total : pas de contrôle ligne par ligne (ni « air naturel », ni débit théorique propre)
-    const cur = String(l.obs || '').trim();
-    if (AUTO64.includes(cur)) { l.obs = ''; if (l.fonct === KO) l.fonct = OK; regleFonct(l); }
-    else if (nb64(l.vit) !== null && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); }
-    return;
-  }
-  const seuil = vmax64();
-  const ident = String(l.ident || '').trim().toUpperCase();
-  const v = nb64(l.vit), t = nb64(l.theo), d = debit64(l);
-  let an = '';
-  if (String(l.theo) === '') { if (v !== null && v > seuil) an = OBS_VB; }
-  else if (d !== null && t !== null && d < t) an = ident.startsWith('VSD') ? OBS_VSD : OBS_VH;
-  const cur = String(l.obs || '').trim(), auto = [OBS_VB, OBS_VH, OBS_VSD];
-  if (an) { if (!cur || cur.toUpperCase() === 'RAS' || auto.includes(cur)) l.obs = an; if (l.fonct !== KO) l.fonct = KO; }
-  else if (auto.includes(cur)) { l.obs = ''; if (l.fonct === KO) l.fonct = OK; regleFonct(l); }
-  else if (v !== null && String(l.fonct) === '') { l.fonct = OK; regleFonct(l); }   // vitesse saisie et rien d'anormal : conforme d'office (les coches ne servent plus)
+  const p = paire64(l);
+  if (p) p.parts.forEach(regleLigne64); else regleLigne64(l);
+}
+function regleLigne64(l) {
+  const c = compare64(l), cur = String(l.obs || '').trim(), e = ecart64(l), v = nb64(l.vit);
+  const enTotal = !estTotal64(l) && !!total64(l).tot;   // zone avec total : pas de contrôle ligne par ligne
+  let an = enTotal ? '' : anomalie64(l, c);
+  if (an && e) { l.fonct = KO; if (libre64(cur)) l.obs = texte64(l, an, e); return; }
+  if (!enTotal && !c.gd && !estTotal64(l) && String(l.theo) === '' && v !== null && v > vmax64()) { l.fonct = KO; if (libre64(cur)) l.obs = OBS_VB; return; }
+  const mesure = estTotal64(l) ? c.d !== null : v !== null;
+  if (auto64(cur) && /insuffisant|trop élevée|écart de -/i.test(cur) && l.fonct === KO) { l.fonct = mesure && (!c.gd || c.d !== null) ? OK : ''; l.obs = ''; }   // l'anomalie a disparu
+  else if (auto64(cur)) l.obs = '';
+  if (mesure && String(l.fonct) === '' && (!c.gd || c.d !== null)) l.fonct = OK;   // mesuré et rien d'anormal : conforme d'office
+  if (e && !enTotal && libre64(l.obs)) l.obs = texte64(l, '', e); else regleFonct(l);
+}
+// ✔ / ✘ touché à la main : le choix est gardé, seul le texte automatique s'adapte
+function apresFonct64(l) {
+  if (estMoteur64(l) || (!estTotal64(l) && total64(l).tot)) return;
+  const e = ecart64(l);
+  if (e && libre64(l.obs)) l.obs = texte64(l, anomalie64(l, compare64(l)), e);
 }
 SCHEMAS['64'] = {
   titreForm: 'Désenfumage mécanique',
@@ -1607,7 +1649,7 @@ SCHEMAS['64'] = {
     { t: 'Localisation', k: ['bat', 'empl', 'zone', 'ident'] },
     { t: "Moteur d'extraction (ampères)", k: ['pvmin', 'pvmax', 'gvmin', 'gvmax'] },
     { t: 'Bouche', k: ['vit', 'larg', 'haut', 'diam'], calc: l => { const s = surface64(l), d = debit64(l); return `<div class="kv"><span>Surface (dm²)</span><b>${s === null ? '—' : s.toFixed(3)}</b></div><div class="kv"><span>Débit (m³/h)</span><b>${d === null ? '—' : Math.round(d)}</b></div>`; } },
-    { t: 'Débit', k: ['theo'] },
+    { t: 'Débit', k: ['theo'], calc: l => { const c = compare64(l), e = pct64(c.d, c.t); return (c.gd ? `<div class="kv"><span>Débit gauche + droite (m³/h)</span><b>${c.d === null ? '—' : Math.round(c.d)} / ${c.t === null ? '—' : c.t}</b></div>` : '') + (c.t !== null && !(!estTotal64(l) && total64(l).tot) ? `<div class="kv"><span>Écart avec le théorique</span><b style="color:${e.startsWith('-') ? 'var(--c-a32d2d)' : 'inherit'}">${e || '—'}</b></div>` : ''); } },
     { t: 'État', k: ['fonct', 'obs', 'nature'] }
   ],
   titre: l => [l.bat, l.empl].filter(Boolean).join(' — ') || '(sans emplacement)',
@@ -1616,10 +1658,15 @@ SCHEMAS['64'] = {
   detail: l => { const d = debit64(l); return [l.vit !== '' ? l.vit + ' m/s' : '', d !== null ? Math.round(d) + ' m³/h' : '', l.theo !== '' ? 'théo. ' + l.theo : ''].filter(Boolean).join(' · '); },
   nouvelle: prec => ({ bat: prec ? prec.bat : '' }),
   regles(l, f) {
-    if (['vit', 'larg', 'haut', 'diam', 'theo', 'ident', 'zone', 'pvmin', 'pvmax', 'gvmin', 'gvmax'].includes(f)) { regle64(l); const g = total64(l); if (g.tot && g.tot !== l) regle64(g.tot); return true; }
+    if (['vit', 'larg', 'haut', 'diam', 'theo', 'ident', 'zone', 'pvmin', 'pvmax', 'gvmin', 'gvmax'].includes(f)) {
+      regle64(l); const g = total64(l); if (g.tot && g.tot !== l) regle64(g.tot);
+      const ls = (app.dossier && app.dossier.saisie.lignes) || [], i = ls.indexOf(l);   // paire G/D défaite : l'autre bouche est recontrôlée seule
+      if (i >= 0) [ls[i - 1], ls[i + 1]].forEach(o => { if (o && /\(G\+D\)$/.test(String(o.obs || '').trim()) && !paire64(o)) regle64(o); });
+      return true;
+    }
     return false;
   },
-  apresFonct() {},
+  apresFonct: apresFonct64,
   listes: ws => ({ vmax: String(txt(ws, 1, 4) || '') }),
   datalist: () => [],
   controles(l) {
@@ -1944,7 +1991,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.27.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -3011,7 +3058,7 @@ const EXEMPLES_VUE = {
     const l = (empl, zone, ident, plus) => Object.assign({ bat: 'La Cascade', empl, zone, ident, larg: '490', haut: '640', theo: '7200' }, plus), v = { fonct: OK, obs: 'RAS' };
     return [
       l('R+1 Asc A', 'ZF 1.1', 'VSD-M1', { theo: '3600', vit: '3.4', ...v }), l('R+1 Asc A', 'ZF 1.1', 'VED-M2', { vit: '6.6', ...v }),
-      l('R+2 Asc B', 'ZF 1.2', 'VED-M3', { vit: '4.2', fonct: KO, obs: OBS_VH }), l('R+2 Asc B', 'ZF 1.2', 'VED-M4', { avant: { vit: '6.7' } }),
+      l('R+2 Asc B', 'ZF 1.2', 'VED-M3', { vit: '4.2', fonct: KO, obs: OBS_VH + ' - écart de -34%' }), l('R+2 Asc B', 'ZF 1.2', 'VED-M4', { avant: { vit: '6.7' } }),
       l('Terrasse', 'Moteur 1', 'EXT-1', { larg: '', haut: '', theo: '', avant: { pvmin: '3.1', pvmax: '3.4', gvmin: '6.2', gvmax: '6.8' } })];
   },
   '65': () => {
