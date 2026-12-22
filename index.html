@@ -208,13 +208,15 @@ function bloc27(l) {
   return `<div style="font-weight:600;font-size:14px;line-height:1.3;color:${mr ? '#222' : '#b45309'};overflow-wrap:anywhere">${mr ? esc(mr) : '⚠ marque et référence à saisir'}</div><div style="display:flex;gap:6px;margin-top:3px;flex-wrap:wrap">${typ27(l) ? chip(typ27(l)) : '<span style="font-size:12px;font-weight:400;color:#b45309">⚠ type non renseigné (choisir la référence)</span>'}${l.sati === OK ? chip('SATI', 1) : ''}</div>`;
 }
 
+// Pastille de batterie, la même dans tous les formulaires : 🔋 date ; en rouge et gras avec ⚠ quand la date est dépassée
+const pastBatt = (date, vieux) => `<span style="display:inline-block;border:1px solid ${vieux ? '#e9a79c' : '#c8ccd2'};background:${vieux ? '#fde3e0' : '#fff'};color:${vieux ? '#8a2d17' : '#555'};font-weight:${vieux ? 700 : 400};border-radius:999px;padding:1px 7px;margin:3px 4px 0 0;font-size:12px;line-height:1.35;white-space:nowrap">${vieux ? '⚠' : ''}🔋${esc(date)}</span>`;
+const battL = l => l.batt ? pastBatt(affDate('mois', l.batt), battAncienne(l.batt)) : '';   // ligne d'un tableau (63, 65)
 // 63, présentations B, C, D : marque et référence (colonne « Modèle ») en gras, puis quantités et date des batteries (rouge si dépassée)
 function mat63(l) {
-  const past = (t, k) => `<span style="display:inline-block;border:1px solid ${k ? '#e9a79c' : '#c8ccd2'};background:${k ? '#fde3e0' : '#fff'};color:${k ? '#8a2d17' : '#555'};font-weight:${k ? 700 : 400};border-radius:999px;padding:1px 7px;margin:3px 4px 0 0;font-size:12px;white-space:nowrap">${t}</span>`;
+  const past = t => `<span style="display:inline-block;border:1px solid #c8ccd2;background:#fff;color:#555;border-radius:999px;padding:1px 7px;margin:3px 4px 0 0;font-size:12px;white-space:nowrap">${t}</span>`;
   const qte = SCHEMAS['63'].cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => past(esc(l[c.k] + ' ' + (c.k === 'baas' ? 'BAAS' : c.l.toLowerCase())))).join('');
-  const vieux = battAncienne(l.batt), batt = l.batt ? past((vieux ? '⚠' : '') + '🔋' + esc(affDate('mois', l.batt)), vieux) : '';
   const ref = l.modele !== '' && l.modele != null ? esc(l.modele) : '<span style="color:#b45309">⚠ référence à saisir</span>';
-  return `<div style="font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere">${l.marque ? esc(l.marque) + ' · ' : ''}${ref}</div><div>${qte}${batt}</div>`;
+  return `<div style="font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere">${l.marque ? esc(l.marque) + ' · ' : ''}${ref}</div><div>${qte}${battL(l)}</div>`;
 }
 
 /* ---------- Description des formulaires ---------- */
@@ -869,8 +871,7 @@ function viewLignes() {
           const titre = [l.empl, l.zone !== '' ? 'zone ' + l.zone : ''].filter(x => x !== '' && x != null).join(' · ') || '(emplacement non renseigné)';
           const marq = [l.marque, l.modele].filter(Boolean).join(' · ');
           const puces = S.cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => `${l[c.k]} ${c.l.toLowerCase()}`);
-          if (l.batt) puces.push('Batt. ' + affDate('mois', l.batt) + (battAncienne(l.batt) ? ' ⚠' : ''));
-          const pu = puces.map(p => `<span style="display:inline-block;background:#fff;border:1px solid #c8ccd2;border-radius:999px;padding:1px 7px;margin:2px 3px 0 0;font-size:12px;color:#555;white-space:nowrap">${esc(p)}</span>`).join('');
+          const pu = puces.map(p => `<span style="display:inline-block;background:#fff;border:1px solid #c8ccd2;border-radius:999px;padding:1px 7px;margin:2px 3px 0 0;font-size:12px;color:#555;white-space:nowrap">${esc(p)}</span>`).join('') + battL(l);
           const bdg = `<div style="flex:0 0 auto;min-width:48px;max-width:92px;text-align:center;padding:11px 5px;border-radius:8px;background:${nb ? '#0C447C' : '#d9dee6'};color:${nb ? '#fff' : '#777'};font-weight:800;font-size:${nb.length <= 4 ? 17 : nb.length <= 6 ? 15 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`;
           h += `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:5px">${esc(titre)}</div><div style="display:flex;align-items:center;gap:8px">${bdg}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-size:13px;color:#222">${esc(marq || '(marque / modèle non renseignés)')}</div><div>${pu}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
         });
@@ -890,7 +891,7 @@ function viewLignes() {
         const l = ls[i];
         if (bd64[i]) h += bd64[i];
         const chip = l.fonct === OK ? '<span class="chip ok">✔</span>' : l.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
-        h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${S.num && S.num(l) ? 'n° ' + esc(S.num(l)) + ' · ' : ''}${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${d.prest === '27' ? bloc27(l) : esc(S.detail(l))}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
+        h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${S.num && S.num(l) ? 'n° ' + esc(S.num(l)) + ' · ' : ''}${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${d.prest === '27' ? bloc27(l) : esc(S.detail(l)) + (S.zoneKeys && l.batt ? '<br>' + battL(l) : '')}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
       });
       return;
     }
@@ -905,7 +906,7 @@ function viewLignes() {
         h += `<div style="padding:6px 6px 5px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}"><button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;min-height:0;text-align:left;background:none;border:0;border-radius:0;padding:0;margin:0 0 4px;font:inherit;color:inherit"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${esc(S.titre(l))}${d.prest === '27' ? ` <span style="font-weight:400;color:#555">${esc(S.sous(l))}</span>` : ''}</span></button><div style="display:flex;align-items:center;gap:8px">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '27' ? bloc27(l) : `<span style="display:block;font-size:12px;color:#666">${esc(S.detail(l))}</span>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
         return;
       }
-      h += `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '63' ? mat63(l) : S.zoneKeys ? `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.detail(l) || '(matériel non renseigné)')}</div>` : `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.titre(l))} <span style="font-weight:400;color:#555">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
+      h += `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid #dde1e6;' : ''}background:${l.fonct === OK ? '#f1f8e8' : l.fonct === KO ? '#fdeeee' : 'transparent'}">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '63' ? mat63(l) : S.zoneKeys ? `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.detail(l) || '(matériel non renseigné)')}</div>${battL(l)}` : `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.titre(l))} <span style="font-weight:400;color:#555">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
     });
     if (S.zoneKeys && n > 1 && ok + ko < n) h += `<div style="padding:5px 6px;border-top:1px solid #dde1e6"><button type="button" data-act="okZone" data-i="${g.idx[0]}" style="width:100%;margin:0;padding:7px;border-radius:8px;border:1px solid #97C459;background:#fff;color:#27500A;font-size:14px">${OK} Toute la zone RAS</button></div>`;
     h += `</div>`;
@@ -1042,7 +1043,7 @@ function viewRecapTab() {
     <div class="kv"><span>Non fonctionnel (✘)</span><b class="${ko ? 'alert' : ''}">${ko}</b></div>
     <div class="kv"><span>État non renseigné</span><b>${sans}</b></div></div>`;
   const ctl = controlesTab(d);
-  if (ctl.length) h += `<div class="banner warn">À vérifier avant l'envoi :<br>${ctl.slice(0, 40).map(c => `• <a href="#" data-act="zone" data-i="${c.i}">${esc(S.titre(ls[c.i]))}</a> : ${esc(c.m)}`).join('<br>')}${ctl.length > 40 ? '<br>… (' + (ctl.length - 40) + ' autres)' : ''}</div>`;
+  if (ctl.length) h += `<div class="banner warn">À vérifier avant l'envoi :<br>${ctl.slice(0, 40).map(c => `• <a href="#" data-act="zone" data-i="${c.i}">${esc(S.titre(ls[c.i]))}</a> : ${esc(c.m)}${/^batteries/.test(c.m) ? ' ' + battL(ls[c.i]) : ''}`).join('<br>')}${ctl.length > 40 ? '<br>… (' + (ctl.length - 40) + ' autres)' : ''}</div>`;
   h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>
         <button class="btn sec small" data-act="exportJson">Enregistrer une copie sur le téléphone (secours)</button>`;
   $('#main').innerHTML = h;
@@ -1775,7 +1776,7 @@ function etatHtml26(z) {
 }
 function resume26(z) {
   const L = (t, v) => `<div><b>${t}</b> ${v}</div>`;
-  const org = z.organes.length ? z.organes.map(o => esc(court26(o.type)) + (o.empl ? ' (' + esc(o.empl) + ')' : '') + (battDe(o) ? ` · batt. ${esc(o.batt)}${battAlerte(o.batt) ? ' ⚠' : ''}` : '')).join('<br>') : '—';
+  const org = z.organes.length ? z.organes.map(o => esc(court26(o.type)) + (o.empl ? ' (' + esc(o.empl) + ')' : '') + (battDe(o) ? ' ' + pastBatt(o.batt, battAlerte(o.batt)) : '')).join('<br>') : '—';
   const das = z.das.filter(x => Number(x.nb) > 0).map(x => `${esc(x.nb)} ${esc(x.type || 'DAS')}`).join(' · ') || '—';
   const aer = z.aer === OK ? 'oui' + (z.aerEmpl ? ' (' + esc(z.aerEmpl) + ')' : '') : z.aer === KO ? 'non' : '—';
   return `<div style="background:#f4f6f9;border:1px dashed #b8c0cc;border-radius:8px;padding:7px 10px;margin-top:8px;font-size:14px;line-height:1.5;color:#333">${L('Organes :', org)}${L('DAS :', das)}${L('Aération asservie :', aer)}</div>`;
@@ -1864,7 +1865,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.24.3';
+const APP_VERSION = '1.24.4';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2581,7 +2582,7 @@ function viewZones() {
     const t = (z.empl || '(sans emplacement)');
     const sub = [z.zone !== '' ? 'zone ' + z.zone : ''].filter(Boolean).join(' · ');
     const pil = z.etiq !== '' && z.etiq != null ? `<span style="display:inline-block;background:#0C447C;color:#fff;border-radius:7px;padding:3px 9px;margin-right:8px;font-weight:800;font-size:${String(z.etiq).length <= 6 ? 17 : 13}px;vertical-align:1px">${esc(z.etiq)}</span>` : '';
-    h += `<button class="card zcard ${z.fonct === OK ? 'zok' : z.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}"><div class="zt">${pil}${esc(t)} <span>${esc(sub)}</span></div><div class="zs">${esc(resumeZone(z))}</div>${chip}</button>`;
+    h += `<button class="card zcard ${z.fonct === OK ? 'zok' : z.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}"><div class="zt">${pil}${esc(t)} <span>${esc(sub)}</span></div><div class="zs">${esc(resumeZone(z))}${z.organes.some(battDe) ? '<br>' + z.organes.filter(battDe).map(o => pastBatt(battDe(o), battAlerte(battDe(o)))).join('') : ''}</div>${chip}</button>`;
   });
   h += `<button class="btn" data-act="addZone">+ Ajouter une zone</button>
         <button class="btn sec" data-act="go" data-v="entete">Modifier l'en-tête du rapport</button>`;
@@ -2682,7 +2683,7 @@ function viewRecap() {
   let nbOrg = 0, nbDas = 0; const alertes = [], sans = [], ko = [];
   zs.forEach((z, i) => {
     nbOrg += z.organes.length; z.das.forEach(x => nbDas += Number(x.nb) || 0);
-    z.organes.forEach(o => { if (battAlerte(battDe(o))) alertes.push({ i, txt: (z.empl || 'zone ' + (i + 1)) + ' — ' + (o.type || 'organe') + ' : batteries ' + o.batt }); });
+    z.organes.forEach(o => { if (battAlerte(battDe(o))) alertes.push({ i, txt: (z.empl || 'zone ' + (i + 1)) + ' — ' + (o.type || 'organe') + ' :', batt: o.batt }); });
     if (!z.fonct) sans.push(i);
     if (z.fonct === KO) ko.push(i);
   });
@@ -2701,7 +2702,7 @@ function viewRecap() {
     <div class="kv"><span>DAS</span><b>${nbDas}</b></div>
     <div class="kv"><span>Non fonctionnel (✘)</span><b class="${ko.length ? 'alert' : ''}">${ko.length}</b></div>
     <div class="kv"><span>État non renseigné</span><b>${sans.length}</b></div></div>`;
-  if (alertes.length) h += `<div class="banner ko">⚠ Batteries à remplacer :<br>${alertes.map(a => '• ' + esc(a.txt)).join('<br>')}</div>`;
+  if (alertes.length) h += `<div class="banner ko">⚠ Batteries à remplacer :<br>${alertes.map(a => '• ' + esc(a.txt) + ' ' + pastBatt(a.batt, true)).join('<br>')}</div>`;
   if (sans.length) h += `<div class="banner warn">Zones sans état Fonctionnel : ${sans.map(i => `<a href="#" data-act="zone" data-i="${i}">${esc(zs[i].empl || 'zone ' + (i + 1))}</a>`).join(', ')}</div>`;
   h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>
         <button class="btn sec small" data-act="exportJson">Enregistrer une copie sur le téléphone (secours)</button>`;
@@ -2864,13 +2865,14 @@ function vueDe(P) { if (app.apercu && app.apercu[P]) return app.apercu[P]; const
    L'appli est remise exactement dans son état d'avant ; rien n'est enregistré. */
 const EXEMPLES_VUE = {
   '26': () => {
+    const an = new Date().getFullYear();
     const o = (type, empl, plus) => Object.assign(organeVide(), { type, empl }, plus), das = (...a) => a.map(([type, nb]) => ({ type, nb }));
     const z = (batiment, etiq, empl, zone, organes, d, aer, fonct, obs) => ({ batiment, etiq, empl, zone, organes, das: d, aer, aerEmpl: '', fonct, obs });
     return [
       z('Bât A', '101', 'Cage escalier A', '1', [o('Coffret co² OS', 'Palier RDC', { ouv: '60 g', pression: 52, avant: 54 })], das(['Lanterneau', 2]), OK, OK, 'RAS'),
       z('Bât A', '102', 'Hall RDC', '1', [o('Coffret co² OS', 'Hall', { ouv: '40 g', avant: 50 }), o('DM (OSM)', 'Hall')], das(['Lames', 3]), '', '', ''),
-      z('Bât A', '103', 'Circulation R+1', '2', [o('DAD', 'Plafond', { dad: OK, batt: '03/2025' })], das(['Volet', 1]), '', '', ''),
-      z('Bât B', '201', 'Cage escalier B', '1', [o('Treuil', 'Palier RDC')], das(['Châssis façade', 1]), '', OK, 'RAS')];
+      z('Bât A', '103', 'Circulation R+1', '2', [o('DAD', 'Plafond', { dad: OK, batt: '03/' + (an - 1) })], das(['Volet', 1]), '', '', ''),
+      z('Bât B', '201', 'Cage escalier B', '1', [o('Centrale DAC', 'Palier RDC', { batt: '05/' + (an - 6) })], das(['Châssis façade', 1]), '', '', '')];
   },
   '27': () => [
     { bat: 'Bât A', etiq: '12', niveau: '0', empl: 'Escalier - Pallier', marque: 'Eaton', ref: '10102', baes: OK, fonct: OK, obs: 'RAS' },
@@ -2906,7 +2908,7 @@ const EXEMPLES_VUE = {
     return [
       l('Palier 2e étage', '2', '02-001', 'BEA', 'EGEE II', { declen: 1, ...v }), l('Palier 2e étage', '2', '02-001', 'Panol', 'Volets CF', { volets: 2, ...v }),
       l('RDC', '', '', 'Finsecur', 'DM Sextant-DF', { declen: 1, ...v }), l('RDC', '', '', 'AVISS', 'Détecteur VISION', { detect: 1 }), l('RDC', '', '', 'Panol', 'Volets CF', { volets: 2 }),
-      l('R+1', '', '', 'AVISS', 'AGEMA II', { batt: '2025-03' })];
+      l('R+1', '', '', 'AVISS', 'AGEMA II', { batt: (new Date().getFullYear() - 6) + '-05' })];
   },
   '66': () => {
     const l = (empl, zone, plus) => Object.assign({ bat: 'Résidence du Parc', empl, zone, larg: '800', haut: '800', theo: '16200' }, plus);
