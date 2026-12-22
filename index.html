@@ -16,9 +16,9 @@
 :root{--bleu:#0a3a8f;--bleu2:#06255e;--ok:#067a2d;--okbg:#d9f5e2;--ko:#c0001f;--kobg:#ffe1e5;--warn:#8a4b00;--warnbg:#ffe9bf;--gris:#e8edf5;--bord:#0d1b33;--txt:#0a1220;--fond:#f1f4f9;--accent:#ff8a00}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--fond);color:var(--txt);font:22px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
-body{padding-bottom:env(safe-area-inset-bottom)}
+body{padding-bottom:calc(env(safe-area-inset-bottom) / var(--z))}
 button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation}
-#top{position:sticky;top:0;z-index:20;background:var(--bleu2);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:12px;border-bottom:5px solid var(--accent)}
+#top{position:sticky;top:0;z-index:20;background:var(--bleu2);color:#fff;padding:calc(env(safe-area-inset-top) / var(--z) + 10px) 14px 10px;display:flex;align-items:center;gap:12px;border-bottom:5px solid var(--accent)}
 #top h1{font-size:25px;font-weight:900;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top .back{background:var(--accent);color:#111;border:0;border-radius:14px;min-width:64px;height:58px;font-size:30px;font-weight:900}
 .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -55,21 +55,21 @@ select{appearance:auto}
 .muted{color:#333;font-size:19px}
 .alert{color:var(--ko);font-weight:900}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:2px solid #d3dae6}
-.kv b{white-space:nowrap}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:4px solid var(--bleu2);padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.kv>span{flex:0 1 auto}.kv b{min-width:0;text-align:right;overflow-wrap:anywhere}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:4px solid var(--bleu2);padding:10px 10px calc(10px + env(safe-area-inset-bottom) / var(--z));display:flex;gap:10px}
 .bar button{flex:1;min-height:66px;border-radius:14px;border:3px solid var(--bleu);background:#fff;color:var(--bleu);font-weight:900;font-size:21px}
 .bar button.p{background:var(--bleu);color:#fff}
 .bar button[disabled]{opacity:.35}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:none;align-items:flex-end;justify-content:center}
 #modal.on{display:flex}
-#modal .box{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;border-top:6px solid var(--accent);padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+#modal .box{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;border-top:6px solid var(--accent);padding:18px 18px calc(18px + env(safe-area-inset-bottom) / var(--z))}
 #modal h3{margin:0 0 10px;font-size:26px;font-weight:900}
 #wait{position:fixed;inset:0;background:rgba(255,255,255,.9);z-index:60;display:none;align-items:center;justify-content:center;font-weight:900;font-size:26px;text-align:center;padding:30px}
 #wait.on{display:flex}
 .del{margin-top:6px}
 /* ===== Affichage compact (par défaut) : tout est plus petit pour voir plus de choses à l'écran ===== */
 body.cpt{font-size:16px;line-height:1.35}
-.cpt #top{padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;gap:8px;border-bottom-width:3px}
+.cpt #top{padding:calc(env(safe-area-inset-top) / var(--z) + 6px) 10px 6px;gap:8px;border-bottom-width:3px}
 .cpt #top h1{font-size:18px}
 .cpt #top .back{min-width:44px;height:40px;font-size:22px;border-radius:10px}
 .cpt .chip{font-size:12px;padding:2px 9px}
@@ -92,16 +92,25 @@ body.cpt{font-size:16px;line-height:1.35}
 .cpt .banner{border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px;border-width:2px}
 .cpt .muted{font-size:13px}
 .cpt .kv{padding:5px 0;border-bottom-width:1px}
-.cpt .bar{border-top-width:3px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:8px}
+.cpt .bar{border-top-width:3px;padding:6px 8px calc(6px + env(safe-area-inset-bottom) / var(--z));gap:8px}
 .cpt .bar button{min-height:48px;font-size:16px;border-width:2px;border-radius:10px}
-.cpt #modal .box{padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+.cpt #modal .box{padding:12px 14px calc(12px + env(safe-area-inset-bottom) / var(--z))}
 .cpt #modal h3{font-size:19px}
 .cpt .fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .cpt .fiche .fl{min-width:0}.cpt .fiche .w{grid-column:1/-1}
 .row.lst>input{flex:1 1 auto;min-width:0}.row.lst>.btn{flex:0 0 auto;width:auto;min-width:84px;padding:0 10px;font-size:15px}
 .rec{background:var(--gris);border-radius:10px;padding:6px 10px;margin:6px 0;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .pin{letter-spacing:.4em;text-align:center;font-size:34px;font-weight:900}
-.hide{display:none}</style>
+.hide{display:none}
+/* Taille de l'affichage (Réglages) : --z est le zoom appliqué à toute la page ; vh et marges d'encoche en sont corrigés */
+:root{--z:1}
+body{zoom:var(--z)}
+#modal .box{max-height:calc(90vh / var(--z)) !important}
+.zp input,.zp select,.zp textarea{font-size:19px !important}   /* iPhone : sous 16 px réels, le champ touché zoome tout seul */
+.tz{display:flex;gap:8px;align-items:stretch}
+.tz button{flex:1;min-width:0;border:2px solid #c8ccd2;border-radius:12px;background:#fff;color:#222;padding:8px 4px;font-weight:700;font-size:14px;line-height:1.2}
+.tz button.on{border-color:#0C447C;background:#e3ecf8;font-weight:800}
+.tz button b{display:flex;align-items:center;justify-content:center;height:34px;color:#0C447C;line-height:1}</style>
 </head>
 <body>
 <header id="top"></header>
@@ -1110,7 +1119,7 @@ async function actionTab(act, b) {
       const f = b.getAttribute('data-f'), c = S.cols.find(x => x.k === f);
       const items = S.datalist(listesDe(d.prest), l, c);
       if (!items.length) return true;
-      modal(`<h3>${esc(c.l)}</h3><input type="text" id="mq" placeholder="🔍 Chercher" autocomplete="off"><div id="mlist" style="max-height:55vh;overflow:auto;margin-top:6px">${items.map(([v, t], i) => `<button type="button" class="btn sec" data-pick="${i}" style="text-align:left">${esc(v)}${t ? ` <small style="opacity:.7">${esc(t)}</small>` : ''}</button>`).join('')}</div><button class="btn ko small" data-pick="">Fermer</button>`, v => {
+      modal(`<h3>${esc(c.l)}</h3><input type="text" id="mq" placeholder="🔍 Chercher" autocomplete="off"><div id="mlist" style="max-height:calc(55vh / var(--z));overflow:auto;margin-top:6px">${items.map(([v, t], i) => `<button type="button" class="btn sec" data-pick="${i}" style="text-align:left">${esc(v)}${t ? ` <small style="opacity:.7">${esc(t)}</small>` : ''}</button>`).join('')}</div><button class="btn ko small" data-pick="">Fermer</button>`, v => {
         if (v === null || v === '') return;
         const it = items[+v]; if (!it) return;
         l[f] = it[0]; reglesLigne(l, f); modifie(null); app.keepScroll = true; render();
@@ -1821,7 +1830,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.22.5';
+const APP_VERSION = '1.23.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2371,10 +2380,21 @@ function topbar(titre, retour) {
   majStatut();
 }
 
+/* Taille choisie dans les Réglages, propre à chaque appareil. Une tablette part d'un affichage 20 % plus grand. */
+const TAILLES = [['P', 'Petit', 0.88, 17], ['N', 'Normal', 1, 22], ['G', 'Grand', 1.18, 28]];
+function tailleChoisie() { const t = LS.get('sdn.zoom'); return TAILLES.some(x => x[0] === t) ? t : (LS.get('sdn.taille') === 'G' ? 'G' : 'N'); }
+const estTablette = () => Math.min(screen.width, screen.height) >= 700 && matchMedia('(pointer: coarse)').matches;
+function appliquerTaille() {
+  const t = tailleChoisie(), z = TAILLES.find(x => x[0] === t)[2] * (estTablette() ? 1.2 : 1);
+  document.documentElement.style.setProperty('--z', String(Math.round(z * 1000) / 1000));
+  document.body.classList.add('cpt'); document.body.classList.toggle('zp', z < 1);
+}
+const boutonsTaille = () => TAILLES.map(([k, t, , px]) => `<button type="button" data-tz="${k}" class="${tailleChoisie() === k ? 'on' : ''}"><b style="font-size:${px}px">A</b>${t}</button>`).join('');
+
 function render() {
   if (app.dossier && (app.dossier.prest || '26') === '26') normOrganes(app.dossier);
   const y = window.scrollY;
-  document.body.classList.toggle('cpt', LS.get('sdn.taille') !== 'G');
+  appliquerTaille();
   const bar = $('#bar'); bar.classList.add('hide'); bar.innerHTML = '';
   const v = app.view;
   if (v === 'home' || !app.dossier) viewHome();
@@ -2920,7 +2940,7 @@ function reglagesVue(P) {
   const opts = K => vuesDe(K).map(([k, t]) => { const on = vueDe(K) === k; return `<button type="button" data-vs="${K}" data-v="${k}" style="display:block;width:100%;text-align:left;margin:6px 0 0;padding:12px 14px;min-height:54px;border-radius:12px;font-size:18px;font-weight:${on ? 800 : 600};border:3px solid ${on ? '#0C447C' : '#c8ccd2'};background:${on ? '#e3ecf8' : '#fff'};color:#222">${on ? '● ' : '○ '}${esc(t)}</button>`; }).join('');
   const bloc = ([K, t]) => `${t ? `<h3 style="margin-top:16px">${esc(t)}</h3>` : ''}<div id="vo${K}">${opts(K)}</div><div style="font-size:13px;color:#555;margin:10px 0 0">Aperçu :</div><div id="apv${K}">${apercuVue(K, vueDe(K))}</div>`;
   modal(`<h3>${esc(NOM_FORM[P])}</h3><p class="muted">Touchez une présentation : elle est enregistrée tout de suite.</p>${groupes.map(bloc).join('')}<button class="btn" data-pick="retour" style="margin-top:14px">‹ Retour aux réglages</button>`, () => reglages());
-  const mb = $('#modalbox'); mb.style.maxHeight = '90vh'; mb.style.overflowY = 'auto';
+  const mb = $('#modalbox'); mb.style.overflowY = 'auto';
   groupes.forEach(([K]) => {
     const c = $('#vo' + K);
     c.addEventListener('click', e => {
@@ -2937,7 +2957,8 @@ function reglages() {
     <input type="text" id="rnom" value="${esc(LS.get('sdn.nom') || '')}" placeholder="Ex. : Loïc" autocapitalize="words">
     <p class="muted">Il est enregistré avec chaque envoi et affiché lors de l'import dans Excel.</p>
     <label class="l">Taille de l'affichage</label>
-    <select id="rtaille"><option value="C"${LS.get('sdn.taille') !== 'G' ? ' selected' : ''}>Compact (plus de contenu à l'écran)</option><option value="G"${LS.get('sdn.taille') === 'G' ? ' selected' : ''}>Grand (gros boutons)</option></select>
+    <div class="tz" id="rtz">${boutonsTaille()}</div>
+    <p class="muted">Touchez une taille : l'écran change tout de suite. Le choix reste sur cet appareil.</p>
     <h3 style="margin-top:14px">Présentation des listes</h3>
     <p class="muted">Touchez un formulaire pour choisir sa présentation (grand aperçu).</p>
     ${secVues}
@@ -2955,7 +2976,7 @@ function reglages() {
     const u = ($('#rurl') ? $('#rurl').value : '').trim();
     const nm = ($('#rnom') ? $('#rnom').value : '').trim();
     if (v && String(v).startsWith('vue:')) { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); return reglagesVue(String(v).slice(4)); }
-    if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); document.querySelectorAll('select[data-vue]').forEach(s => LS.set('sdn.vue.' + s.getAttribute('data-vue'), s.value)); if ($('#rtaille')) LS.set('sdn.taille', $('#rtaille').value); render(); }
+    if (v === 'save' || v === 'test') { if (nm) LS.set('sdn.nom', nm); else LS.del('sdn.nom'); document.querySelectorAll('select[data-vue]').forEach(s => LS.set('sdn.vue.' + s.getAttribute('data-vue'), s.value)); render(); }
     if (v === 'save') { if (u) LS.set('sdn.url', u); else LS.del('sdn.url'); render(); }
     if (v === 'pin') { LS.del('sdn.pin'); render(); }
     if (v === 'listes') {
@@ -2971,7 +2992,11 @@ function reglages() {
       catch (e) { attente(null); alerte('Connexion', e.message); }
     }
   });
-  const mb = $('#modalbox'); mb.style.maxHeight = '88vh'; mb.style.overflowY = 'auto';
+  const mb = $('#modalbox'); mb.style.overflowY = 'auto';
+  $('#rtz').addEventListener('click', e => {
+    const b = e.target.closest('[data-tz]'); if (!b) return; e.stopPropagation();
+    LS.set('sdn.zoom', b.getAttribute('data-tz')); appliquerTaille(); $('#rtz').innerHTML = boutonsTaille(); $('#rtz').scrollIntoView({ block: 'center' });
+  });
   mb.querySelectorAll('select[data-vue]').forEach(s => s.addEventListener('change', () => { const P = s.getAttribute('data-vue'); $('#apv' + P).innerHTML = apercuVue(P, s.value); }));
 }
 
