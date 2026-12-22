@@ -1650,9 +1650,9 @@ function regle64(l) {
 // Paire : état et observation communs (recopiés sur les deux lignes), sauf si chaque ligne d'une paire G / D a sa propre observation tapée à la main
 const communes64 = p => { const [a, b] = p.parts.map(x => String(x.obs || '').trim()); return !!p.main || a === b || libre64(b); };
 function recopie64(p, l) { p.parts.forEach(x => { if (x !== l) { x.fonct = l.fonct; x.obs = l.obs; } }); }
-// À l'ouverture : Excel ne garde l'observation commune que sur la première des deux lignes
+// À l'ouverture : dans Excel les cases sont fusionnées, l'état et l'observation ne sont que sur la première des deux lignes
 function ouvre64(ls) {
-  ls.forEach(l => { const p = paire64(l); if (p && p.parts[0] === l) { const b = p.parts[1]; if (String(b.obs || '').trim() === '' && String(l.obs || '').trim() !== '' && (b.fonct === l.fonct || b.fonct === '')) recopie64(p, l); } });
+  ls.forEach(l => { const p = paire64(l); if (p && p.parts[0] === l) { const b = p.parts[1]; if (String(b.obs || '').trim() === '' || String(b.obs).trim() === String(l.obs || '').trim()) { if (b.fonct === KO || l.fonct === '') l.fonct = b.fonct || l.fonct; recopie64(p, l); } } });
 }
 // Raison qui empêche de grouper deux lignes, '' si c'est possible
 function refusGroupe64(a, b) {
@@ -2071,7 +2071,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.29.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
