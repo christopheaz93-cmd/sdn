@@ -908,6 +908,7 @@ function viewLignes() {
   const q = qLoad(), st = q.find(x => x.key === d.key);
   if (st && st.etat === 'attente') h += `<div class="banner warn">⏳ Envoi en attente de réseau — il partira automatiquement.</div>`;
   if (st && st.etat === 'conflit') h += `<div class="banner ko">⚠ Conflit : deux versions.<button class="btn small" data-act="conflit" data-id="${st.id}">Choisir</button></div>`;
+  h += hautRaz(d);
   h += `<input type="text" id="filtre" placeholder="🔍 Chercher (emplacement, étiquette, marque…)" value="${esc(app.filtre)}" data-act="filtre" style="margin-bottom:6px">`;
   const f = app.filtre.trim().toLowerCase();
   let nbVides = 0;
@@ -2063,6 +2064,66 @@ document.addEventListener('input', e => {
   modifie(z);
 });
 
+/* =====================================================================
+   Nouvelle année : bouton en haut du rapport, mêmes règles que « Nouvelle année » du formulaire Excel.
+   Effacés : coches (fonctionnel, asservie du 26, vérifications du 28), mesures chiffrées (pression, vitesses, ampérages), « RAS » et textes d'écart.
+   Gardés : tout le reste, dont les observations tapées à la main. Les mesures effacées deviennent la valeur « Année passée ».
+   ===================================================================== */
+const RAZ_COCHES = { '28': ['corr', 'ann', 'quinq', 'remp', 'fonct'] };
+const RAZ_MESURES = { '64': ['pvmin', 'pvmax', 'gvmin', 'gvmax', 'vit'], '66': ['pvv', 'pvmin', 'pvmax', 'gvv', 'gvmin', 'gvmax'] };
+const chiffre = v => !vide(v) && String(v).trim() !== '' && nb64(v) !== null;
+function razSaisie(P, s) {   // modifie s ; renvoie le nombre de zones / lignes changées
+  let n = 0;
+  if (P === '26') s.zones.forEach(z => {
+    const x = JSON.stringify(z);
+    z.fonct = ''; z.aer = '';
+    z.organes.forEach(o => { if (chiffre(o.pression)) { if (vide(o.avant)) o.avant = String(o.pression); o.pression = ''; } });
+    if (String(z.obs || '').trim().toUpperCase() === 'RAS') z.obs = '';
+    if (JSON.stringify(z) !== x) n++;
+  });
+  else s.lignes.forEach(l => {
+    const x = JSON.stringify(l), av = {};
+    (RAZ_COCHES[P] || ['fonct']).forEach(k => { l[k] = ''; });
+    (RAZ_MESURES[P] || []).forEach(k => { if (chiffre(l[k])) { av[k] = String(l[k]); l[k] = ''; } });
+    if (Object.keys(av).length) l.avant = Object.assign(av, l.avant || {});
+    delete l.memo28;
+    const o = String(l.obs || '').trim();
+    if (o.toUpperCase() === 'RAS' || (RAZ_MESURES[P] && auto64(o))) l.obs = '';
+    if (JSON.stringify(l) !== x) n++;
+  });
+  return n;
+}
+const commentaireSeul = (P, l) => String(l.obs || '').trim() !== '' && SCHEMAS[P].cols.every(c => c.k === 'obs' || String(l[c.k] == null ? '' : l[c.k]).trim() === '');
+const copie = x => JSON.parse(JSON.stringify(x));
+function hautRaz(d) {
+  const P = d.prest || '26', r = LS.get('sdn.raz');
+  if (r && r.key === d.key && r.rev === d.meta.rev) return `<div class="banner info">Rapport remis à zéro.<button class="btn sec small" data-act="razAnnul">Annuler la remise à zéro</button></div>`;
+  return razSaisie(P, copie(d.saisie)) ? `<button class="btn sec small" data-act="raz" style="margin-bottom:8px">🔄 Nouvelle année (remettre à zéro)</button>` : '';
+}
+async function nouvelleAnnee() {
+  const d = app.dossier; if (!d) return;
+  const P = d.prest || '26', s = copie(d.saisie), n = razSaisie(P, s); if (!n) return;
+  const quoi = P === '28' ? 'les vérifications, « appareil fonctionnel »' : P === '26' ? 'les ✔ / ✘, les pressions' : RAZ_MESURES[P] ? 'les ✔ / ✘, les vitesses, les ampérages' : 'les ✔ / ✘';
+  const deja = d.meta.razLe ? `⚠ Déjà fait le ${fmtQuand(d.meta.razLe)} : ce qui a été saisi depuis sera effacé.\n\n` : '';
+  if (!await confirmer('Nouvelle année ?', `${deja}Dans tout le rapport (${n} ${P === '26' ? 'zone' : 'ligne'}${n > 1 ? 's' : ''}), effacer ${quoi} et les « RAS ».\n\nLes équipements et vos observations restent. La date du rapport redevient celle du jour.`, 'Remettre à zéro', true)) return;
+  const notes = (P === '26' ? (s.notes || []) : s.lignes.filter(l => commentaireSeul(P, l))).map(x => String(x.obs).replace(/\s+/g, ' ').trim());
+  if (notes.length) {   // une seule question pour toute la liste ; on garde par défaut
+    const pl = notes.length > 1, liste = notes.slice(0, 10).map(t => '• ' + (t.length > 60 ? t.slice(0, 59) + '…' : t)).join('\n') + (notes.length > 10 ? `\n• et ${notes.length - 10} autre(s)` : '');
+    const v = await new Promise(res => modal(`<h3>${notes.length} commentaire${pl ? 's' : ''} sans équipement</h3><p style="white-space:pre-line">${esc(liste)}</p><button class="btn" data-pick="">${pl ? 'Les garder' : 'Le garder'}</button><button class="btn ko" data-pick="1">${pl ? 'Les effacer' : "L'effacer"}</button>`, res));
+    if (v) { if (P === '26') s.notes = []; else s.lignes = s.lignes.filter(l => !commentaireSeul(P, l)); }
+  }
+  const avant = { key: d.key, saisie: d.saisie, razLe: d.meta.razLe || '', rev: d.meta.rev + 1 };
+  d.saisie = s; s.entete.dateMain = false; majDateRapport(d, todayISO());
+  if (P === '26') s.zones.forEach(syncBatt);
+  d.meta.razLe = new Date().toISOString(); app.zi = 0; app.zc = 0; app.filtre = '';
+  modifie(null); LS.set('sdn.raz', avant);
+  ouvrir('zones');
+}
+function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
+  const d = app.dossier, r = LS.get('sdn.raz'); if (!d || !r || r.key !== d.key || r.rev !== d.meta.rev) return;
+  d.saisie = r.saisie; d.meta.razLe = r.razLe; LS.del('sdn.raz'); modifie(null); ouvrir('zones');
+}
+
 </script>
 
 <script>
@@ -2071,7 +2132,7 @@ document.addEventListener('input', e => {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.29.1';
+const APP_VERSION = '1.30.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2213,7 +2274,7 @@ function parseRapport(b64, clientDefaut) {
   // Ancien modèle du formulaire : colonnes « treuil », « T/L », « PCA / DOME »… (une ligne = une zone)
   if (String(txt(ws, 7, 7)).toLowerCase() === 'treuil' && /PCA/i.test(String(txt(ws, 7, 10))))
     return parseAncienRapport(ws, ref, clientDefaut);
-  if (txt(ws, 7, 0) !== 'Localisation' || String(txt(ws, 7, 4)).indexOf('désenfumage') < 0)
+  if (![6, 7].some(r => txt(ws, r, 0) === 'Localisation' && String(txt(ws, r, 4)).includes('désenfumage')))   // titres une ligne plus haut depuis le modèle sans client
     alertes.push("Ce fichier ne ressemble pas au formulaire 26 rév. 4 : vérifiez le résultat.");
   const mergeA = {};
   (ws['!merges'] || []).forEach(m => { if (m.s.c === 0 && m.e.c === 0 && m.s.r >= 10) mergeA[m.s.r] = m.e.r; });
@@ -2827,6 +2888,7 @@ function viewZones() {
   const st = q.find(x => x.key === d.key);
   if (st && st.etat === 'attente') h += `<div class="banner warn">⏳ Envoi en attente de réseau — il partira automatiquement.</div>`;
   if (st && st.etat === 'conflit') h += `<div class="banner ko">⚠ Conflit : deux versions.<button class="btn small" data-act="conflit" data-id="${st.id}">Choisir</button></div>`;
+  h += hautRaz(d);
   h += `<input type="text" id="filtre" placeholder="🔍 Chercher une zone (emplacement, n° étiquette)" value="${esc(app.filtre)}" data-act="filtre" style="margin-bottom:6px">`;
   const f = app.filtre.trim().toLowerCase();
   const vue26 = vueDe('26');
@@ -3095,6 +3157,8 @@ document.addEventListener('click', async e => {
     }
     case 'flush': flush(); break;
     case 'conflit': resoudreConflit(b.getAttribute('data-id')); break;
+    case 'raz': await nouvelleAnnee(); break;
+    case 'razAnnul': annulerRaz(); break;
     case 'exportJson': exporterJson(); break;
     case 'reglages': reglages(); break;
   }
