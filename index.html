@@ -2149,7 +2149,7 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.31.1';
+const APP_VERSION = '1.32.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2519,13 +2519,13 @@ function reporterAvant64(lignes, prec, P) {
 async function lirePrecedentTab(client, annee, site, prest) {
   const listes = LS.get('sdn.listes.' + prest);   // les listes (dont la vitesse maxi) restent celles du rapport de cette année
   try {
-    const r = await api('rapport', { client, site, annee: String(Number(annee) - 1), prestation: prest }, { timeout: 45000 });
+    const r = await api('rapport', { client, site, annee: String(Number(annee) - 1), prestation: prest, auto: true }, { timeout: 45000 });
     return r && r.ok ? parseTableau(prest, r.xlsm).lignes : null;
   } catch (e) { return null; }
   finally { if (listes) LS.set('sdn.listes.' + prest, listes); else LS.del('sdn.listes.' + prest); }
 }async function lirePrecedent26(client, annee, site) {
   try {
-    const r = await api('rapport', { client, site, annee: String(Number(annee) - 1), prestation: '26' }, { timeout: 45000 });
+    const r = await api('rapport', { client, site, annee: String(Number(annee) - 1), prestation: '26', auto: true }, { timeout: 45000 });
     return r && r.ok ? parseRapport(r.xlsm, client).zones : null;
   } catch (e) { return null; }
 }
@@ -2535,7 +2535,7 @@ async function telecharger(client, annee, site, prest) {
   attente('Téléchargement du rapport…');
   if (navigator.onLine) await majMaitre();   // liste des marques / modèles à jour (sans bloquer si le serveur ne répond pas)
   let rep;
-  try { rep = await api('rapport', { client, site, annee, prestation: prest }, { timeout: 90000 }); }
+  try { rep = await api('rapport', { client, site, annee, prestation: prest, auto: false, appareil: nomAppareil() }, { timeout: 90000 }); }
   catch (e) { attente(null); return alerte('Téléchargement impossible', e.message + '\nVérifiez le réseau et réessayez.'); }
   if (!rep.ok) { attente(null); return erreurServeur(rep); }
   let excel;
