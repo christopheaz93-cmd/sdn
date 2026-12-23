@@ -1933,7 +1933,7 @@ function locHtml26(z) {
     <div><label class="l">N° étiquette</label><input type="text" inputmode="numeric" ${a('etiq')} value="${esc(z.etiq)}"></div></div></div>`;
 }
 // Zone « cage » (escalier) : emplacements proposés sous le champ de l'organe, selon son type. Rien n'est rempli d'office.
-const RDC26 = 'Rez-de-chaussée', HAUT26 = 'Dernier étage';
+const RDC26 = 'RDC', HAUT26 = 'Dernier étage';
 const PROP26 = { 'DM (OSM)': [RDC26], 'Coffret co² OS': [RDC26], 'Tirer-lâcher': [RDC26], 'Coffret co² O/F': [RDC26, HAUT26], 'DAD': [HAUT26], 'Treuil': [HAUT26], 'Centrale DAC': [HAUT26] };
 function prop26(z, o, oi) {
   const p = /cage|escalier/i.test(String(z.empl || '')) ? PROP26[o.type] : null; if (!p) return '';
@@ -2149,7 +2149,7 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.31.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
