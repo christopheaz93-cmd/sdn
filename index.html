@@ -1932,13 +1932,26 @@ function locHtml26(z) {
     <div class="row"><div><label class="l">Zone</label><input type="text" inputmode="numeric" ${a('zone')} value="${esc(z.zone)}"></div>
     <div><label class="l">N° étiquette</label><input type="text" inputmode="numeric" ${a('etiq')} value="${esc(z.etiq)}"></div></div></div>`;
 }
+// Zone « cage » (escalier) : emplacements proposés sous le champ de l'organe, selon son type. Rien n'est rempli d'office.
+const RDC26 = 'Rez-de-chaussée', HAUT26 = 'Dernier étage';
+const PROP26 = { 'DM (OSM)': [RDC26], 'Coffret co² OS': [RDC26], 'Tirer-lâcher': [RDC26], 'Coffret co² O/F': [RDC26, HAUT26], 'DAD': [HAUT26], 'Treuil': [HAUT26], 'Centrale DAC': [HAUT26] };
+function prop26(z, o, oi) {
+  const p = /cage|escalier/i.test(String(z.empl || '')) ? PROP26[o.type] : null; if (!p) return '';
+  const cur = String(o.empl || '').trim();
+  if (cur && !p.includes(cur)) return '';   // emplacement tapé à la main : on n'y touche pas
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${p.map(t => chip26(t, cur === t, `data-act="prop26" data-oi="${oi}" data-t="${t}"`)).join('')}</div>`;
+}
+function majProp26() {   // sans réafficher l'écran : le clavier reste ouvert pendant la frappe
+  const z = app.dossier && app.dossier.saisie.zones && app.dossier.saisie.zones[app.zi]; if (!z) return;
+  document.querySelectorAll('[data-prop26]').forEach(e => { const oi = +e.getAttribute('data-prop26'); if (z.organes[oi]) e.innerHTML = prop26(z, z.organes[oi], oi); });
+}
 function orgHtml26(z, chips) {
   let h = '';
   z.organes.forEach((o, oi) => {
     const oa = f => `data-s="o" data-oi="${oi}" data-f="${f}"`, cof = estCoffret(o.type);
     h += `<div class="card sub"><label class="l" style="margin-top:0">Organe n°${oi + 1}</label>`;
     h += chips ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${ORGANES.map(t => chip26(t, o.type === t, `data-act="f3org" data-oi="${oi}" data-t="${esc(t)}"`)).join('')}</div>` : sel(ORGANES, o.type, oa('type'), "— type d'organe —");
-    h += `<label class="l">Emplacement de l'organe</label><input type="text" ${oa('empl')} value="${esc(o.empl)}">`;
+    h += `<label class="l">Emplacement de l'organe</label><input type="text" ${oa('empl')} value="${esc(o.empl)}"><div data-prop26="${oi}">${prop26(z, o, oi)}</div>`;
     if (cof || !vide(o.ouv)) {
       h += `<label class="l">Ouverture</label>${sel(estBizone(o.type) ? CO2_2 : CO2, o.ouv, oa('ouv'))}`;
       if (avecFermeture(o.type) || !vide(o.ferm)) h += `<label class="l">Fermeture</label>${sel(CO2, o.ferm, oa('ferm'))}`;
@@ -2043,6 +2056,10 @@ function act26(act, b) {
     case 'quick26': app.full26 = -1; render(); window.scrollTo(0, 0); break;
     case 'f3org': { const z = zs[app.zi], o = z.organes[num('data-oi')], t = b.getAttribute('data-t'); o.type = o.type === t ? '' : t; if (!avecBatt(o.type)) o.batt = ''; if (!avecDAD(o.type)) o.dad = ''; if (!estCoffret(o.type)) { o.ouv = ''; o.ferm = ''; o.pression = ''; } modifie(z); rr(); break; }
     case 'f3das': { const z = zs[app.zi], t = b.getAttribute('data-t'), dl = num('data-d'), x = z.das.find(y => y.type === t); if (!x) { if (dl > 0) z.das.push({ type: t, nb: 1 }); } else { x.nb = Math.max(0, (Number(x.nb) || 0) + dl); if (!x.nb) z.das.splice(z.das.indexOf(x), 1); } modifie(z); rr(); break; }
+    case 'prop26': {   // un second appui efface
+      const z = zs[app.zi], oi = num('data-oi'), o = z.organes[oi], t = b.getAttribute('data-t'); o.empl = String(o.empl || '').trim() === t ? '' : t; modifie(z);
+      const c = document.querySelector(`[data-s="o"][data-oi="${oi}"][data-f="empl"]`); if (c) c.value = o.empl; majProp26(); break;
+    }
     case 'idem26': { const z = zs[num('data-i')], o = z.organes[num('data-oi')]; if (!vide(o.pression) || vide(o.avant)) break; const t = String(o.avant).replace(',', '.').trim(); o.pression = (t !== '' && !isNaN(Number(t))) ? Number(t) : o.avant; modifie(z); rr(); break; }
     case 'valz': {
       const z = zs[app.zi];
@@ -2132,7 +2149,7 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.31.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2941,7 +2958,7 @@ function viewZoneClassique() {
     const oa = f => `data-s="o" data-oi="${oi}" data-f="${f}"`;
     const cof = estCoffret(o.type);
     h += `<div class="card sub"><label class="l" style="margin-top:0">Organe n°${oi + 1}</label>${sel(ORGANES, o.type, oa('type'), '— type d\'organe —')}
-      <label class="l">Emplacement de l'organe</label><input type="text" ${oa('empl')} value="${esc(o.empl)}">`;
+      <label class="l">Emplacement de l'organe</label><input type="text" ${oa('empl')} value="${esc(o.empl)}"><div data-prop26="${oi}">${prop26(z, o, oi)}</div>`;
     if (cof || !vide(o.ouv)) {
       h += `<label class="l">Ouverture</label>${sel(estBizone(o.type) ? CO2_2 : CO2, o.ouv, oa('ouv'))}`;
       if (avecFermeture(o.type) || !vide(o.ferm)) h += `<label class="l">Fermeture</label>${sel(CO2, o.ferm, oa('ferm'))}`;
@@ -3070,6 +3087,7 @@ document.addEventListener('input', e => {
   if (el.getAttribute && el.getAttribute('data-act') === 'filtre') { app.filtre = el.value; majListeZones(); return; }
   if (el.tagName === 'SELECT' || !app.dossier || !el.hasAttribute('data-s')) return;
   appliquer(el, el.value);
+  if (el.getAttribute('data-f') === 'empl') majProp26();
 });
 
 function majListeZones() { app.keepScroll = true; const pos = $('#filtre') ? $('#filtre').selectionStart : 0; render(); const f = $('#filtre'); if (f) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (e) {} } }
@@ -3126,7 +3144,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'zone': app.zi = +b.getAttribute('data-i'); app.full26 = -1; ouvrir('zone', app.zi); break;
-    case 'q26': case 'pl26': case 'ong26': case 'suiv26': case 'sec26': case 'etp26': case 'full26': case 'quick26': case 'f3org': case 'f3das': case 'valz': case 'idem26': act26(act, b); break;
+    case 'q26': case 'pl26': case 'ong26': case 'suiv26': case 'sec26': case 'etp26': case 'full26': case 'quick26': case 'f3org': case 'f3das': case 'valz': case 'idem26': case 'prop26': act26(act, b); break;
     case 'prev': ouvrir('zone', Math.max(0, app.zi - 1)); break;
     case 'next': ouvrir('zone', Math.min(d.saisie.zones.length - 1, app.zi + 1)); break;
     case 'addZone': d.saisie.zones.push(zoneVide()); app.zi = d.saisie.zones.length - 1; app.full26 = app.zi; modifie(); ouvrir('zone', app.zi); break;   // R1 : une zone neuve s'ouvre dans la fiche complète
