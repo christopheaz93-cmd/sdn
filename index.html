@@ -567,7 +567,7 @@ function choisirDate(iso) {
   document.querySelectorAll('[data-act="dateJour"]').forEach(x => { x.style.display = iso ? '' : 'none'; });
 }
 
-// 28 : « Remplacé » -> année de l'extincteur = année du rapport ; « Quinquennale » -> date de dernière recharge = date du rapport.
+// 28 : « Remplacé » -> année de l'extincteur = année du rapport et date de dernière recharge vidée (appareil neuf) ; « Quinquennale » -> date de dernière recharge = date du rapport.
 // La valeur d'avant est gardée sur la ligne (memo28) : case décochée, ou autre vérification choisie -> on la remet
 // (vide s'il n'y en avait pas), sauf si elle a été changée à la main entre-temps. Même règle dans le formulaire Excel.
 function apresTick28(l, f) {
@@ -577,13 +577,14 @@ function apresTick28(l, f) {
   if (m.quinq && l.quinq !== OK) { if (l.recharge === m.quinq.apres) l.recharge = m.quinq.avant; delete m.quinq; }
   if (m.remp && l.remp !== OK) {
     if (l.annee === m.remp.apres) l.annee = m.remp.avant;
+    if (!l.recharge && m.remp.rech) l.recharge = m.remp.rech;
     if (m.remp.ko && !l.fonct && !String(l.obs || '').trim()) l.fonct = KO;   // ✘ « Extincteur à remplacer » retirée par la coche
     delete m.remp; regle28(l);
   }
   if (f === 'remp' && l.remp === OK) {
     const ko = l.fonct === KO && retirerMsg(String(l.obs || '').trim(), MSG_DIX) === MSG_EXT;
-    m.remp = { avant: String(l.annee || ''), apres: dr.slice(0, 4), ko };
-    l.annee = m.remp.apres; if (ko) l.fonct = ''; regle28(l);
+    m.remp = { avant: String(l.annee || ''), apres: dr.slice(0, 4), ko, rech: l.recharge || '' };
+    l.annee = m.remp.apres; l.recharge = ''; if (ko) l.fonct = ''; regle28(l);
   }
   if (f === 'quinq' && l.quinq === OK) {
     m.quinq = { avant: l.recharge || '', apres: dr };
@@ -2149,7 +2150,7 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.32.0';
+const APP_VERSION = '1.33.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
