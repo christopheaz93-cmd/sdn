@@ -2111,8 +2111,8 @@ document.addEventListener('input', e => {
 
 /* =====================================================================
    Nouvelle année : bouton en haut du rapport, mêmes règles que « Nouvelle année » du formulaire Excel.
-   Effacés : coches (fonctionnel, asservie du 26, vérifications du 28), mesures chiffrées (pression, vitesses, ampérages), « RAS » et textes d'écart.
-   Gardés : tout le reste, dont les observations tapées à la main. Les mesures effacées deviennent la valeur « Année passée ».
+   Effacés : coches (fonctionnel, vérifications du 28), mesures chiffrées (pression, vitesses, ampérages), « RAS » et textes d'écart.
+   Gardés : tout le reste, dont « aération asservie » (26) et les observations tapées à la main. Les mesures effacées deviennent la valeur « Année passée ».
    ===================================================================== */
 const RAZ_COCHES = { '28': ['corr', 'ann', 'quinq', 'remp', 'fonct'] };
 const RAZ_MESURES = { '64': ['pvmin', 'pvmax', 'gvmin', 'gvmax', 'vit'], '66': ['pvv', 'pvmin', 'pvmax', 'gvv', 'gvmin', 'gvmax'] };
@@ -2121,7 +2121,7 @@ function razSaisie(P, s) {   // modifie s ; renvoie le nombre de zones / lignes 
   let n = 0;
   if (P === '26') s.zones.forEach(z => {
     const x = JSON.stringify(z);
-    z.fonct = ''; z.aer = '';
+    z.fonct = '';   // z.aer (aération asservie) est gardé : il décrit l'installation
     z.organes.forEach(o => { if (chiffre(o.pression)) { if (vide(o.avant)) o.avant = String(o.pression); o.pression = ''; } });
     if (String(z.obs || '').trim().toUpperCase() === 'RAS') z.obs = '';
     if (JSON.stringify(z) !== x) n++;
@@ -2148,7 +2148,7 @@ function hautRaz(d) {
 async function nouvelleAnnee() {
   const d = app.dossier; if (!d) return;
   const P = d.prest || '26', s = copie(d.saisie), n = razSaisie(P, s); if (!n) return;
-  const quoi = P === '28' ? 'les vérifications, « appareil fonctionnel »' : P === '26' ? 'les ✔ / ✘, les pressions' : RAZ_MESURES[P] ? 'les ✔ / ✘, les vitesses, les ampérages' : 'les ✔ / ✘';
+  const quoi = P === '28' ? 'les vérifications, « appareil fonctionnel »' : P === '26' ? 'les ✔ / ✘ « Fonctionnel », les pressions' : RAZ_MESURES[P] ? 'les ✔ / ✘, les vitesses, les ampérages' : 'les ✔ / ✘';
   const deja = d.meta.razLe ? `⚠ Déjà fait le ${fmtQuand(d.meta.razLe)} : ce qui a été saisi depuis sera effacé.\n\n` : '';
   if (!await confirmer('Nouvelle année ?', `${deja}Dans tout le rapport (${n} ${P === '26' ? 'zone' : 'ligne'}${n > 1 ? 's' : ''}), effacer ${quoi} et les « RAS ».\n\nLes équipements et vos observations restent. La date du rapport redevient celle du jour.`, 'Remettre à zéro', true)) return;
   const notes = (P === '26' ? (s.notes || []) : s.lignes.filter(l => commentaireSeul(P, l))).map(x => String(x.obs).replace(/\s+/g, ' ').trim());
@@ -2177,7 +2177,7 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.35.0';
+const APP_VERSION = '1.35.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
