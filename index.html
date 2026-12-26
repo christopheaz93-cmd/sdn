@@ -2093,7 +2093,7 @@ const PANNES26 = [
   ['Treuil et câble', ['Treuil à remplacer', 'Treuil à refixer', 'Treuil dur à manœuvrer', 'Câble à remplacer', 'Poulie arrachée', 'Liaison mécanique à reprendre']],
   ['Coffret CO²', ['Coffret CO² à remplacer', 'Coffret CO² à refixer', 'Fuite sur coffret CO²', 'Manque cartouche de réserve', 'Cartouche mal dimensionnée', 'Vitre du coffret manquante', 'Coffret pas à hauteur réglementaire', 'Capot manquant ou détérioré', 'Fuite sur liaison cuivre', 'Liaison cuivre non protégée']],
   ['Exutoire et vérins', ['Vérin à remplacer', 'Fuite sur vérin', 'PCA / coupole à remplacer', 'Châssis à remplacer', 'Réhausse à prévoir']],
-  ['Autres', ['DAD ou DAC non alimenté', 'DAD à remplacer']]];
+  ['Autres', ['DAD ou DAC non alimenté', 'DAD à remplacer', 'Détecteur à remplacer', 'OSM à remplacer']]];
 const SEP26 = ' - ', noteBatt26 = l => /batteries ≥ 4 ans/i.test(l), memePanne = (x, t) => x.trim().toLowerCase() === t.toLowerCase();
 const panneCochee = (obs, t) => String(obs || '').split('\n').some(l => !noteBatt26(l) && l.split(SEP26).some(x => memePanne(x, t)));
 function basculePanne(z, t) {
@@ -2286,7 +2286,7 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.38.0';
+const APP_VERSION = '1.38.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
