@@ -2250,7 +2250,7 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.37.2';
+const APP_VERSION = '1.37.3';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -3120,10 +3120,11 @@ function viewEntete() {
 function viewRecap() {
   const d = app.dossier, zs = d.saisie.zones;
   topbar('Récap et envoi', 'zones');
-  let nbOrg = 0, nbDas = 0; const alertes = [], sans = [], ko = [];
+  let nbOrg = 0, nbDas = 0; const alertes = [], sans = [], ko = [], sansDate = [];
   zs.forEach((z, i) => {
     nbOrg += z.organes.length; z.das.forEach(x => nbDas += Number(x.nb) || 0);
     z.organes.forEach(o => { if (battAlerte(battDe(o))) alertes.push({ i, txt: (z.empl || 'zone ' + (i + 1)) + ' — ' + (o.type || 'organe') + ' :', batt: o.batt }); });
+    z.organes.forEach(o => { if (avecBatt(o.type) && !/^\d{2}\/\d{4}$/.test(String(o.batt || ''))) sansDate.push({ i, txt: (z.empl || 'zone ' + (i + 1)) + ' — ' + o.type + (o.empl ? ' (' + o.empl + ')' : '') + (/\d/.test(String(o.batt || '')) ? ' : date incomplète' : '') }); });
     if (!z.fonct) sans.push(i);
     if (z.fonct === KO) ko.push(i);
   });
@@ -3142,6 +3143,7 @@ function viewRecap() {
     <div class="kv"><span>Non fonctionnel (✘)</span><b class="${ko.length ? 'alert' : ''}">${ko.length}</b></div>
     <div class="kv"><span>État non renseigné</span><b>${sans.length}</b></div>${champDate(d)}</div>`;
   if (alertes.length) h += `<div class="banner ko">⚠ Batteries à remplacer :<br>${alertes.map(a => '• ' + esc(a.txt) + ' ' + pastBatt(a.batt, true)).join('<br>')}</div>`;
+  if (sansDate.length) h += `<div class="banner warn">Date des batteries manquante :<br>${sansDate.map(a => `• <a href="#" data-act="zone" data-i="${a.i}">${esc(a.txt)}</a>`).join('<br>')}</div>`;
   if (sans.length) h += `<div class="banner warn">Zones sans état Fonctionnel : ${sans.map(i => `<a href="#" data-act="zone" data-i="${i}">${esc(zs[i].empl || 'zone ' + (i + 1))}</a>`).join(', ')}</div>`;
   h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>
         <button class="btn sec small" data-act="exportJson">Enregistrer une copie sur le téléphone (secours)</button>`;
