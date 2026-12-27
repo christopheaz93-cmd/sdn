@@ -1152,7 +1152,7 @@ function viewRecapTab() {
     <div class="kv"><span>État non renseigné</span><b>${sans}</b></div>${champDate(d)}</div>`;
   const ctl = controlesTab(d);
   if (ctl.length) h += `<div class="banner warn">À vérifier avant l'envoi :<br>${ctl.slice(0, 40).map(c => `• <a href="#" data-act="zone" data-i="${c.i}">${esc(S.titre(ls[c.i]))}</a> : ${esc(c.m)}${/^batteries/.test(c.m) ? ' ' + battL(ls[c.i]) : ''}`).join('<br>')}${ctl.length > 40 ? '<br>… (' + (ctl.length - 40) + ' autres)' : ''}</div>`;
-  h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>
+  h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>${boutonCopie()}
         <button class="btn sec small" data-act="exportJson">Enregistrer une copie sur le téléphone (secours)</button>`;
   $('#main').innerHTML = h;
 }
@@ -2491,6 +2491,58 @@ function finGarde(d, q) {
   return Date.now() - u > JOURS_GARDE * 864e5 ? ' · gardé car non envoyé' : '';
 }
 
+/* ---------- Copier pour Inter-Fast ----------
+   Inter-Fast ne laisse pas remplir le rapport du technicien de l'extérieur : l'appli prépare le texte, il le colle lui-même.
+   Problèmes : lignes ✘. Remarques : lignes ✔ avec autre chose que « RAS ». Les lignes sans ✔ ni ✘ sont comptées, pas écrites (leur observation peut dater de l'an passé). */
+const INTRO_INTER = { '26': 'du désenfumage naturel', '27': 'des blocs de secours', '28': 'des extincteurs', '63': "de l'alarme incendie", '64': 'du désenfumage mécanique', '65': 'du désenfumage', '66': 'du désenfumage mécanique du parking' };
+const obsInter = o => String(o || '').split('\n').map(x => x.trim()).filter(Boolean).join(' - ').replace(/^ras\b[\s.\-–:]*/i, '').trim();
+function texteInter(d) {
+  const P = d.prest || '26', T = P === '26', L = T ? d.saisie.zones : d.saisie.lignes, bat = l => String((T ? l.batiment : l.bat) || '').trim();
+  const plusieurs = new Set(L.map(bat).filter(Boolean)).size > 1, ko = [], rem = [], vu = new Set(); let sans = 0;
+  L.forEach(l => {
+    if (vu.has(l)) return;
+    let ls = [l];
+    if (P === '64') { const p = paire64(l); if (p && communes64(p)) { ls = p.parts; ls.forEach(x => vu.add(x)); } }   // deux bouches groupées : un seul problème
+    if (!l.fonct) { sans++; return; }
+    const o = l.fonct === OK && P === '64' && auto64(l.obs) ? '' : obsInter(l.obs);
+    if (l.fonct === OK && !o) return;
+    const num = ls.map(x => String((T || P === '27' || P === '28' ? x.etiq : x.ident) || '').trim()).filter(Boolean).join(' + ');
+    const niv = String(l.niveau == null ? '' : l.niveau).trim(), zone = String(l.zone == null ? '' : l.zone).trim();
+    const ou = [plusieurs ? bat(l) : '', niv ? 'niveau ' + niv : '', String(l.empl || l.autre || '').trim(), zone ? (/^(zone|zf|moteur)/i.test(zone) ? zone : 'zone ' + zone) : '',
+      num ? (P === '64' || P === '66' ? num : 'n° ' + num) : '', P === '63' || P === '65' ? [l.marque, l.modele].filter(Boolean).join(' ') : ''].filter(Boolean).join(', ');
+    (l.fonct === KO ? ko : rem).push('- ' + (ou || 'Emplacement non précisé') + ' : ' + (o || 'non fonctionnel'));
+  });
+  if (T) (d.saisie.notes || []).forEach(n => { const o = obsInter(n.obs); if (o) rem.push('- ' + o); });
+  const txt = ['Vérification annuelle ' + INTRO_INTER[P] + '.'];
+  if (ko.length) txt.push('', 'Problèmes relevés :', ...ko); else if (!sans) txt.push('Aucun problème relevé.');
+  if (rem.length) txt.push('', 'Remarques :', ...rem);
+  return { txt: txt.join('\n'), ko: ko.length, rem: rem.length, sans };
+}
+function boutonCopie() {
+  if (!avecInter()) return '';
+  const f = app.copieFait, d = app.dossier;
+  return `<button class="btn sec" data-act="copInter">📋 Copier pour Inter-Fast</button>` + (f && f.key === d.key && f.rev === d.meta.rev ? `<div class="banner ok">✔ Texte copié. Ouvrez l'intervention dans Inter-Fast et collez-le dans « Travaux réalisés ».</div>` : '');
+}
+async function ecrirePressePapier(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const z = document.createElement('textarea'); z.value = t; z.setAttribute('readonly', ''); z.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(z);
+  z.select(); z.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  z.remove(); return ok;
+}
+async function copierInter() {
+  const d = app.dossier; if (!d || !avecInter()) return;
+  const x = texteInter(d), pl = n => n > 1 ? 's' : '';
+  const t = await new Promise(res => modal(`<h3>Texte pour Inter-Fast</h3><p class="muted" style="margin:0 0 8px">${x.ko ? x.ko + ' problème' + pl(x.ko) : 'Aucun problème'}${x.rem ? ', ' + x.rem + ' remarque' + pl(x.rem) : ''}. Vous pouvez le corriger ici : le rapport ne change pas.</p>
+    ${x.sans ? `<div class="banner warn">⚠ ${x.sans} ${d.prest === '26' || !d.prest ? 'zone' : 'ligne'}${pl(x.sans)} sans ✔ ni ✘ : pas dans ce texte.</div>` : ''}
+    <textarea id="copTxt" style="width:100%;min-height:240px;font-size:16px;line-height:1.4">${esc(x.txt)}</textarea>
+    <button class="btn" data-pick="1">📋 Copier</button><button class="btn sec" data-pick="">Annuler</button>`, v => res(v ? $('#copTxt').value : null)));
+  if (t === null) return;
+  if (!await ecrirePressePapier(t)) return alerte('Copie impossible', "Le téléphone a refusé la copie. Touchez à nouveau « Copier pour Inter-Fast », sélectionnez le texte avec le doigt puis choisissez « Copier ».");
+  app.copieFait = { key: d.key, rev: d.meta.rev };
+  if (app.dossier === d && app.view === 'recap') { app.keepScroll = true; render(); }
+}
+
 </script>
 
 <script>
@@ -2499,7 +2551,7 @@ function finGarde(d, q) {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.40.0';
+const APP_VERSION = '1.41.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -3401,7 +3453,7 @@ function viewRecap() {
   if (alertes.length) h += `<div class="banner ko">⚠ Batteries à remplacer :<br>${alertes.map(a => '• ' + esc(a.txt) + ' ' + pastBatt(a.batt, true)).join('<br>')}</div>`;
   if (sansDate.length) h += `<div class="banner warn">Date des batteries manquante :<br>${sansDate.map(a => `• <a href="#" data-act="zone" data-i="${a.i}">${esc(a.txt)}</a>`).join('<br>')}</div>`;
   if (sans.length) h += `<div class="banner warn">Zones sans état Fonctionnel : ${sans.map(i => `<a href="#" data-act="zone" data-i="${i}">${esc(zs[i].empl || 'zone ' + (i + 1))}</a>`).join(', ')}</div>`;
-  h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>
+  h += `<button class="btn ok" data-act="envoyer" style="min-height:76px;font-size:24px">📤 ENVOYER</button>${boutonCopie()}
         <button class="btn sec small" data-act="exportJson">Enregistrer une copie sur le téléphone (secours)</button>`;
   $('#main').innerHTML = h;
 }
@@ -3512,6 +3564,7 @@ document.addEventListener('click', async e => {
     case 'zone': app.zi = +b.getAttribute('data-i'); app.full26 = -1; ouvrir('zone', app.zi); break;
     case 'q26': case 'pl26': case 'ong26': case 'suiv26': case 'sec26': case 'etp26': case 'full26': case 'quick26': case 'f3org': case 'f3das': case 'valz': case 'idem26': case 'prop26': case 'pan26': case 'panv26': act26(act, b); break;
     case 'depL': case 'depR': case 'depP': case 'depD': case 'depX': case 'depT': await actDepart(act, b); break;
+    case 'copInter': await copierInter(); break;
     case 'interL': case 'interR': case 'interP': case 'interX': case 'interC': await actInter(act, b); break;
     case 'prev': ouvrir('zone', Math.max(0, app.zi - 1)); break;
     case 'next': ouvrir('zone', Math.min(d.saisie.zones.length - 1, app.zi + 1)); break;
