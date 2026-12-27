@@ -2403,8 +2403,9 @@ async function remplirInter(x) {
   const f = app.interFait = { key: d.key, ref: x.ref, jour: x.jour, contrat: '', contratMis: !!(p && p.contratMis), avant: p ? p.avant : { fiche: e.fiche || '', contrat: e.contrat || '', date: e.date, dateMain: !!e.dateMain } };
   if (f.contratMis) { e.contrat = f.avant.contrat; f.contratMis = false; }
   e.fiche = x.ref; choisirDate(x.jour); modifie(null); ouvrir('entete');
-  let c = '';
-  if (x.maint) { try { const r = await api('intervention', { id: x.maint }, { timeout: 20000 }); c = r.ok ? r.contrat : ''; } catch (z) {} }
+  let c = (app.lot && app.lot.contrat) || '';
+  if (x.maint && !c) { try { const r = await api('intervention', { id: x.maint }, { timeout: 20000 }); c = r.ok ? r.contrat : ''; } catch (z) {} }
+  if (app.lot) app.lot.contrat = c;
   if (!c || app.interFait !== f || app.dossier !== d) return;   // entre-temps : annulé, autre choix ou autre rapport
   f.contrat = c;
   if (!String(e.contrat || '').trim()) { e.contrat = c; f.contratMis = true; modifie(null); }
@@ -2456,10 +2457,25 @@ const listeDos = (id, titre, noms) => `<label class="l" for="${id}">${titre}</la
 
 // Le script sait créer le dossier (qui().nouv), l'intervention est d'une année plus récente, à un an près d'aujourd'hui, et ce formulaire n'y existe pas encore
 const neufPossible = (an, p) => { const q = qui(); return !!(q && q.nouv && q.type !== 'sous') && an > app.sel.annee && Math.abs(an - new Date().getFullYear()) <= 1 && !((app.prestParAnnee || {})[an] || []).includes(p); };
+// Un seul formulaire : un bouton direct. Plusieurs : des cases à cocher et un seul bouton pour tout préparer.
+const cochesDep = L => ((app.dep && app.dep.coches) || []).filter(p => L.includes(p));
+function boutonsDep(L, neuf, nom) {
+  const n = neuf ? ' data-n="1"' : '', s = neuf ? '➕' : '⬇';
+  if (L.length < 2) return L.map(p => `<button type="button" class="btn" data-act="depT"${n} data-p="${p}">${s} ${nom(p)}</button>`).join('');
+  const C = cochesDep(L);
+  return `<p class="muted" style="margin:4px 0">Cochez un ou plusieurs rapports :</p>`
+    + L.map(p => `<button type="button" class="btn sec" data-act="depC" data-p="${p}" role="checkbox" aria-checked="${C.includes(p)}" style="text-align:left${C.includes(p) ? ';border-color:var(--okf)' : ''}">${C.includes(p) ? '✅' : '⬜'} ${nom(p)}</button>`).join('')
+    + `<button type="button" class="btn" data-act="depM"${n} ${C.length ? '' : 'disabled'}>${s} ${C.length > 1 ? 'Préparer les ' + C.length + ' rapports' : 'Préparer le rapport'}</button>`;
+}
+function pretsDep() {
+  const P = (app.dep.prets || []).filter(o => loadDossier(o.key)), R = app.dep.rates || [];
+  return (P.length ? `<div class="banner ok">✔ ${P.length > 1 ? P.length + ' rapports prêts' : 'Rapport prêt'} sur ce téléphone. Touchez celui à ouvrir :${P.map(o => `<button type="button" class="btn small" data-act="depO" data-key="${esc(o.key)}">${esc(nomPrest(o.p))} ${esc(loadDossier(o.key).annee)}</button>`).join('')}<span style="font-size:14px;font-weight:400">Ils sont aussi sur l'accueil, dans « Sur ce téléphone ».</span></div>` : '')
+    + (R.length ? `<div class="banner warn">⚠ Non préparé${R.length > 1 ? 's' : ''} : ${esc(R.map(nomPrest).join(', '))}.</div>` : '');
+}
 function viewDepDossier() {
   topbar('Quel rapport ?', 'depart');
   const x = app.dep.x, c = app.dep.choisi ? app.sel.client : '', s = app.sel.site;
-  let h = `<div class="card"><div style="font-size:14px"><b>${esc(jourInter(x.jour))} · ${esc(x.heure)}</b> · ${esc(x.ref)}</div><div style="font-weight:800;font-size:17px">${esc(x.client || x.titre)}</div><div class="muted" style="margin:0">${esc([x.client ? x.titre : '', x.lieu].filter(Boolean).join(' · '))}</div></div>`;
+  let h = pretsDep() + `<div class="card"><div style="font-size:14px"><b>${esc(jourInter(x.jour))} · ${esc(x.heure)}</b> · ${esc(x.ref)}</div><div style="font-weight:800;font-size:17px">${esc(x.client || x.titre)}</div><div class="muted" style="margin:0">${esc([x.client ? x.titre : '', x.lieu].filter(Boolean).join(' · '))}</div></div>`;
   if (!c) {
     const m = (LS.get('sdn.interDos') || {})[cleInter(x)], vu = m && app.clients.includes(m.c) ? m : null;
     const P = classerNoms(app.clients, x).filter(n => !vu || vu.s || n !== vu.c).slice(0, 3);
@@ -2481,9 +2497,9 @@ function viewDepDossier() {
       h += `<h2 style="font-size:18px">Quel rapport ${esc(app.sel.annee)} ?</h2>`;
       const N = F.filter(p => neufPossible(an, p));   // pas encore de rapport cette année-là : l'appli le prépare
       if (N.length) h += `<div class="banner info">Pas encore de rapport ${esc(an)} pour ${N.length > 1 ? 'ces formulaires' : 'ce formulaire'}. L'appli peut le préparer à partir de celui de ${esc(app.sel.annee)}, qui ne change pas. Le dossier ${esc(an)} est créé sur le Drive à l'envoi.</div>`
-        + N.map(p => `<button type="button" class="btn" data-act="depT" data-n="1" data-p="${p}">➕ Rapport ${esc(an)} : ${esc(nomPrest(p))}</button>`).join('') + `<p class="muted" style="margin:14px 0 4px">Ou ouvrir l'ancien rapport ${esc(app.sel.annee)} :</p>`;
+        + boutonsDep(N, true, p => `Rapport ${esc(an)} : ${esc(nomPrest(p))}`) + `<p class="muted" style="margin:14px 0 4px">Ou ouvrir l'ancien rapport ${esc(app.sel.annee)} :</p>`;
       else if (app.sel.annee !== an) h += `<div class="banner warn">⚠ ${app.annees.includes(an) ? `L'intervention est de ${esc(an)}, le rapport choisi est de ${esc(app.sel.annee)}.` : `Pas de rapport ${esc(an)} dans ce dossier. Le plus récent est de ${esc(app.annees[0])}.`}</div>`;
-      h += F.map(p => `<button type="button" class="btn${N.length ? ' sec small' : ''}" data-act="depT" data-p="${p}">⬇ ${esc(nomPrest(p))}${N.length ? ' ' + esc(app.sel.annee) : ''}</button>`).join('');
+      h += N.length ? F.map(p => `<button type="button" class="btn sec small" data-act="depT" data-p="${p}">⬇ ${esc(nomPrest(p))} ${esc(app.sel.annee)}</button>`).join('') : boutonsDep(F, false, p => esc(nomPrest(p)));
       if (!F.length) h += `<div class="banner warn">Aucun formulaire géré par l'appli pour cette année.</div>`;
       if (app.annees.length > 1) h += `<label class="l" for="depa">Année</label><select id="depa">${optsAnnees()}</select>`;
       h += `<p class="muted">Le n° de fiche ${esc(x.ref)} et la date du ${esc(x.jour.split('-').reverse().join('/'))} seront remplis dans l'en-tête.</p>`;
@@ -2496,6 +2512,7 @@ function viewDepDossier() {
 // Dossier choisi : lit ses années et ses sites, puis propose l'année de l'intervention
 async function depChoisir(client, site) {
   const dep = app.dep;
+  dep.coches = []; dep.prets = []; dep.rates = [];
   app.sel = { client, site: '', annee: '', prest: '' }; app.annees = []; app.sites = [];
   attente('Recherche des rapports…');
   await chargerAnnees(client);
@@ -2513,18 +2530,44 @@ async function actDepart(act, b) {
   if (!app.dep) return;
   if (act === 'depX') { app.dep.choisi = false; ouvrir('dossier'); return; }
   if (act === 'depD') { await depChoisir(b.getAttribute('data-c'), b.getAttribute('data-s')); return; }
-  const x = app.dep.x, { client, annee, site } = app.sel, p = b.getAttribute('data-p'), vers = b.hasAttribute('data-n') ? x.jour.slice(0, 4) : '', cle = cleDossier(client, vers || annee, site, p);
-  if (vers && !neufPossible(vers, p)) return;
+  const x = app.dep.x, neuf = b.hasAttribute('data-n'), dep = app.dep;
+  if (act === 'depC') { const p = b.getAttribute('data-p'), C = dep.coches || []; dep.coches = C.includes(p) ? C.filter(q => q !== p) : C.concat(p); app.keepScroll = true; render(); return; }
+  if (act === 'depO') { const d = loadDossier(b.getAttribute('data-key')), o = (dep.prets || []).find(q => q.key === b.getAttribute('data-key')); if (d && o) { app.dossier = d; app.zi = 0; app.filtre = ''; app.interFait = o.fait; ouvrir('entete'); } return; }
+  if (act === 'depT') { await prendreRapport(x, b.getAttribute('data-p'), neuf); return; }
+  const an = x.jour.slice(0, 4), F = prestDispo(), L = cochesDep(neuf ? F.filter(p => neufPossible(an, p)) : F).sort(); if (!L.length || app.lot) return;
+  if (L.length === 1) { await prendreRapport(x, L[0], neuf); return; }
+  const prets = [], rates = [];
+  try {
+    for (let i = 0; i < L.length; i++) {
+      if (!LS.get('sdn.pin')) { rates.push(L[i]); continue; }   // code refusé en cours de route
+      app.lot = { i, nom: nomPrest(L[i]), txt: `Rapport ${i + 1} sur ${L.length} : ${nomPrest(L[i])}…`, contrat: (app.lot && app.lot.contrat) || '' };
+      attente();
+      let ok = false; try { ok = await prendreRapport(x, L[i], neuf); } catch (e) {}
+      const d = app.dossier;
+      if (ok && d && loadDossier(d.key)) prets.push({ key: d.key, p: L[i], fait: app.interFait }); else rates.push(L[i]);
+    }
+  } finally { app.lot = null; attente(null); }
+  app.dossier = null; app.interFait = null;
+  dep.prets = (dep.prets || []).filter(o => !prets.some(q => q.key === o.key)).concat(prets); dep.rates = rates; dep.coches = rates.slice();
+  if (!LS.get('sdn.pin')) { ouvrir('home'); return; }
+  app.dep = dep; ouvrir('dossier');
+}
+
+// Ouvre (ou prépare) un rapport et remplit son en-tête avec l'intervention. Faux : refusé, abandonné ou sans réseau.
+async function prendreRapport(x, p, neuf) {
+  const { client, annee, site } = app.sel, vers = neuf ? x.jour.slice(0, 4) : '', cle = cleDossier(client, vers || annee, site, p);
+  if (vers && !neufPossible(vers, p)) return false;
   app.dossier = null;
   const deja = !!vers && !!loadDossier(cle);   // déjà préparé sur ce téléphone : on le reprend
   if ((deja || !navigator.onLine) && loadDossier(cle)) { app.dossier = loadDossier(cle); app.zi = 0; app.filtre = ''; }   // sans réseau : la copie de ce téléphone
   else await telecharger(client, annee, site, p, vers);
-  if (!app.dossier || app.dossier.key !== cle) return;   // refusé, abandonné ou sans réseau : on reste sur le choix du rapport
+  if (!app.dossier || app.dossier.key !== cle) return false;   // refusé, abandonné ou sans réseau : on reste sur le choix du rapport
   const M = LS.get('sdn.interDos') || {}, k = cleInter(x); delete M[k]; M[k] = { c: client, s: site || '' };
   Object.keys(M).slice(0, -200).forEach(z => delete M[z]); LS.set('sdn.interDos', M);
   app.interFait = null;
   if (vers && !deja) { ouvrir('zones'); await nouvelleAnnee(); }   // propose de vider les ✔ / ✘ et les mesures de l'ancienne visite (avant la date de l'intervention)
   await remplirInter(x);
+  return true;
 }
 
 /* ---------- Ménage : un rapport téléchargé quitte le téléphone au bout de 14 jours ----------
@@ -2607,7 +2650,7 @@ async function copierInter() {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.45.0';
+const APP_VERSION = '1.46.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -3008,7 +3051,7 @@ async function lirePrecedentTab(client, annee, site, prest) {
 async function telecharger(client, annee, site, prest, vers) {
   site = site || ''; prest = prest || '26';
   attente('Téléchargement du rapport…');
-  if (navigator.onLine) await majMaitre();   // liste des marques / modèles à jour (sans bloquer si le serveur ne répond pas)
+  if (navigator.onLine && !(app.lot && app.lot.i)) await majMaitre();   // liste des marques / modèles à jour (sans bloquer si le serveur ne répond pas)
   let rep;
   try { rep = await api('rapport', { client, site, annee, prestation: prest, auto: false, appareil: nomAppareil() }, { timeout: 90000 }); }
   catch (e) { attente(null); return alerte('Téléchargement impossible', e.message + '\nVérifiez le réseau et réessayez.'); }
@@ -3175,11 +3218,13 @@ async function resoudreConflit(id) {
    ===================================================================== */
 function ouvrir(v, zi) { app.view = v; if (zi !== undefined) app.zi = zi; render(); window.scrollTo(0, 0); }
 
-function attente(msg) { $('#wait').classList.toggle('on', !!msg); if (msg) $('#waittxt').textContent = msg; }
+// app.lot : plusieurs rapports préparés à la suite. L'écran d'attente reste entre deux, et chaque question dit de quel rapport elle parle.
+function attente(msg) { if (app.lot) msg = app.lot.txt; $('#wait').classList.toggle('on', !!msg); if (msg) $('#waittxt').textContent = msg; }
 
 function modal(html, cb) {
-  const m = $('#modal'); $('#modalbox').innerHTML = html; m.classList.add('on');
-  const fin = v => { m.classList.remove('on'); m.onclick = null; $('#modalbox').onclick = null; cb && cb(v); };
+  const m = $('#modal'); $('#modalbox').innerHTML = (app.lot ? `<p class="muted" style="margin:0 0 8px">${esc(app.lot.nom)}</p>` : '') + html; m.classList.add('on');
+  if (app.lot) $('#wait').classList.remove('on');
+  const fin = v => { m.classList.remove('on'); m.onclick = null; $('#modalbox').onclick = null; if (app.lot) attente(); cb && cb(v); };
   $('#modalbox').onclick = e => {
     const b = e.target.closest('[data-pick]'); if (b) { e.stopPropagation(); fin(b.getAttribute('data-pick')); }
   };
@@ -3601,7 +3646,7 @@ document.addEventListener('change', async e => {
     LS.set('sdn.sel', app.sel); render(); return;
   }
   if (el.id === 'depc' || el.id === 'deps') { if (el.value) await depChoisir(el.id === 'depc' ? el.value : app.sel.client, el.id === 'depc' ? '' : el.value); return; }
-  if (el.id === 'depa') { app.sel.annee = el.value; choisirPrest(); app.keepScroll = true; render(); return; }
+  if (el.id === 'depa') { app.sel.annee = el.value; if (app.dep) { app.dep.coches = []; app.dep.rates = []; } choisirPrest(); app.keepScroll = true; render(); return; }
   if (el.id === 'sela') { app.sel.annee = el.value; choisirPrest(); LS.set('sdn.sel', app.sel); render(); return; }
   if (el.hasAttribute('data-daterap')) { choisirDate(el.value); return; }
   if (el.id === 'selp') { app.sel.prest = el.value; LS.set('sdn.sel', app.sel); return; }
@@ -3642,7 +3687,7 @@ document.addEventListener('click', async e => {
     }
     case 'zone': app.zi = +b.getAttribute('data-i'); app.full26 = -1; ouvrir('zone', app.zi); break;
     case 'q26': case 'pl26': case 'ong26': case 'suiv26': case 'sec26': case 'etp26': case 'full26': case 'quick26': case 'f3org': case 'f3das': case 'valz': case 'idem26': case 'prop26': case 'pan26': case 'panv26': act26(act, b); break;
-    case 'depL': case 'depR': case 'depP': case 'depD': case 'depX': case 'depT': await actDepart(act, b); break;
+    case 'depL': case 'depR': case 'depP': case 'depD': case 'depX': case 'depC': case 'depM': case 'depO': case 'depT': await actDepart(act, b); break;
     case 'copInter': await copierInter(); break;
     case 'interL': case 'interR': case 'interP': case 'interX': case 'interC': await actInter(act, b); break;
     case 'prev': ouvrir('zone', Math.max(0, app.zi - 1)); break;
