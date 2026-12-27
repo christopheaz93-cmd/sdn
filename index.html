@@ -185,6 +185,7 @@ function norm(s) {
 /* ---------- Règles communes ---------- */
 // Appareil fonctionnel : ✔ et observation vide -> « RAS » ; ✘ -> on retire le « RAS » automatique
 function regleFonct(l) {
+  rasObs(l);
   const o = String(l.obs || '').trim();
   if (l.fonct === OK && !o) l.obs = 'RAS';
   else if (l.fonct === KO && o.toUpperCase() === 'RAS') l.obs = '';
@@ -625,8 +626,8 @@ function vue28(ls, f, vue, bq, P) {
   const pils = (i, l, g) => p27 ? '' : `<div style="display:flex;gap:5px;margin-top:${g ? 10 : 5}px">${pil(i, l, 'ann', 'Annuelle', g)}${pil(i, l, 'quinq', 'Quinq.', g)}${pil(i, l, 'corr', 'Corr.', g)}${pil(i, l, 'remp', 'Remplacé', g)}</div>`;
   const titre = l => esc(l.empl || (p27 && l.autre) || '(sans emplacement)') + (l.niveau !== '' && l.niveau != null ? ` <span style="font-weight:400;color:var(--c-555)">niv. ${esc(l.niveau)}</span>` : '');
   // 27, C et E : emplacement sur toute la largeur, au-dessus du numéro de maintenance
-  const large27 = (i, j) => { const l = ls[i], nu = 'text-align:left;background:none;border:0;border-radius:0;min-height:0;font:inherit;color:inherit'; return `<div style="padding:6px 6px 6px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}"><button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;padding:0;margin:0 0 4px;${nu}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${titre(l)}</span></button><div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;padding:0;margin:0;${nu}">${bloc27(l)}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`; };
-  const compact = (i, j) => { if (p27) return large27(i, j); const l = ls[i]; return `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit"><div style="font-weight:600;font-size:15px;line-height:1.25">${titre(l)}</div>${p27 ? bloc27(l) : `<div style="font-size:12px;color:var(--c-666)">${esc(desc(l))}</div>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`; };
+  const large27 = (i, j) => { const l = ls[i], nu = 'text-align:left;background:none;border:0;border-radius:0;min-height:0;font:inherit;color:inherit'; return `<div style="padding:6px 6px 6px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}"><button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;padding:0;margin:0 0 4px;${nu}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${titre(l)}</span></button><div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;padding:0;margin:0;${nu}">${bloc27(l)}${obsListe(l)}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`; };
+  const compact = (i, j) => { if (p27) return large27(i, j); const l = ls[i]; return `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit"><div style="font-weight:600;font-size:15px;line-height:1.25">${titre(l)}</div>${p27 ? bloc27(l) : `<div style="font-size:12px;color:var(--c-666)">${esc(desc(l))}</div>`}${obsListe(l)}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`; };
   const box = (x, haut) => `<div style="background:var(--c-f4f6f9);border:1px solid var(--c-c8ccd2);${haut ? 'border-top:0;border-radius:0 0 10px 10px' : 'border-radius:10px;margin-top:8px'};overflow:hidden">${x}</div>`;
   const band = b => `<div style="margin:18px 0 0;padding:8px 12px;background:var(--band);color:var(--bandtxt);border-radius:10px;font-weight:800;font-size:17px;border-bottom:3px solid var(--bandf)">🏢 ${esc(b || '(bâtiment non renseigné)')}</div>`;
   if (!vis.length) return '<div class="muted" style="margin:12px 0">Aucune ligne.</div>';
@@ -636,7 +637,7 @@ function vue28(ls, f, vue, bq, P) {
     vis.forEach(i => {
       const l = ls[i];
       if (l.bat !== der) { if (buf) { h += box(buf); buf = ''; } der = l.bat; h += band(l.bat); }
-      buf += `<div style="padding:6px 8px 7px;${buf ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:4px">${titre(l)}</div><div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;font-size:13px">${p27 ? bloc27(l) : esc(desc(l) || '(marque / modèle non renseignés)')}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>${pils(i, l)}</div>`;
+      buf += `<div style="padding:6px 8px 7px;${buf ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:4px">${titre(l)}</div><div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;font-size:13px">${p27 ? bloc27(l) : esc(desc(l) || '(marque / modèle non renseignés)')}${obsListe(l)}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>${pils(i, l)}</div>`;
     });
     return h + (buf ? box(buf) : '');
   }
@@ -659,7 +660,7 @@ function vue28(ls, f, vue, bq, P) {
     app.zc = Math.max(0, Math.min(app.zc || 0, vis.length - 1));
     const i = vis[app.zc], l = ls[i];
     h += `<div style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><button type="button" class="btn sec small" data-act="zprec" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc ? '' : ' disabled'}>‹</button><div style="flex:1;text-align:center;font-weight:600">${p27 ? 'Bloc' : 'Extincteur'} ${app.zc + 1} sur ${vis.length}</div><button type="button" class="btn sec small" data-act="zsuiv" style="margin:0;flex:0 0 auto;width:auto;min-width:56px"${app.zc < vis.length - 1 ? '' : ' disabled'}>›</button></div>`;
-    h += `<div style="background:${fond(l) === 'transparent' ? 'var(--pap)' : fond(l)};border:1px solid var(--c-c8ccd2);border-radius:10px;padding:10px;margin-top:8px">${p27 ? `<div style="font-weight:700;font-size:17px;line-height:1.25;margin-bottom:6px">${titre(l)}${l.bat ? ` <span style="font-weight:400;color:var(--c-555)">· ${esc(l.bat)}</span>` : ''}</div>` : ''}<div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0">${p27 ? bloc27(l) : `<div style="font-weight:700;font-size:17px;line-height:1.25">${titre(l)}</div><div style="font-size:13px;color:var(--c-555)">${esc([l.bat, desc(l)].filter(Boolean).join(' · '))}${l.pression === OK ? ' · pression permanente' : ''}</div>`}</div></div>${pils(i, l, true)}<div style="display:flex;gap:6px;margin-top:10px"><button type="button" data-act="qok" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === OK ? 'var(--c-97c459)' : 'var(--c-c8ccd2)'};background:${l.fonct === OK ? 'var(--c-eaf3de)' : 'var(--pap)'}">${OK} Fonctionnel</button><button type="button" data-act="qko" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === KO ? 'var(--c-f09595)' : 'var(--c-c8ccd2)'};background:${l.fonct === KO ? 'var(--c-fcebeb)' : 'var(--pap)'}">${KO} Anomalie</button></div><button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:8px">Ouvrir la fiche complète</button></div>`;
+    h += `<div style="background:${fond(l) === 'transparent' ? 'var(--pap)' : fond(l)};border:1px solid var(--c-c8ccd2);border-radius:10px;padding:10px;margin-top:8px">${p27 ? `<div style="font-weight:700;font-size:17px;line-height:1.25;margin-bottom:6px">${titre(l)}${l.bat ? ` <span style="font-weight:400;color:var(--c-555)">· ${esc(l.bat)}</span>` : ''}</div>` : ''}<div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0">${p27 ? bloc27(l) : `<div style="font-weight:700;font-size:17px;line-height:1.25">${titre(l)}</div><div style="font-size:13px;color:var(--c-555)">${esc([l.bat, desc(l)].filter(Boolean).join(' · '))}${l.pression === OK ? ' · pression permanente' : ''}</div>`}</div></div>${obsListe(l, true)}${pils(i, l, true)}<div style="display:flex;gap:6px;margin-top:10px"><button type="button" data-act="qok" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === OK ? 'var(--c-97c459)' : 'var(--c-c8ccd2)'};background:${l.fonct === OK ? 'var(--c-eaf3de)' : 'var(--pap)'}">${OK} Fonctionnel</button><button type="button" data-act="qko" data-i="${i}" style="flex:1;margin:0;padding:13px;border-radius:8px;font-size:15px;border:1px solid ${l.fonct === KO ? 'var(--c-f09595)' : 'var(--c-c8ccd2)'};background:${l.fonct === KO ? 'var(--c-fcebeb)' : 'var(--pap)'}">${KO} Anomalie</button></div><button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:8px">Ouvrir la fiche complète</button></div>`;
     h += `<button type="button" class="btn" data-act="okSuiv" data-i="${i}" style="margin-top:10px">${OK} Valider et passer au suivant ›</button>`;
     return h;
   }
@@ -755,7 +756,7 @@ function vue64(ls, f, vue) {
   // titre sur toute la largeur, au-dessus de l'étiquette
   const titreL = (i, l) => `<button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;min-height:0;text-align:left;padding:0;margin:0 0 4px;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${esc(S64titre(l))}</span></button>`;
   const ligneMoteur = (i, j) => {
-    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
+    const l = ls[i], obs = obsListe(l);
     return `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}">${titreL(i, l)}<div style="display:flex;align-items:center;gap:8px">${bdg(l)}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;width:auto;text-align:left;padding:0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><div style="font-size:12px;color:var(--c-666)">${esc(l.zone || '')}</div></button>${chip(l)}</div>${ampRang(i, l, 'pv')}${ampRang(i, l, 'gv')}${obs}</div>`;
   };
   const ligneSaisie = (i, j) => {
@@ -768,12 +769,12 @@ function vue64(ls, f, vue) {
     const jauge = (p, rouge, txt) => `<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:7px;background:var(--c-dde1e6);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.max(0, Math.min(100, Math.round(p * 100)))}%;background:${rouge ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div><span style="font-size:11px;line-height:1.2;color:var(--c-555)">${txt}</span></div>`;
     const barre = enTotal ? '' : tq ? jauge(dq === null ? 0 : dq / tq, dq !== null && dq < tq, `${dq === null ? '—' : Math.round(dq)} / ${num(tq)} m³/h${cp.gd ? ' (' + cp.nom + ')' : ''}${ec ? ' · <b>' + ec + '</b>' : ''}`)
       : String(l.theo) === '' ? jauge(vq === null ? 0 : vq / vm, vq !== null && vq > vm, `${vq === null ? '—' : num(l.vit)} / ${String(vm).replace('.', ',')} m/s`) : '';
-    const obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
+    const obs = obsListe(l);
     const idem = av && String(l.vit) === '' ? `<button type="button" data-act="idemL" data-f="vit" data-i="${i}" title="Reprendre ${esc(av)} m/s" style="flex:0 0 auto;width:34px;min-height:0;height:40px;margin:0;padding:0;font-size:18px;font-weight:800;border-radius:8px;background:var(--pap);color:var(--m2t);border:1px solid var(--m2t)">=</button>` : '';
     return `<div style="padding:6px 8px 5px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}">${titreL(i, l)}<div style="display:flex;align-items:center;gap:6px"><button type="button" data-act="zone" data-i="${i}" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;width:auto;text-align:left;padding:2px 0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-size:12px;color:var(--c-666)">${info}</div>${barre}${obs}</span></button>${idem}<input type="text" inputmode="decimal" data-s="l" data-f="vit" data-li="${i}" data-rule="1" value="${esc(l.vit)}" placeholder="${esc(av || 'm/s')}" aria-label="Vitesse (m/s)" style="flex:0 0 auto;width:68px;min-height:0;height:40px;margin:0;padding:0 4px;text-align:center;font-size:18px;font-weight:700;border-radius:8px">${chip(l)}</div></div>`;
   };
   const ligne = (i, j, long) => {
-    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
+    const l = ls[i], obs = obsListe(l);
     return `<button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;text-align:left;padding:6px 8px 5px;margin:0;border:0;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}border-radius:0;font:inherit;color:inherit;background:${fond(l)}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25;margin-bottom:4px">${esc(S64titre(l))}</span><span style="display:flex;align-items:center;gap:8px">${bdg(l)}<span style="flex:1;min-width:0"><div style="font-size:12px;color:var(--c-666)">${detail(l, long)}</div>${obs}</span>${chip(l)}</span></button>`;
   };
   let h = '';
@@ -812,7 +813,7 @@ function vue64(ls, f, vue) {
   h += `<div style="background:${fond(l) === 'transparent' ? 'var(--pap)' : fond(l)};border:1px solid var(--c-c8ccd2);border-top:0;border-radius:0 0 10px 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center">${bdg(l)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px;line-height:1.25">${esc(S64titre(l))}</div><div style="font-size:13px;color:var(--c-555)">${esc(l.bat || '')}</div></div>${chip(l)}</div>`;
   if (estMoteur64(l)) {
     h += ampRang(i, l, 'pv', true) + ampRang(i, l, 'gv', true);
-    if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
+    h += obsListe(l, true);
     h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
     if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
     return h;
@@ -820,7 +821,7 @@ function vue64(ls, f, vue) {
   if (estTotal64(l)) {
     h += `<div style="margin-top:10px;font-size:14px">Total de la zone : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${String(l.theo) === '' ? 'débit théorique commun à saisir dans la fiche' : 'théorique <b>' + num(l.theo) + '</b>'}${ec ? ' · écart <b>' + ec + '</b>' : ''}</div>`;
     if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
-    if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
+    h += obsListe(l, true);
     h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
     if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
     return h;
@@ -830,7 +831,7 @@ function vue64(ls, f, vue) {
   const dimTxt = String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
   h += dimTxt ? `<div style="margin-top:8px;font-size:14px;color:var(--c-555)">Bouche : <b>${esc(dimTxt)}</b></div>` : `<div style="margin-top:8px;font-size:14px;color:var(--c-b45309)">Dimensions de la bouche à saisir dans la fiche complète</div>`;  h += `<div style="margin-top:10px;font-size:14px">${cp.gd ? (cp.nom === 'G+D' ? 'Débit gauche + droite' : 'Débit des 2 lignes groupées') : 'Débit relevé'} : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${t === null && String(l.theo) === '' ? 'air naturel (pas de débit théorique)' : 'théorique <b>' + num(cp.gd ? t : l.theo) + '</b>'}${ec ? ' · écart <b>' + ec + '</b>' : ''}</div>`;
   if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
-  if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
+  h += obsListe(l, true);
   h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
   if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
   return h;
@@ -880,7 +881,7 @@ function vue66(ls, f, vue) {
   };
   const dimTxt = l => String(l.larg) !== '' ? `${num(l.larg)} × ${num(l.haut)} mm` : String(l.diam) !== '' ? `Ø ${num(l.diam)} mm` : '';
   const ligne = (i, j) => {
-    const l = ls[i], obs = l.fonct === KO && l.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(l.obs)}</div>` : '';
+    const l = ls[i], obs = obsListe(l);
     return `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${fond(l)}"><div style="display:flex;align-items:center;gap:8px"><button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;width:auto;text-align:left;padding:0;margin:0;border:0;border-radius:0;font:inherit;color:inherit;background:transparent"><div style="font-weight:700;font-size:15px;line-height:1.25">${esc(SCHEMAS['66'].titre(l))}</div><div style="font-size:12px;color:var(--c-666)">${[dimTxt(l), String(l.theo) !== '' ? 'théo. ' + num(l.theo) : ''].filter(Boolean).join(' · ') || '<span style="color:var(--c-b45309)">dimensions à saisir (fiche)</span>'}</div></button>${chip(l)}</div>${rangee(i, l, 'pv')}${rangee(i, l, 'gv')}${barre(l)}${obs}</div>`;
   };
   let h = '';
@@ -915,7 +916,7 @@ function vue66(ls, f, vue) {
   h += dimTxt(l) ? `<div style="margin-top:10px;font-size:14px;color:var(--c-555)">Bouche : <b>${esc(dimTxt(l))}</b></div>` : `<div style="margin-top:10px;font-size:14px;color:var(--c-b45309)">Dimensions de la bouche à saisir dans la fiche complète</div>`;
   h += `<div style="margin-top:8px;font-size:14px">Débit relevé : <b>${d === null ? '—' : Math.round(d) + ' m³/h'}</b> · ${t === null ? 'théorique à saisir (fiche)' : 'théorique <b>' + num(l.theo) + '</b>'}${pct66(l) ? ' · écart <b>' + pct66(l) + '</b>' : ''}</div>`;
   if (t && d !== null) h += `<div style="height:8px;background:var(--c-dde1e6);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.round(d / t * 100))}%;background:${d < t ? 'var(--c-e24b4a)' : 'var(--c-97c459)'}"></div></div>`;
-  if (l.fonct === KO && l.obs) h += `<div style="margin-top:8px;color:var(--c-a32d2d);font-weight:700">${KO} ${esc(l.obs)}</div>`;
+  h += obsListe(l, true);
   h += `<button type="button" data-act="zone" data-i="${i}" class="btn sec small" style="margin-top:10px">Ouvrir la fiche complète</button></div>`;
   if (app.zc < vis.length - 1) h += `<button type="button" class="btn" data-act="zsuiv" style="margin-top:10px">Suivant ›</button>`;
   return h;
@@ -925,7 +926,7 @@ function vue66(ls, f, vue) {
 /* ---------- Écrans ---------- */
 function viewLignes() {
   const d = app.dossier, S = SCHEMAS[d.prest], ls = d.saisie.lignes;
-  topbar(libelle(d), 'home');
+  reprendreObs(d); topbar(libelle(d), 'home');
   let h = `<div class="banner info">${esc(d.meta.sourceTxt || '')}</div>`;
   const q = qLoad(), st = q.find(x => x.key === d.key);
   if (st && st.etat === 'attente') h += `<div class="banner warn">⏳ Envoi en attente de réseau — il partira automatiquement.</div>`;
@@ -975,7 +976,7 @@ function viewLignes() {
           const puces = d.prest === '63' ? [] : S.cols.filter(c => c.t === 'int' && String(l[c.k]) !== '').map(c => `${l[c.k]} ${c.l.toLowerCase()}`);
           const pu = (d.prest === '63' ? qtes63(l) : '') + puces.map(p => `<span style="display:inline-block;background:var(--pap);border:1px solid var(--c-c8ccd2);border-radius:999px;padding:1px 7px;margin:2px 3px 0 0;font-size:12px;color:var(--c-555);white-space:nowrap">${esc(p)}</span>`).join('') + battL(l);
           const bdg = `<div style="flex:0 0 auto;min-width:48px;max-width:92px;text-align:center;padding:11px 5px;border-radius:8px;background:${nb ? 'var(--m2)' : 'var(--c-d9dee6)'};color:${nb ? '#fff' : 'var(--c-777)'};font-weight:800;font-size:${nb.length <= 4 ? 17 : nb.length <= 6 ? 15 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere">${nb ? esc(nb) : '—'}</div>`;
-          h += `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent'}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:5px">${esc(titre)}</div><div style="display:flex;align-items:center;gap:8px">${bdg}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-size:13px;color:var(--c-222)">${esc(marq || '(marque / modèle non renseignés)')}</div><div>${pu}</div></button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
+          h += `<div style="padding:6px 8px 7px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent'}"><div style="font-weight:700;font-size:15px;line-height:1.25;margin-bottom:5px">${esc(titre)}</div><div style="display:flex;align-items:center;gap:8px">${bdg}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit"><div style="font-size:13px;color:var(--c-222)">${esc(marq || '(marque / modèle non renseignés)')}</div><div>${pu}</div>${obsListe(l)}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
         });
         h += `</div>`;
         return;
@@ -993,7 +994,7 @@ function viewLignes() {
         const l = ls[i];
         if (bd64[i]) h += bd64[i];
         const chip = l.fonct === OK ? '<span class="chip ok">✔</span>' : l.fonct === KO ? '<span class="chip ko">✘</span>' : '<span class="chip gris">—</span>';
-        h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${S.num && S.num(l) ? 'n° ' + esc(S.num(l)) + ' · ' : ''}${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${d.prest === '27' ? bloc27(l) : d.prest === '63' ? mat63(l) : esc(S.detail(l)) + (d.prest === '65' && l.batt ? '<br>' + battL(l) : '')}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
+        h += `<button class="card zcard ${l.fonct === OK ? 'zok' : l.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}" style="margin-bottom:2px"><div class="zt">${S.num && S.num(l) ? 'n° ' + esc(S.num(l)) + ' · ' : ''}${esc(S.titre(l))} <span>${esc(S.sous(l))}</span></div><div class="zs">${d.prest === '27' ? bloc27(l) : d.prest === '63' ? mat63(l) : esc(S.detail(l)) + (d.prest === '65' && l.batt ? '<br>' + battL(l) : '')}${obsListe(l)}</div>${chip}</button><div class="seg" style="margin:0 0 10px"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="qok" data-i="${i}">${OK} RAS</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="qko" data-i="${i}">${KO} Anomalie</button></div>`;
       });
       return;
     }
@@ -1005,10 +1006,10 @@ function viewLignes() {
       const nb = S.num && !S.zoneKeys ? String(S.num(l) || '') : null;   // n° d'étiquette / d'identification bien visible à gauche
       const badge = nb === null ? '' : `<div style="flex:0 0 auto;min-width:46px;max-width:92px;text-align:center;padding:9px 5px;border-radius:8px;background:${nb ? 'var(--m2)' : 'var(--c-d9dee6)'};color:${nb ? '#fff' : 'var(--c-777)'};font-weight:800;font-size:${nb.length <= 4 ? 19 : nb.length <= 6 ? 16 : nb.length <= 8 ? 13 : 11}px;line-height:1.1;overflow-wrap:anywhere;white-space:normal">${nb ? esc(nb) : '—'}</div>`;
       if (d.prest === '64' || d.prest === '27') {   // titre sur toute la largeur, au-dessus de l'étiquette
-        h += `<div style="padding:6px 6px 5px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent'}"><button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;min-height:0;text-align:left;background:none;border:0;border-radius:0;padding:0;margin:0 0 4px;font:inherit;color:inherit"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${esc(S.titre(l))}${d.prest === '27' ? ` <span style="font-weight:400;color:var(--c-555)">${esc(S.sous(l))}</span>` : ''}</span></button><div style="display:flex;align-items:center;gap:8px">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '27' ? bloc27(l) : `<span style="display:block;font-size:12px;color:var(--c-666)">${esc(S.detail(l))}</span>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
+        h += `<div style="padding:6px 6px 5px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent'}"><button type="button" data-act="zone" data-i="${i}" style="display:block;width:100%;min-height:0;text-align:left;background:none;border:0;border-radius:0;padding:0;margin:0 0 4px;font:inherit;color:inherit"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${esc(S.titre(l))}${d.prest === '27' ? ` <span style="font-weight:400;color:var(--c-555)">${esc(S.sous(l))}</span>` : ''}</span></button><div style="display:flex;align-items:center;gap:8px">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '27' ? bloc27(l) : `<span style="display:block;font-size:12px;color:var(--c-666)">${esc(S.detail(l))}</span>`}${obsListe(l)}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div></div>`;
         return;
       }
-      h += `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent'}">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '63' ? mat63(l) : S.zoneKeys ? `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.detail(l) || '(matériel non renseigné)')}</div>${battL(l)}` : `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.titre(l))} <span style="font-weight:400;color:var(--c-555)">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:var(--c-666);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div>`}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
+      h += `<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 8px;${j ? 'border-top:1px solid var(--c-dde1e6);' : ''}background:${l.fonct === OK ? 'var(--c-f1f8e8)' : l.fonct === KO ? 'var(--c-fdeeee)' : 'transparent'}">${badge}<button type="button" data-act="zone" data-i="${i}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit">${d.prest === '63' ? mat63(l) : S.zoneKeys ? `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.detail(l) || '(matériel non renseigné)')}</div>${battL(l)}` : `<div style="font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(S.titre(l))} <span style="font-weight:400;color:var(--c-555)">${esc(S.sous(l))}</span></div><div style="font-size:12px;color:var(--c-666);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.detail(l))}</div>`}${obsListe(l)}</button>${bq(i, 'qok', l.fonct === OK, 'v')}${bq(i, 'qko', l.fonct === KO, 'x')}</div>`;
     });
     if (S.zoneKeys && n > 1 && ok + ko < n) h += `<div style="padding:5px 6px;border-top:1px solid var(--c-dde1e6)"><button type="button" data-act="okZone" data-i="${g.idx[0]}" style="width:100%;margin:0;padding:7px;border-radius:8px;border:1px solid var(--c-97c459);background:var(--pap);color:var(--c-27500a);font-size:14px">${OK} Toute la zone RAS</button></div>`;
     h += `</div>`;
@@ -1052,7 +1053,7 @@ function champHTML(P, l, c, L, li) {
       return lab + `<div class="row lst"><input type="text" ${a} data-rule="1" autocomplete="off" autocapitalize="off" value="${esc(l[c.k])}">${n ? `<button type="button" class="btn small" data-act="pickList" data-f="${c.k}" style="flex:0 0 auto">▾ Liste</button>` : ''}</div>`;
     }
     case 'fct': return lab + `<div class="seg"><button type="button" class="${l.fonct === OK ? 'on v' : ''}" data-act="fseg" data-v="${OK}">${OK}</button><button type="button" class="${l.fonct === KO ? 'on x' : ''}" data-act="fseg" data-v="${KO}">${KO}</button></div>`;
-    case 'obs': return lab + `<textarea ${a}>${esc(l[c.k])}</textarea><button class="btn sec small" data-act="obsRas">Écrire « RAS »</button>`;
+    case 'obs': return lab + obsAvant(l) + `<textarea ${a}>${esc(l[c.k])}</textarea><button class="btn sec small" data-act="obsRas">Écrire « RAS »</button>`;
   }
   return '';
 }
@@ -1269,7 +1270,7 @@ async function actionTab(act, b) {
       ls.splice(app.zi + 1, 0, n); app.zi++; modifie(null); ouvrir('zone', app.zi); return true;
     }
     case 'dupLig': {
-      const c = JSON.parse(JSON.stringify(l)); c.fonct = ''; c.obs = ''; if (c.lien) { c.lien = ''; if (l.lien === '#1') app.zi++; }   // jamais au milieu de deux lignes groupées
+      const c = JSON.parse(JSON.stringify(l)); c.fonct = ''; c.obs = ''; delete c.avObs; delete c.avRas; if (c.lien) { c.lien = ''; if (l.lien === '#1') app.zi++; }   // jamais au milieu de deux lignes groupées
       if (/^\d+$/.test(String(c.etiq))) c.etiq = String(+c.etiq + 1);
       ls.splice(app.zi + 1, 0, c); app.zi++; modifie(null); ouvrir('zone', app.zi); return true;
     }
@@ -1741,7 +1742,7 @@ function regle64(l) {
 }
 // Paire : état et observation communs (recopiés sur les deux lignes), sauf si chaque ligne d'une paire G / D a sa propre observation tapée à la main
 const communes64 = p => { const [a, b] = p.parts.map(x => String(x.obs || '').trim()); return !!p.main || a === b || libre64(b); };
-function recopie64(p, l) { p.parts.forEach(x => { if (x !== l) { x.fonct = l.fonct; x.obs = l.obs; } }); }
+function recopie64(p, l) { p.parts.forEach(x => { if (x !== l) { x.fonct = l.fonct; x.obs = l.obs; if (l.avRas) x.avRas = 1; else delete x.avRas; } }); }
 // À l'ouverture : dans Excel les cases sont fusionnées, l'état et l'observation ne sont que sur la première des deux lignes
 function ouvre64(ls) {
   ls.forEach(l => { const p = paire64(l); if (p && p.parts[0] === l) { const b = p.parts[1]; if (String(b.obs || '').trim() === '' || String(b.obs).trim() === String(l.obs || '').trim()) { if (b.fonct === KO || l.fonct === '') l.fonct = b.fonct || l.fonct; recopie64(p, l); } } });
@@ -1787,6 +1788,7 @@ function regleLigne64(l) {
   if (auto64(cur) && /insuffisant|trop élevée|écart de -/i.test(cur) && l.fonct === KO) { l.fonct = mesure && complet ? OK : ''; l.obs = ''; }   // l'anomalie a disparu
   else if (auto64(cur)) l.obs = '';
   if (mesure && String(l.fonct) === '' && complet) l.fonct = OK;   // mesuré et rien d'anormal : conforme d'office
+  rasObs(l);
   if (e && !enTotal && libre64(l.obs)) l.obs = texte64(l, '', e); else regleFonct(l);
 }
 // ✔ / ✘ touché à la main : le choix est gardé, seul le texte automatique s'adapte
@@ -1887,6 +1889,7 @@ function regle66(l) {
     l.obs = '';
   }
   if (mesure && String(l.fonct) === '') l.fonct = OK;
+  rasObs(l);
   if (e && libre64(l.obs)) l.obs = texte64(l, '', e); else regleFonct(l);
 }
 function apresFonct66(l) {   // ✔ / ✘ touché à la main : le choix est gardé, seul le texte automatique s'adapte
@@ -1987,7 +1990,7 @@ function pressionInfo26(z) {
   }).join('') + `</div>`;
 }
 function row26(i, z, saisie) {
-  const obs = z.fonct === KO && z.obs ? `<div style="font-size:12px;color:var(--c-a32d2d);font-weight:600">${esc(z.obs)}</div>` : '';
+  const obs = obsListe(z);
   // titre sur toute la largeur ; dessous : étiquette | produits | pression au-dessus de ✔ / ✘ (R2 : à saisir ; L1, L2, L3 : pour information)
   const ouvre = 'data-act="zone" data-i="' + i + '"', nu = 'text-align:left;background:none;border:0;border-radius:0;padding:0;min-height:0;font:inherit;color:inherit';
   return `<div style="padding:6px 6px 7px 8px;border-top:1px solid var(--c-dde1e6);background:${fond26(z)}"><button type="button" ${ouvre} style="display:block;width:100%;margin:0 0 3px;${nu}"><span style="display:block;font-weight:700;font-size:15px;line-height:1.25">${titre26(z)}</span></button><div style="display:flex;align-items:center;gap:8px">${badge26(z)}<button type="button" ${ouvre} style="flex:1;min-width:0;margin:0;${nu}"><div${saisie ? ' style="display:flex;flex-direction:column;align-items:flex-start"' : ''}>${pastilles26(z, true)}</div>${obs}</button><div style="flex:0 0 auto;width:92px">${saisie ? pression26(i, z) : pressionInfo26(z)}<div style="display:flex;justify-content:space-between">${q26(i, z)}</div></div></div></div>`;
@@ -2123,7 +2126,7 @@ function etatHtml26(z) {
   return `<div class="card"><label class="l" style="margin-top:0">Aération asservie</label>${seg('z', 'aer', z.aer)}
     <label class="l">Emplacement de l'aération</label><input type="text" ${a('aerEmpl')} value="${esc(z.aerEmpl)}">
     <label class="l">Fonctionnel</label>${seg('z', 'fonct', z.fonct)}
-    <label class="l">Observations</label><textarea ${a('obs')}>${esc(z.obs)}</textarea>${pannesHtml26(z)}
+    <label class="l">Observations</label>${obsAvant(z)}<textarea ${a('obs')}>${esc(z.obs)}</textarea>${pannesHtml26(z)}
     <button class="btn sec small" data-act="ras">Écrire « RAS »</button></div>`;
 }
 function resume26(z) {
@@ -2138,7 +2141,7 @@ function r1Html26(z) {
   coffrets26(z).forEach(x => { h += `<label class="l">Pression de service — ${esc(court26(x.o.type))}${x.o.empl ? ' (' + esc(x.o.empl) + ')' : ''} (bar)</label><input type="text" inputmode="decimal" data-s="o" data-oi="${x.oi}" data-f="pression" value="${esc(x.o.pression)}" style="font-size:22px;font-weight:700;text-align:center">${avantPr(x.o, x.oi)}`; });
   if (!coffrets26(z).length) h += `<div class="muted" style="margin-top:10px">Pas de coffret dans cette zone : rien à mesurer.</div>`;
   h += `<label class="l">Fonctionnel</label>${seg('z', 'fonct', z.fonct)}
-    <label class="l">Observations (facultatif si ✔)</label><textarea data-s="z" data-f="obs">${esc(z.obs)}</textarea>${pannesHtml26(z)}
+    <label class="l">Observations (facultatif si ✔)</label>${obsAvant(z)}<textarea data-s="z" data-f="obs">${esc(z.obs)}</textarea>${pannesHtml26(z)}
     <button class="btn ok" data-act="valz" style="margin-top:12px">✔ Valider et zone suivante ›</button>
     <button class="btn sec small" data-act="full26">Modifier l'installation de cette zone</button></div>`;
   return h;
@@ -2178,7 +2181,7 @@ function viewZone() {
 function act26(act, b) {
   const d = app.dossier, zs = d.saisie.zones, num = a => +b.getAttribute(a), rr = () => { app.keepScroll = true; render(); };
   switch (act) {
-    case 'q26': { const z = zs[num('data-i')], v = b.getAttribute('data-v'); z.fonct = z.fonct === v ? '' : v; if (z.fonct === OK && !String(z.obs || '').trim()) z.obs = 'RAS'; modifie(z); rr(); break; }
+    case 'q26': { const z = zs[num('data-i')], v = b.getAttribute('data-v'); z.fonct = z.fonct === v ? '' : v; rasObs(z); if (z.fonct === OK && !String(z.obs || '').trim()) z.obs = 'RAS'; modifie(z); rr(); break; }
     case 'pl26': { app.plie26 = app.plie26 || {}; app.plie26[b.getAttribute('data-k')] = b.getAttribute('data-r') !== '1'; rr(); break; }
     case 'ong26': app.ong26 = b.getAttribute('data-v'); rr(); break;
     case 'suiv26': { const i = zs.findIndex(z => z.fonct === ''); if (i < 0) alerte('Terminé', 'Toutes les zones sont traitées.'); else { app.zi = i; ouvrir('zone', i); } break; }
@@ -2225,18 +2228,57 @@ document.addEventListener('input', e => {
    ===================================================================== */
 const RAZ_COCHES = { '28': ['corr', 'ann', 'quinq', 'remp', 'fonct'] };
 const RAZ_MESURES = { '64': ['pvmin', 'pvmax', 'gvmin', 'gvmax', 'vit'], '66': ['pvv', 'pvmin', 'pvmax', 'gvv', 'gvmin', 'gvmax'] };
+/* Commentaire de l'an passé (avObs) : gardé à la remise à zéro et toujours montré en gris dans les listes, même après ✔.
+   Le champ Observations n'est pas touché ; la macro Excel ne lit pas avObs. */
+const obsUtile = o => { const s = String(o == null ? '' : o).trim(); return /^ras\s*\.?$/i.test(s) ? '' : s; };
+function obsAn(l) {   // observation de la visite qui se termine, à garder comme commentaire de l'an passé
+  const o = obsUtile(l.obs);
+  return auto64(o) && l.fonct !== KO ? '' : o;   // un simple écart de débit sur une ligne ✔ n'est pas un commentaire
+}
+function garderObs(l) { if (String(l.obs || '').trim() === '' && l.fonct === '') return; const o = obsAn(l); if (o) l.avObs = o; else delete l.avObs; }
+const LIG_OBS = o => esc(o).replace(/\n+/g, '<br>');
+// Texte sans les notes automatiques (batteries, âge des extincteurs), que les règles remettent elles-mêmes
+const baseObs = o => retirerMsg(retirerMsg(retirerMsg(obsUtile(o).split('\n').filter(x => !noteBatt26(x)).join('\n'), MSG_BATT), MSG_DIX), MSG_PLUS).replace(/\s+/g, ' ').trim();
+/* ✔ : l'observation restée telle quelle depuis l'an passé devient « RAS ». ✘ ou coche retirée : elle revient. Un texte tapé cette année n'est jamais touché. */
+function rasObs(l) {
+  const av = obsUtile(l.avObs); if (!av) return;
+  const o = baseObs(l.obs);
+  if (l.fonct === OK) {
+    if (!o || o !== baseObs(av) || ('corr' in l && new Date().getFullYear() - parseInt(l.annee, 10) > 10)) return;   // 28 de plus de 10 ans : ✘ d'office, on garde
+    l.obs = !l.organes && String(l.obs).includes(MSG_BATT) ? MSG_BATT : 'RAS'; l.avRas = 1;
+  } else if (l.avRas) { if (!o || auto64(o)) l.obs = av; delete l.avRas; }
+}
+// Rapport Excel jamais modifié ici, ou déjà remis à zéro : le commentaire d'une ligne pas encore traitée date de la visite précédente (une seule fois par dossier)
+function reprendreObs(d) {
+  if (d.meta.avObs) return;
+  d.meta.avObs = 1;
+  if (d.meta.razLe || (d.meta.source === 'excel' && !d.meta.rev)) (d.saisie.zones || d.saisie.lignes || []).forEach(l => { if (l.fonct === '' && vide(l.avObs) && obsAn(l)) l.avObs = obsAn(l); });
+  saveDossier(d);
+}
+function obsListe(l, gros) {
+  const o = obsUtile(l.obs), av = obsUtile(l.avObs), ko = l.fonct === KO && o, t = gros ? 14 : 12;
+  const gris = (lib, x) => `<div data-obs="gris" style="font-size:${t}px;line-height:1.3;margin-top:${gros ? 6 : 2}px;color:var(--c-666);overflow-wrap:anywhere">${lib ? lib + ' : ' : ''}<i>${LIG_OBS(x)}</i></div>`;
+  let h = ko ? `<div data-obs="ko" style="font-size:${gros ? 16 : 12}px;${gros ? 'margin-top:8px;' : ''}color:var(--c-a32d2d);font-weight:${gros ? 700 : 600};overflow-wrap:anywhere">${gros ? KO + ' ' : ''}${LIG_OBS(o)}</div>` : '';
+  if (av && !(ko && av === o)) h += gris('An passé', av);
+  if (!ko && o && o !== av && !auto64(o)) h += gris('', o);
+  return h;
+}
+// fiche : rappel au-dessus du champ, seulement si le champ ne dit plus la même chose
+const obsAvant = l => { const av = obsUtile(l.avObs); return av && av !== obsUtile(l.obs) ? `<div data-obs="fiche" style="font-size:13px;color:var(--c-666);margin:0 0 4px">Année passée : <i>${LIG_OBS(av)}</i></div>` : ''; };
 const chiffre = v => !vide(v) && String(v).trim() !== '' && nb64(v) !== null;
 function razSaisie(P, s) {   // modifie s ; renvoie le nombre de zones / lignes changées
   let n = 0;
   if (P === '26') s.zones.forEach(z => {
-    const x = JSON.stringify(z);
+    const x = JSON.stringify(z), orig = JSON.parse(x);
     z.fonct = '';   // z.aer (aération asservie) est gardé : il décrit l'installation
     z.organes.forEach(o => { if (chiffre(o.pression)) { if (vide(o.avant)) o.avant = String(o.pression); o.pression = ''; } });
     if (String(z.obs || '').trim().toUpperCase() === 'RAS') z.obs = '';
     if (JSON.stringify(z) !== x) n++;
+    garderObs(orig);
+    if (orig.avObs) z.avObs = orig.avObs; else delete z.avObs; delete z.avRas;
   });
   else s.lignes.forEach(l => {
-    const x = JSON.stringify(l), av = {};
+    const x = JSON.stringify(l), av = {}, orig = JSON.parse(x);
     (RAZ_COCHES[P] || ['fonct']).forEach(k => { l[k] = ''; });
     (RAZ_MESURES[P] || []).forEach(k => { if (chiffre(l[k])) { av[k] = String(l[k]); l[k] = ''; } });
     if (Object.keys(av).length) l.avant = Object.assign(av, l.avant || {});
@@ -2244,6 +2286,8 @@ function razSaisie(P, s) {   // modifie s ; renvoie le nombre de zones / lignes 
     const o = String(l.obs || '').trim();
     if (o.toUpperCase() === 'RAS' || (RAZ_MESURES[P] && auto64(o))) l.obs = '';
     if (JSON.stringify(l) !== x) n++;
+    garderObs(orig);
+    if (orig.avObs) l.avObs = orig.avObs; else delete l.avObs; delete l.avRas;
   });
   return n;
 }
@@ -2563,7 +2607,7 @@ async function copierInter() {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.43.0';
+const APP_VERSION = '1.44.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2911,6 +2955,7 @@ function reporterAvant26(zones, prec) {
   prec.forEach(z => { if (k1(z) && !m1.has(k1(z))) m1.set(k1(z), z); if (k2(z) && !m2.has(k2(z))) m2.set(k2(z), z); });
   zones.forEach(z => {
     const p = m1.get(k1(z)) || m2.get(k2(z)); if (!p) return;
+    if (vide(z.avObs) && obsAn(p)) z.avObs = obsAn(p);
     z.organes.forEach((o, i) => { const q = p.organes[i]; if (q && n(q.type) === n(o.type) && !vide(q.pression) && vide(o.avant)) o.avant = String(q.pression); });
   });
 }
@@ -2926,6 +2971,7 @@ function reporterAvant64(lignes, prec, P) {
     let p = kA(l) ? mA.get(kA(l)) : null;
     if (!p && kB(l) && (cB.get(kB(l)) || []).length === 1) p = cB.get(kB(l))[0];   // identification unique dans le rapport precedent
     if (!p) return;
+    if (vide(l.avObs) && obsAn(p)) l.avObs = obsAn(p);
     const av = {}; K.forEach(k => { if (!vide(p[k]) && vide(l[k])) av[k] = String(p[k]); });
     if (Object.keys(av).length) l.avant = Object.assign({}, l.avant || {}, av);
   });
@@ -3330,6 +3376,7 @@ function resumeZone(z) {
 }
 function viewZones() {
   const d = app.dossier;
+  reprendreObs(d);
   topbar(libelle(d), 'home');
   let h = `<div class="banner info">${esc(d.meta.sourceTxt || '')}</div>`;
   const q = qLoad();
@@ -3348,7 +3395,7 @@ function viewZones() {
     const t = (z.empl || '(sans emplacement)');
     const sub = [z.zone !== '' ? 'zone ' + z.zone : ''].filter(Boolean).join(' · ');
     const pil = z.etiq !== '' && z.etiq != null ? `<span style="display:inline-block;background:var(--m2);color:#fff;border-radius:7px;padding:3px 9px;margin-right:8px;font-weight:800;font-size:${String(z.etiq).length <= 6 ? 17 : 13}px;vertical-align:1px">${esc(z.etiq)}</span>` : '';
-    h += `<button class="card zcard ${z.fonct === OK ? 'zok' : z.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}"><div class="zt">${pil}${esc(t)} <span>${esc(sub)}</span></div><div class="zs">${esc(resumeZone(z))}${z.organes.some(battDe) ? '<br>' + z.organes.filter(battDe).map(o => pastBatt(battDe(o), battAlerte(battDe(o)))).join('') : ''}</div>${chip}</button>`;
+    h += `<button class="card zcard ${z.fonct === OK ? 'zok' : z.fonct === KO ? 'zko' : 'zna'}" data-act="zone" data-i="${i}"><div class="zt">${pil}${esc(t)} <span>${esc(sub)}</span></div><div class="zs">${esc(resumeZone(z))}${z.organes.some(battDe) ? '<br>' + z.organes.filter(battDe).map(o => pastBatt(battDe(o), battAlerte(battDe(o)))).join('') : ''}${obsListe(z)}</div>${chip}</button>`;
   });
   h += `<button class="btn" data-act="addZone">+ Ajouter une zone</button>
         <button class="btn sec" data-act="go" data-v="entete">Modifier l'en-tête du rapport</button>`;
@@ -3419,7 +3466,7 @@ function viewZoneClassique() {
     <label class="l" style="margin-top:0">Aération asservie</label>${seg('z', 'aer', z.aer)}
     <label class="l">Emplacement de l'aération</label><input type="text" ${a('aerEmpl')} value="${esc(z.aerEmpl)}">
     <label class="l">Fonctionnel</label>${seg('z', 'fonct', z.fonct)}
-    <label class="l">Observations</label><textarea ${a('obs')}>${esc(z.obs)}</textarea>${pannesHtml26(z)}
+    <label class="l">Observations</label>${obsAvant(z)}<textarea ${a('obs')}>${esc(z.obs)}</textarea>${pannesHtml26(z)}
     <button class="btn sec small" data-act="ras">Écrire « RAS »</button></div>
     <button class="btn ko" data-act="delZone">Supprimer cette zone</button>`;
   $('#main').innerHTML = h;
@@ -3604,6 +3651,7 @@ document.addEventListener('click', async e => {
     case 'seg': {
       const obj = cible(b), f = b.getAttribute('data-f'), v = b.getAttribute('data-v');
       obj[f] = obj[f] === v ? '' : v;      // un second appui efface
+      if (f === 'fonct') rasObs(z);
       modifie(z); app.keepScroll = true; render(); break;
     }
     case 'ras': z.obs = z.obs && z.obs.trim() ? z.obs : 'RAS'; modifie(z); app.keepScroll = true; render(); break;
