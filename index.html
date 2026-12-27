@@ -1122,7 +1122,7 @@ function viewEnteteTab() {
   const e = app.dossier.saisie.entete;
   topbar("En-tête du rapport", 'zones');
   const a = f => `data-s="h" data-f="${f}"`;
-  $('#main').innerHTML = `<div class="card">
+  $('#main').innerHTML = `<div class="card">${boutonInter()}
     <label class="l" style="margin-top:0">N° BL chantier / N° contrat</label><input type="text" ${a('contrat')} value="${esc(e.contrat)}">
     <label class="l">Fiche d'intervention n°</label><input type="text" ${a('fiche')} value="${esc(e.fiche)}">
     ${champDate(app.dossier)}</div>
@@ -2278,6 +2278,89 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
   d.saisie = r.saisie; d.meta.razLe = r.razLe; LS.del('sdn.raz'); modifie(null); ouvrir('zones');
 }
 
+/* ---------- Choisir l'intervention (Inter-Fast) ----------
+   Le bouton n'existe que si le script l'annonce (qui().inter) : jamais pour un sous-traitant, ni tant que la clé n'est pas posée. */
+const avecInter = () => { const q = qui(); return !!(q && q.inter && q.type !== 'sous'); };
+const VIDES_INTER = new Set('rue avenue ave boulevard bld place allee impasse chemin quai square route cours paris cedex les des del sur sous pour avec aux residence immeuble syndic copropriete societe sas sarl sci hotel ecole college lycee groupe maintenance visite desenfumage batiment bat'.split(' '));
+const motsInter = s => [...new Set(String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(m => m && !VIDES_INTER.has(m) && (/^\d{1,4}$/.test(m) || (m.length > 2 && !/^\d+$/.test(m)))))];
+// Le nom ressemble si au moins la moitié de ses mots utiles, dont un vrai mot (pas seulement un numéro), est dans l'intervention
+function ressembleInter(nom, la) {
+  const m = motsInter(nom), c = m.filter(x => la.has(x));
+  return m.length && c.some(x => !/^\d+$/.test(x)) && c.length * 2 >= m.length ? c.length / m.length : 0;
+}
+function noteInter(d, x) {
+  const la = new Set(motsInter([x.client, x.chantier, x.titre, x.lieu].join(' ')));
+  return ressembleInter(d.site, la) * 2 + Math.max(ressembleInter(d.client, la), ressembleInter(d.saisie.entete.client, la));
+}
+const ecartInter = x => Math.abs(new Date(x.jour + 'T12:00') - new Date(todayISO() + 'T12:00'));
+function jourInter(iso) {
+  const n = Math.round((new Date(iso + 'T12:00') - new Date(todayISO() + 'T12:00')) / 864e5), t = iso.split('-').reverse().join('/');
+  return ({ '-1': 'Hier', 0: "Aujourd'hui", 1: 'Demain' })[n] ? ({ '-1': 'Hier', 0: "Aujourd'hui", 1: 'Demain' })[n] + ' ' + t.slice(0, 5) : ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][new Date(iso + 'T12:00').getDay()] + ' ' + t;
+}
+
+const boutonInter = () => avecInter() ? `<button type="button" class="btn sec" data-act="interL" style="margin-top:4px">📋 Choisir l'intervention</button>${bandeauInter()}` : '';
+function bandeauInter() {
+  const f = app.interFait, d = app.dossier; if (!f || f.key !== d.key) return '';
+  const e = d.saisie.entete, autre = f.contrat && String(e.contrat || '').trim() !== f.contrat;
+  return `<div class="banner ok">✔ Fiche ${esc(f.ref)} et date du ${esc(f.jour.split('-').reverse().join('/'))} remplies.<br><button type="button" class="btn small sec" data-act="interX">Annuler</button></div>`
+    + (autre ? `<div class="banner warn">Contrat dans Inter-Fast : ${esc(f.contrat)}. Le rapport indique « ${esc(e.contrat)} ».<br><button type="button" class="btn small sec" data-act="interC">Mettre ${esc(f.contrat)}</button></div>` : '');
+}
+
+function viewInter() {
+  topbar("Choisir l'intervention", 'entete');
+  const d = app.dossier, s = LS.get('sdn.inter'), L = (s && s.liste) || [];
+  const carte = x => `<button type="button" data-act="interP" data-id="${esc(x.id)}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border:1px solid var(--c-c8ccd2);border-radius:10px;background:var(--pap);color:var(--c-0a1220);font:inherit;font-weight:400">
+    <span style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${esc(jourInter(x.jour))} · ${esc(x.heure)}</b><span style="white-space:nowrap;color:var(--c-555)">${esc(x.ref)}${x.fini ? ' ✔' : ''}</span></span>
+    <span style="display:block;font-weight:700;font-size:17px;line-height:1.25;margin-top:2px">${esc(x.client || x.titre)}</span>
+    <span style="display:block;font-size:14px;line-height:1.35">${esc(x.client ? x.titre : '')}</span>
+    <span style="display:block;font-size:13px;line-height:1.35;color:var(--c-555)">${esc([x.lieu, x.techs].filter(Boolean).join(' · '))}</span></button>`;
+  const N = L.map(x => ({ x, n: noteInter(d, x) })), A = N.filter(o => o.n > 0).sort((a, b) => b.n - a.n || ecartInter(a.x) - ecartInter(b.x)).map(o => o.x);
+  const Z = N.filter(o => !o.n).map(o => o.x).sort((a, b) => ecartInter(a) - ecartInter(b) || (a.heure < b.heure ? -1 : 1));
+  let h = `<p class="muted" style="margin:8px 0">Rapport : <b>${esc(libelle(d))}</b></p>`;
+  if (app.interErr) h += `<div class="banner warn">⚠ ${esc(app.interErr)}${L.length ? ' Voici la dernière liste reçue.' : ' Le numéro et la date se tapent toujours à la main.'}</div>`;
+  if (A.length) h += `<h2 style="font-size:18px">Pour ce client</h2>` + A.map(carte).join('');
+  else if (L.length) h += `<div class="banner info">Aucune intervention ne ressemble à ce client : cherchez-la ci-dessous.</div>`;
+  if (Z.length) h += `<details ${A.length ? '' : 'open'} style="margin-top:14px"><summary style="font-weight:700;padding:10px 0;font-size:16px">Autres interventions (${Z.length})</summary>${Z.map(carte).join('')}</details>`;
+  if (!L.length && !app.interErr) h += `<p class="muted">Aucune intervention entre il y a 14 jours et dans 7 jours.</p>`;
+  h += `<button class="btn sec small" data-act="interR" style="margin-top:14px">↻ Actualiser la liste</button>${s ? `<p class="muted">Liste reçue le ${esc(fmtQuand(s.recu))}.</p>` : ''}`;
+  $('#main').innerHTML = h;
+}
+
+async function chargerInter() {
+  app.interErr = '';
+  attente('Lecture des interventions…');
+  try {
+    const rep = await api('interventions', {}, { timeout: 30000 });
+    if (rep.ok) LS.set('sdn.inter', { recu: new Date().toISOString(), liste: rep.interventions || [] });
+    else if (rep.code === 'PIN') { attente(null); LS.del('sdn.inter'); await erreurServeur(rep); return false; }
+    else app.interErr = rep.message || 'Erreur du serveur.';
+  } catch (e) { app.interErr = e.message || 'Pas de réseau.'; }
+  attente(null); return true;
+}
+
+async function actInter(act, b) {
+  const d = app.dossier; if (!d || !avecInter()) return;
+  const e = d.saisie.entete;
+  if (act === 'interL' || act === 'interR') { if (await chargerInter() && app.dossier === d) ouvrir('inter'); return; }
+  if (act === 'interX') {
+    const f = app.interFait; if (!f || f.key !== d.key) return;
+    e.fiche = f.avant.fiche; if (f.contratMis) e.contrat = f.avant.contrat;
+    choisirDate(f.avant.dateMain ? f.avant.date : ''); app.interFait = null; modifie(null); app.keepScroll = true; render(); return;
+  }
+  if (act === 'interC') { const f = app.interFait; e.contrat = f.contrat; f.contratMis = true; modifie(null); app.keepScroll = true; render(); return; }
+  const x = ((LS.get('sdn.inter') || {}).liste || []).find(i => i.id === b.getAttribute('data-id')); if (!x) return;
+  const p = app.interFait && app.interFait.key === d.key ? app.interFait : null;   // 2e choix de suite : « Annuler » revient toujours au départ
+  const f = app.interFait = { key: d.key, ref: x.ref, jour: x.jour, contrat: '', contratMis: !!(p && p.contratMis), avant: p ? p.avant : { fiche: e.fiche || '', contrat: e.contrat || '', date: e.date, dateMain: !!e.dateMain } };
+  if (f.contratMis) { e.contrat = f.avant.contrat; f.contratMis = false; }
+  e.fiche = x.ref; choisirDate(x.jour); modifie(null); ouvrir('entete');
+  let c = '';
+  if (x.maint) { try { const r = await api('intervention', { id: x.maint }, { timeout: 20000 }); c = r.ok ? r.contrat : ''; } catch (z) {} }
+  if (!c || app.interFait !== f || app.dossier !== d) return;   // entre-temps : annulé, autre choix ou autre rapport
+  f.contrat = c;
+  if (!String(e.contrat || '').trim()) { e.contrat = c; f.contratMis = true; modifie(null); }
+  if (app.view === 'entete' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) { app.keepScroll = true; render(); }
+}
+
 </script>
 
 <script>
@@ -2286,7 +2369,7 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.38.1';
+const APP_VERSION = '1.39.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2898,6 +2981,7 @@ function render() {
   else if (v === 'zones') (estTab(app.dossier) ? viewLignes() : viewZones());
   else if (v === 'zone') (estTab(app.dossier) ? viewLigne() : viewZone());
   else if (v === 'entete') (estTab(app.dossier) ? viewEnteteTab() : viewEntete());
+  else if (v === 'inter') viewInter();
   else if (v === 'recap') (estTab(app.dossier) ? viewRecapTab() : viewRecap());
   if (app.keepScroll) { window.scrollTo(0, y); app.keepScroll = false; }
 }
@@ -3143,7 +3227,7 @@ function viewEntete() {
   const e = app.dossier.saisie.entete;
   topbar("En-tête du rapport", 'zones');
   const a = f => `data-s="h" data-f="${f}"`;
-  $('#main').innerHTML = `<div class="card">
+  $('#main').innerHTML = `<div class="card">${boutonInter()}
     <label class="l" style="margin-top:0">N° BL chantier / N° contrat</label><input type="text" ${a('contrat')} value="${esc(e.contrat)}">
     <label class="l">Fiche d'intervention n°</label><input type="text" ${a('fiche')} value="${esc(e.fiche)}">
     <label class="l">Client</label><input type="text" ${a('client')} value="${esc(e.client)}">
@@ -3289,6 +3373,7 @@ document.addEventListener('click', async e => {
     }
     case 'zone': app.zi = +b.getAttribute('data-i'); app.full26 = -1; ouvrir('zone', app.zi); break;
     case 'q26': case 'pl26': case 'ong26': case 'suiv26': case 'sec26': case 'etp26': case 'full26': case 'quick26': case 'f3org': case 'f3das': case 'valz': case 'idem26': case 'prop26': case 'pan26': case 'panv26': act26(act, b); break;
+    case 'interL': case 'interR': case 'interP': case 'interX': case 'interC': await actInter(act, b); break;
     case 'prev': ouvrir('zone', Math.max(0, app.zi - 1)); break;
     case 'next': ouvrir('zone', Math.min(d.saisie.zones.length - 1, app.zi + 1)); break;
     case 'addZone': d.saisie.zones.push(zoneVide()); app.zi = d.saisie.zones.length - 1; app.full26 = app.zi; modifie(); ouvrir('zone', app.zi); break;   // R1 : une zone neuve s'ouvre dans la fiche complète
