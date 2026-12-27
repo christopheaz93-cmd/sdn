@@ -2622,7 +2622,7 @@ function texteInter(d) {
     (l.fonct === KO ? ko : rem).push('- ' + (ou || 'Emplacement non précisé') + ' : ' + (o || 'non fonctionnel'));
   });
   if (T) (d.saisie.notes || []).forEach(n => { const o = obsInter(n.obs); if (o) rem.push('- ' + o); });
-  const txt = ['Vérification annuelle ' + INTRO_INTER[P] + '.'];
+  const txt = ['Vérification annuelle ' + INTRO_INTER[P] + ' (voir rapport informatique transmis ultérieurement).'];
   if (ko.length) txt.push('', 'Problèmes relevés :', ...ko); else if (!sans) txt.push('Aucun problème relevé.');
   if (rem.length) txt.push('', 'Remarques :', ...rem);
   return { txt: txt.join('\n'), ko: ko.length, rem: rem.length, sans };
@@ -2660,7 +2660,7 @@ async function copierInter() {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.47.0';
+const APP_VERSION = '1.47.1';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
