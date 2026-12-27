@@ -2389,16 +2389,20 @@ function classerNoms(noms, x, adresseVaut) {
   }).filter(o => o.note).sort((a, b) => b.note - a.note).map(o => o.n);
 }
 
+// Inter-Fast ne marque que le chantier et le contrat de maintenance : ni l'un ni l'autre = SAV (réparation, suite de maintenance, visite hors contrat).
+// Maintenance et SAV sont montrés ; seuls les chantiers sont repliés en bas, sauf titre de maintenance ou rapport déjà ouvert ici.
+const pourRapport = x => !x.chantier || !!x.maint || /\b(maintenance|entretien|verifications?|(visite|controle) (annuel|semestriel|trimestriel)\w*)\b/.test(normInter(x.titre)) || !!(LS.get('sdn.interDos') || {})[cleInter(x)];
 function viewDepart() {
   topbar("Partir d'une intervention", 'home');
-  const s = LS.get('sdn.inter'), L = ((s && s.liste) || []).slice().sort((a, b) => a.jour + a.heure < b.jour + b.heure ? -1 : 1), j = todayISO();
+  const s = LS.get('sdn.inter'), T = ((s && s.liste) || []).slice().sort((a, b) => a.jour + a.heure < b.jour + b.heure ? -1 : 1), j = todayISO();
+  const L = T.filter(pourRapport), R = T.filter(x => !pourRapport(x)).sort((a, b) => ecartInter(a) - ecartInter(b));
   const bloc = (t, l, ouvert) => l.length ? `<details ${ouvert ? 'open' : ''} style="margin-top:12px"><summary style="font-weight:700;padding:8px 0;font-size:17px">${t} (${l.length})</summary>${l.map(x => carteInter(x, 'depP')).join('')}</details>` : '';
   const A = L.filter(x => x.jour === j), V = L.filter(x => x.jour > j), P = L.filter(x => x.jour < j).reverse();
   let h = '';
-  if (app.interErr) h += `<div class="banner warn">⚠ ${esc(app.interErr)}${L.length ? ' Voici la dernière liste reçue.' : ''}</div>`;
-  if (L.length && !A.length) h += `<p class="muted" style="margin:8px 0">Aucune intervention aujourd'hui.</p>`;
-  h += bloc("Aujourd'hui", A, true) + bloc('À venir', V, !A.length) + bloc('Passées', P, !A.length && !V.length);
-  if (!L.length && !app.interErr) h += `<p class="muted">Aucune intervention entre il y a 14 jours et dans 7 jours.</p>`;
+  if (app.interErr) h += `<div class="banner warn">⚠ ${esc(app.interErr)}${T.length ? ' Voici la dernière liste reçue.' : ''}</div>`;
+  if (T.length && !A.length) h += `<p class="muted" style="margin:8px 0">${L.length ? "Aucune maintenance ni SAV aujourd'hui." : 'Aucune maintenance ni SAV entre il y a 14 jours et dans 7 jours.'}</p>`;
+  h += bloc("Aujourd'hui", A, true) + bloc('À venir', V, !A.length) + bloc('Passées', P, !A.length && !V.length) + bloc('Chantiers', R, false);
+  if (!T.length && !app.interErr) h += `<p class="muted">Aucune intervention entre il y a 14 jours et dans 7 jours.</p>`;
   h += `<button class="btn sec small" data-act="depR" style="margin-top:14px">↻ Actualiser la liste</button>${s ? `<p class="muted">Liste reçue le ${esc(fmtQuand(s.recu))}.</p>` : ''}`;
   $('#main').innerHTML = h;
 }
@@ -2551,7 +2555,7 @@ async function copierInter() {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.41.0';
+const APP_VERSION = '1.42.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
