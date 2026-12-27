@@ -2410,6 +2410,8 @@ function viewDepart() {
 const boutonDos = (c, s, note) => `<button type="button" class="btn sec" data-act="depD" data-c="${esc(c)}" data-s="${esc(s)}" style="text-align:left">📁 ${esc(s || c)}${s && note ? `<span style="display:block;font-size:14px;font-weight:400">${esc(c)}</span>` : ''}${note ? `<span style="display:block;font-size:13px;font-weight:400">${esc(note)}</span>` : ''}</button>`;
 const listeDos = (id, titre, noms) => `<label class="l" for="${id}">${titre}</label><select id="${id}"><option value="">— choisir —</option>${noms.map(n => `<option>${esc(n)}</option>`).join('')}</select>`;
 
+// Le script sait créer le dossier (qui().nouv), l'intervention est d'une année plus récente, à un an près d'aujourd'hui, et ce formulaire n'y existe pas encore
+const neufPossible = (an, p) => { const q = qui(); return !!(q && q.nouv && q.type !== 'sous') && an > app.sel.annee && Math.abs(an - new Date().getFullYear()) <= 1 && !((app.prestParAnnee || {})[an] || []).includes(p); };
 function viewDepDossier() {
   topbar('Quel rapport ?', 'depart');
   const x = app.dep.x, c = app.dep.choisi ? app.sel.client : '', s = app.sel.site;
@@ -2433,8 +2435,11 @@ function viewDepDossier() {
     if (app.annees.length) {
       const an = x.jour.slice(0, 4), F = prestDispo();
       h += `<h2 style="font-size:18px">Quel rapport ${esc(app.sel.annee)} ?</h2>`;
-      if (app.sel.annee !== an) h += `<div class="banner warn">⚠ ${app.annees.includes(an) ? `L'intervention est de ${esc(an)}, le rapport choisi est de ${esc(app.sel.annee)}.` : `Pas de rapport ${esc(an)} dans ce dossier. Le plus récent est de ${esc(app.annees[0])}.`}</div>`;
-      h += F.map(p => `<button type="button" class="btn" data-act="depT" data-p="${p}">⬇ ${esc(nomPrest(p))}</button>`).join('');
+      const N = F.filter(p => neufPossible(an, p));   // pas encore de rapport cette année-là : l'appli le prépare
+      if (N.length) h += `<div class="banner info">Pas encore de rapport ${esc(an)} pour ${N.length > 1 ? 'ces formulaires' : 'ce formulaire'}. L'appli peut le préparer à partir de celui de ${esc(app.sel.annee)}, qui ne change pas. Le dossier ${esc(an)} est créé sur le Drive à l'envoi.</div>`
+        + N.map(p => `<button type="button" class="btn" data-act="depT" data-n="1" data-p="${p}">➕ Rapport ${esc(an)} : ${esc(nomPrest(p))}</button>`).join('') + `<p class="muted" style="margin:14px 0 4px">Ou ouvrir l'ancien rapport ${esc(app.sel.annee)} :</p>`;
+      else if (app.sel.annee !== an) h += `<div class="banner warn">⚠ ${app.annees.includes(an) ? `L'intervention est de ${esc(an)}, le rapport choisi est de ${esc(app.sel.annee)}.` : `Pas de rapport ${esc(an)} dans ce dossier. Le plus récent est de ${esc(app.annees[0])}.`}</div>`;
+      h += F.map(p => `<button type="button" class="btn${N.length ? ' sec small' : ''}" data-act="depT" data-p="${p}">⬇ ${esc(nomPrest(p))}${N.length ? ' ' + esc(app.sel.annee) : ''}</button>`).join('');
       if (!F.length) h += `<div class="banner warn">Aucun formulaire géré par l'appli pour cette année.</div>`;
       if (app.annees.length > 1) h += `<label class="l" for="depa">Année</label><select id="depa">${optsAnnees()}</select>`;
       h += `<p class="muted">Le n° de fiche ${esc(x.ref)} et la date du ${esc(x.jour.split('-').reverse().join('/'))} seront remplis dans l'en-tête.</p>`;
@@ -2464,14 +2469,17 @@ async function actDepart(act, b) {
   if (!app.dep) return;
   if (act === 'depX') { app.dep.choisi = false; ouvrir('dossier'); return; }
   if (act === 'depD') { await depChoisir(b.getAttribute('data-c'), b.getAttribute('data-s')); return; }
-  const x = app.dep.x, { client, annee, site } = app.sel, p = b.getAttribute('data-p'), cle = cleDossier(client, annee, site, p);
+  const x = app.dep.x, { client, annee, site } = app.sel, p = b.getAttribute('data-p'), vers = b.hasAttribute('data-n') ? x.jour.slice(0, 4) : '', cle = cleDossier(client, vers || annee, site, p);
+  if (vers && !neufPossible(vers, p)) return;
   app.dossier = null;
-  if (!navigator.onLine && loadDossier(cle)) { app.dossier = loadDossier(cle); app.zi = 0; app.filtre = ''; }   // sans réseau : la copie de ce téléphone
-  else await telecharger(client, annee, site, p);
+  const deja = !!vers && !!loadDossier(cle);   // déjà préparé sur ce téléphone : on le reprend
+  if ((deja || !navigator.onLine) && loadDossier(cle)) { app.dossier = loadDossier(cle); app.zi = 0; app.filtre = ''; }   // sans réseau : la copie de ce téléphone
+  else await telecharger(client, annee, site, p, vers);
   if (!app.dossier || app.dossier.key !== cle) return;   // refusé, abandonné ou sans réseau : on reste sur le choix du rapport
   const M = LS.get('sdn.interDos') || {}, k = cleInter(x); delete M[k]; M[k] = { c: client, s: site || '' };
   Object.keys(M).slice(0, -200).forEach(z => delete M[z]); LS.set('sdn.interDos', M);
   app.interFait = null;
+  if (vers && !deja) { ouvrir('zones'); await nouvelleAnnee(); }   // propose de vider les ✔ / ✘ et les mesures de l'ancienne visite (avant la date de l'intervention)
   await remplirInter(x);
 }
 
@@ -2555,7 +2563,7 @@ async function copierInter() {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.42.0';
+const APP_VERSION = '1.43.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2936,7 +2944,8 @@ async function lirePrecedentTab(client, annee, site, prest) {
   } catch (e) { return null; }
 }
 
-async function telecharger(client, annee, site, prest) {
+// vers : prépare le rapport de cette année-là à partir de celui de « annee ». Son dossier est créé sur le Drive au premier envoi.
+async function telecharger(client, annee, site, prest, vers) {
   site = site || ''; prest = prest || '26';
   attente('Téléchargement du rapport…');
   if (navigator.onLine) await majMaitre();   // liste des marques / modèles à jour (sans bloquer si le serveur ne répond pas)
@@ -2953,7 +2962,7 @@ async function telecharger(client, annee, site, prest) {
     if (!ok) return;
   }
 
-  const local = loadDossier(cleDossier(client, annee, site, prest));
+  const local = vers ? null : loadDossier(cleDossier(client, annee, site, prest));
   const srv = rep.saisie || null;
   const dec = decider(local, srv, rep.xlsmModifie);
   let choix = dec.choix;
@@ -2962,7 +2971,7 @@ async function telecharger(client, annee, site, prest) {
     choix = await demanderSource(local, srv, rep.xlsmModifie, 'Deux versions différentes');
     if (!choix) return;
   }
-  const baseV = srv ? Number(srv.version) || 0 : 0;
+  const baseV = srv && !vers ? Number(srv.version) || 0 : 0;
   const maintenant = new Date().toISOString();
   let d;
   if (choix === 'local') {
@@ -2977,10 +2986,15 @@ async function telecharger(client, annee, site, prest) {
       d = nouveauDossier(client, annee, excel, { source: 'excel', sourceTxt: 'Rapport Excel (fichier du ' + fmtDate(rep.xlsmModifie) + ')', baseVersion: baseV, xlsmModifie: rep.xlsmModifie }, site, prest);
     }
   }
+  if (vers) {
+    d = Object.assign(d, { key: cleDossier(client, vers, site, prest), annee: vers });
+    Object.assign(d.meta, { nouveau: true, sourceTxt: `Nouveau rapport ${vers}, repris de ${annee}`, sentVersion: 0, xlsmModifie: null, dirty: true });
+    Object.assign(d.saisie.entete, { fiche: '', date: '', dateMain: false });   // ceux de l'ancienne visite
+  }
   d.meta.refTime = maintenant;
   majDateRapport(d, dateRapport(d.saisie.entete));
-  if (prest === '26' && navigator.onLine) { const prec = await lirePrecedent26(client, annee, site); if (prec) reporterAvant26(d.saisie.zones, prec); }   // pression de l'an passe
-  if ((prest === '64' || prest === '66') && navigator.onLine) { const prec = await lirePrecedentTab(client, annee, site, prest); if (prec) reporterAvant64(d.saisie.lignes, prec, prest); }   // vitesse / amperes de l'an passe
+  if (prest === '26' && !vers && navigator.onLine) { const prec = await lirePrecedent26(client, annee, site); if (prec) reporterAvant26(d.saisie.zones, prec); }   // pression de l'an passe
+  if ((prest === '64' || prest === '66') && !vers && navigator.onLine) { const prec = await lirePrecedentTab(client, annee, site, prest); if (prec) reporterAvant64(d.saisie.lignes, prec, prest); }   // vitesse / amperes de l'an passe
   if (prest === '26' && !d.saisie.entete.client) d.saisie.entete.client = client;
   app.dossier = d; app.zi = 0; app.filtre = '';
   if (prest === '63') {   // colonnes ajoutées en décembre 2026 : toujours montrées, complétées si la saisie date d'avant
@@ -3031,7 +3045,7 @@ async function envoyer() {
   const ancien = q.find(x => x.key === d.key);
   q = q.filter(x => x.key !== d.key);
   q.push({ id: Date.now() + '-' + Math.random().toString(16).slice(2, 6), key: d.key, client: d.client, site: d.site || '', annee: d.annee, prest: d.prest || '26',
-           saisie: JSON.parse(JSON.stringify(saisieEnvoi(d))), rev: d.meta.rev,
+           saisie: JSON.parse(JSON.stringify(saisieEnvoi(d))), rev: d.meta.rev, nouveau: !!d.meta.nouveau,
            baseVersion: ancien ? ancien.baseVersion : d.meta.baseVersion, creeLe: new Date().toISOString(), etat: 'attente' });
   if (!qSave(q)) return alerte('Mémoire pleine', "Impossible d'enregistrer l'envoi sur ce téléphone. Libérez de la place.");
   render();
@@ -3041,7 +3055,7 @@ async function envoyer() {
 function majDossierEnvoye(it, rep) {
   const d = (app.dossier && app.dossier.key === it.key) ? app.dossier : loadDossier(it.key);
   if (!d) return;
-  d.meta.baseVersion = rep.version; d.meta.sentVersion = rep.version;
+  d.meta.baseVersion = rep.version; d.meta.sentVersion = rep.version; delete d.meta.nouveau;
   d.meta.refTime = new Date().toISOString();
   d.meta.dirty = d.meta.rev !== it.rev;
   saveDossier(d);
@@ -3059,7 +3073,7 @@ async function flush() {
       if (!it) break;
       essaye.add(it.id);
       let rep;
-      try { rep = await api('envoyer', { client: it.client, site: it.site || '', annee: it.annee, prestation: it.prest || '26', saisie: it.saisie, baseVersion: it.baseVersion, appareil: nomAppareil() }, { timeout: 60000 }); }
+      try { rep = await api('envoyer', { client: it.client, site: it.site || '', annee: it.annee, prestation: it.prest || '26', saisie: it.saisie, baseVersion: it.baseVersion, nouveau: it.nouveau || undefined, appareil: nomAppareil() }, { timeout: 60000 }); }
       catch (e) { it.erreur = e.message; qSave(q); break; }
       const q2 = qLoad(); const cur = q2.find(x => x.id === it.id);
       if (!cur) continue;
