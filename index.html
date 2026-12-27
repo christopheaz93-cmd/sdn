@@ -2281,7 +2281,7 @@ function annulerRaz() {   // proposé tant que rien d'autre n'a été modifié
 /* ---------- Choisir l'intervention (Inter-Fast) ----------
    Le bouton n'existe que si le script l'annonce (qui().inter) : jamais pour un sous-traitant, ni tant que la clé n'est pas posée. */
 const avecInter = () => { const q = qui(); return !!(q && q.inter && q.type !== 'sous'); };
-const VIDES_INTER = new Set('rue avenue ave boulevard bld place allee impasse chemin quai square route cours paris cedex les des del sur sous pour avec aux residence immeuble syndic copropriete societe sas sarl sci hotel ecole college lycee groupe maintenance visite desenfumage batiment bat'.split(' '));
+const VIDES_INTER = new Set('rue avenue ave boulevard bld place allee impasse chemin quai square route cours paris cedex les des del sur sous pour avec aux residence immeuble syndic copropriete france societe sas sarl sci hotel ecole college lycee groupe maintenance visite desenfumage batiment bat'.split(' '));
 const motsInter = s => [...new Set(String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(m => m && !VIDES_INTER.has(m) && (/^\d{1,4}$/.test(m) || (m.length > 2 && !/^\d+$/.test(m)))))];
 // Le nom ressemble si au moins la moitié de ses mots utiles, dont un vrai mot (pas seulement un numéro), est dans l'intervention
 function ressembleInter(nom, la) {
@@ -2302,18 +2302,20 @@ const boutonInter = () => avecInter() ? `<button type="button" class="btn sec" d
 function bandeauInter() {
   const f = app.interFait, d = app.dossier; if (!f || f.key !== d.key) return '';
   const e = d.saisie.entete, autre = f.contrat && String(e.contrat || '').trim() !== f.contrat;
-  return `<div class="banner ok">✔ Fiche ${esc(f.ref)} et date du ${esc(f.jour.split('-').reverse().join('/'))} remplies.<br><button type="button" class="btn small sec" data-act="interX">Annuler</button></div>`
+  return `<div class="banner ok">✔ Fiche ${esc(f.ref)} et date du ${esc(f.jour.split('-').reverse().join('/'))} remplies${f.avant.fiche && f.avant.fiche !== f.ref ? ' (avant : ' + esc(f.avant.fiche) + ')' : ''}.<br><button type="button" class="btn small sec" data-act="interX">Annuler</button></div>`
     + (autre ? `<div class="banner warn">Contrat dans Inter-Fast : ${esc(f.contrat)}. Le rapport indique « ${esc(e.contrat)} ».<br><button type="button" class="btn small sec" data-act="interC">Mettre ${esc(f.contrat)}</button></div>` : '');
 }
 
-function viewInter() {
-  topbar("Choisir l'intervention", 'entete');
-  const d = app.dossier, s = LS.get('sdn.inter'), L = (s && s.liste) || [];
-  const carte = x => `<button type="button" data-act="interP" data-id="${esc(x.id)}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border:1px solid var(--c-c8ccd2);border-radius:10px;background:var(--pap);color:var(--c-0a1220);font:inherit;font-weight:400">
+const carteInter = (x, act) => `<button type="button" data-act="${act}" data-id="${esc(x.id)}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border:1px solid var(--c-c8ccd2);border-radius:10px;background:var(--pap);color:var(--c-0a1220);font:inherit;font-weight:400">
     <span style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${esc(jourInter(x.jour))} · ${esc(x.heure)}</b><span style="white-space:nowrap;color:var(--c-555)">${esc(x.ref)}${x.fini ? ' ✔' : ''}</span></span>
     <span style="display:block;font-weight:700;font-size:17px;line-height:1.25;margin-top:2px">${esc(x.client || x.titre)}</span>
     <span style="display:block;font-size:14px;line-height:1.35">${esc(x.client ? x.titre : '')}</span>
     <span style="display:block;font-size:13px;line-height:1.35;color:var(--c-555)">${esc([x.lieu, x.techs].filter(Boolean).join(' · '))}</span></button>`;
+
+function viewInter() {
+  topbar("Choisir l'intervention", 'entete');
+  const d = app.dossier, s = LS.get('sdn.inter'), L = (s && s.liste) || [];
+  const carte = x => carteInter(x, 'interP');
   const N = L.map(x => ({ x, n: noteInter(d, x) })), A = N.filter(o => o.n > 0).sort((a, b) => b.n - a.n || ecartInter(a.x) - ecartInter(b.x)).map(o => o.x);
   const Z = N.filter(o => !o.n).map(o => o.x).sort((a, b) => ecartInter(a) - ecartInter(b) || (a.heure < b.heure ? -1 : 1));
   let h = `<p class="muted" style="margin:8px 0">Rapport : <b>${esc(libelle(d))}</b></p>`;
@@ -2348,7 +2350,11 @@ async function actInter(act, b) {
     choisirDate(f.avant.dateMain ? f.avant.date : ''); app.interFait = null; modifie(null); app.keepScroll = true; render(); return;
   }
   if (act === 'interC') { const f = app.interFait; e.contrat = f.contrat; f.contratMis = true; modifie(null); app.keepScroll = true; render(); return; }
-  const x = ((LS.get('sdn.inter') || {}).liste || []).find(i => i.id === b.getAttribute('data-id')); if (!x) return;
+  const x = trouverInter(b.getAttribute('data-id')); if (x) await remplirInter(x);
+}
+const trouverInter = id => ((LS.get('sdn.inter') || {}).liste || []).find(i => i.id === id);
+async function remplirInter(x) {
+  const d = app.dossier, e = d.saisie.entete;
   const p = app.interFait && app.interFait.key === d.key ? app.interFait : null;   // 2e choix de suite : « Annuler » revient toujours au départ
   const f = app.interFait = { key: d.key, ref: x.ref, jour: x.jour, contrat: '', contratMis: !!(p && p.contratMis), avant: p ? p.avant : { fiche: e.fiche || '', contrat: e.contrat || '', date: e.date, dateMain: !!e.dateMain } };
   if (f.contratMis) { e.contrat = f.avant.contrat; f.contratMis = false; }
@@ -2361,6 +2367,130 @@ async function actInter(act, b) {
   if (app.view === 'entete' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) { app.keepScroll = true; render(); }
 }
 
+/* ---------- Partir d'une intervention : elle amène au bon rapport ----------
+   L'appli propose des dossiers, le technicien choisit toujours. Le dossier choisi est retenu pour la fois suivante. */
+const normInter = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const cleInter = x => normInter(x.client) + '|' + normInter(x.lieu);
+
+// Noms (clients ou sites) classés par ressemblance. Un mot rare dans la liste compte plus qu'un mot courant ; un mot trouvé seulement dans l'adresse compte moitié.
+// adresseVaut : pour les sites, l'adresse est justement ce qui les distingue.
+function classerNoms(noms, x, adresseVaut) {
+  const M = noms.map(n => motsInter(n)), nb = new Map(); M.forEach(m => m.forEach(w => nb.set(w, (nb.get(w) || 0) + 1)));
+  const fort = new Set(motsInter([x.client, x.chantier, x.titre].join(' '))), faible = new Set(motsInter(x.lieu));
+  // Même nom écrit autrement : T.S.G.I / TSGI, GALVAN'OR / Galvanor, MY SYNDIC / Mysyndic
+  const colle = normInter(x.client).replace(/ /g, ''), mc = motsInter(x.client), longs = mc.filter(w => w.length >= 12);
+  return noms.map((n, i) => {
+    const cn = normInter(n).replace(/ /g, '');
+    if (!adresseVaut && cn.length >= 4 && (cn === colle || (cn.length >= 6 && colle.startsWith(cn)) || longs.some(w => cn.includes(w)))) return { n, note: 2 };
+    let tot = 0, pts = 0, mot = false;
+    M[i].forEach(w => { const p = 1 / nb.get(w), v = fort.has(w) ? 1 : faible.has(w) ? (adresseVaut ? 1 : 0.5) : 0; tot += p; pts += p * v; if (v === 1 && !/^\d+$/.test(w)) mot = true; });
+    const tout = !adresseVaut && mc.some(w => !/^\d+$/.test(w)) && mc.every(w => M[i].includes(w));   // tout le nom du client est dans celui du dossier
+    return { n, note: mot && (tout || pts / tot >= 0.5) ? (tout ? 1 : pts / tot) + pts / 10 : 0 };
+  }).filter(o => o.note).sort((a, b) => b.note - a.note).map(o => o.n);
+}
+
+function viewDepart() {
+  topbar("Partir d'une intervention", 'home');
+  const s = LS.get('sdn.inter'), L = ((s && s.liste) || []).slice().sort((a, b) => a.jour + a.heure < b.jour + b.heure ? -1 : 1), j = todayISO();
+  const bloc = (t, l, ouvert) => l.length ? `<details ${ouvert ? 'open' : ''} style="margin-top:12px"><summary style="font-weight:700;padding:8px 0;font-size:17px">${t} (${l.length})</summary>${l.map(x => carteInter(x, 'depP')).join('')}</details>` : '';
+  const A = L.filter(x => x.jour === j), V = L.filter(x => x.jour > j), P = L.filter(x => x.jour < j).reverse();
+  let h = '';
+  if (app.interErr) h += `<div class="banner warn">⚠ ${esc(app.interErr)}${L.length ? ' Voici la dernière liste reçue.' : ''}</div>`;
+  if (L.length && !A.length) h += `<p class="muted" style="margin:8px 0">Aucune intervention aujourd'hui.</p>`;
+  h += bloc("Aujourd'hui", A, true) + bloc('À venir', V, !A.length) + bloc('Passées', P, !A.length && !V.length);
+  if (!L.length && !app.interErr) h += `<p class="muted">Aucune intervention entre il y a 14 jours et dans 7 jours.</p>`;
+  h += `<button class="btn sec small" data-act="depR" style="margin-top:14px">↻ Actualiser la liste</button>${s ? `<p class="muted">Liste reçue le ${esc(fmtQuand(s.recu))}.</p>` : ''}`;
+  $('#main').innerHTML = h;
+}
+
+const boutonDos = (c, s, note) => `<button type="button" class="btn sec" data-act="depD" data-c="${esc(c)}" data-s="${esc(s)}" style="text-align:left">📁 ${esc(s || c)}${s && note ? `<span style="display:block;font-size:14px;font-weight:400">${esc(c)}</span>` : ''}${note ? `<span style="display:block;font-size:13px;font-weight:400">${esc(note)}</span>` : ''}</button>`;
+const listeDos = (id, titre, noms) => `<label class="l" for="${id}">${titre}</label><select id="${id}"><option value="">— choisir —</option>${noms.map(n => `<option>${esc(n)}</option>`).join('')}</select>`;
+
+function viewDepDossier() {
+  topbar('Quel rapport ?', 'depart');
+  const x = app.dep.x, c = app.dep.choisi ? app.sel.client : '', s = app.sel.site;
+  let h = `<div class="card"><div style="font-size:14px"><b>${esc(jourInter(x.jour))} · ${esc(x.heure)}</b> · ${esc(x.ref)}</div><div style="font-weight:800;font-size:17px">${esc(x.client || x.titre)}</div><div class="muted" style="margin:0">${esc([x.client ? x.titre : '', x.lieu].filter(Boolean).join(' · '))}</div></div>`;
+  if (!c) {
+    const m = (LS.get('sdn.interDos') || {})[cleInter(x)], vu = m && app.clients.includes(m.c) ? m : null;
+    const P = classerNoms(app.clients, x).filter(n => !vu || vu.s || n !== vu.c).slice(0, 3);
+    h += `<h2 style="font-size:18px">Quel dossier client ?</h2>`;
+    if (vu) h += boutonDos(vu.c, vu.s, 'Choisi la dernière fois');
+    h += P.map(n => boutonDos(n, '', '')).join('');
+    if (!vu && !P.length) h += `<div class="banner info">Aucun dossier ne ressemble à ce client. Il n'a peut-être pas de rapport de maintenance.</div>`;
+    h += listeDos('depc', vu || P.length ? 'Un autre client' : 'Choisir le client dans la liste', app.clients);
+  } else {
+    h += `<div class="card"><div style="font-weight:800">📁 ${esc(c)}${s ? ' — ' + esc(s) : ''}</div><button type="button" class="btn small sec" data-act="depX">Changer de dossier</button></div>`;
+    if (app.errAnnees) h += `<div class="banner warn">⚠ ${esc(app.errAnnees)}</div>`;
+    if (app.sites.length && !s) {
+      const P = classerNoms(app.sites, x, true).slice(0, 3), reste = app.sites.filter(n => !P.includes(n));
+      h += `<h2 style="font-size:18px">Quel site ?</h2>` + P.map(n => boutonDos(c, n, '')).join('');
+      if (reste.length) h += listeDos('deps', P.length ? 'Un autre site' : 'Choisir le site dans la liste', reste);
+    }
+    if (app.annees.length) {
+      const an = x.jour.slice(0, 4), F = prestDispo();
+      h += `<h2 style="font-size:18px">Quel rapport ${esc(app.sel.annee)} ?</h2>`;
+      if (app.sel.annee !== an) h += `<div class="banner warn">⚠ ${app.annees.includes(an) ? `L'intervention est de ${esc(an)}, le rapport choisi est de ${esc(app.sel.annee)}.` : `Pas de rapport ${esc(an)} dans ce dossier. Le plus récent est de ${esc(app.annees[0])}.`}</div>`;
+      h += F.map(p => `<button type="button" class="btn" data-act="depT" data-p="${p}">⬇ ${esc(nomPrest(p))}</button>`).join('');
+      if (!F.length) h += `<div class="banner warn">Aucun formulaire géré par l'appli pour cette année.</div>`;
+      if (app.annees.length > 1) h += `<label class="l" for="depa">Année</label><select id="depa">${optsAnnees()}</select>`;
+      h += `<p class="muted">Le n° de fiche ${esc(x.ref)} et la date du ${esc(x.jour.split('-').reverse().join('/'))} seront remplis dans l'en-tête.</p>`;
+    } else if (!app.sites.length && !app.errAnnees) h += `<div class="banner warn">Aucun rapport dans ce dossier.</div>`;
+    else if (s && !app.errAnnees) h += `<div class="banner warn">Aucun rapport pour ce site.</div>`;
+  }
+  $('#main').innerHTML = h;
+}
+
+// Dossier choisi : lit ses années et ses sites, puis propose l'année de l'intervention
+async function depChoisir(client, site) {
+  const dep = app.dep;
+  app.sel = { client, site: '', annee: '', prest: '' }; app.annees = []; app.sites = [];
+  attente('Recherche des rapports…');
+  await chargerAnnees(client);
+  if (site && app.dep === dep) { app.sel.site = site; app.annees = []; await chargerAnnees(client, site); }
+  attente(null);
+  if (app.dep !== dep || !avecInter()) return;
+  const an = dep.x.jour.slice(0, 4); if (app.annees.includes(an)) { app.sel.annee = an; choisirPrest(); }
+  LS.set('sdn.sel', app.sel); dep.choisi = true; ouvrir('dossier');
+}
+
+async function actDepart(act, b) {
+  if (!avecInter()) return;
+  if (act === 'depL' || act === 'depR') { app.dep = null; if (await chargerInter()) ouvrir('depart'); return; }
+  if (act === 'depP') { const x = trouverInter(b.getAttribute('data-id')); if (x) { app.dep = { x, choisi: false }; if (!app.clients.length) await chargerClients(true); ouvrir('dossier'); } return; }
+  if (!app.dep) return;
+  if (act === 'depX') { app.dep.choisi = false; ouvrir('dossier'); return; }
+  if (act === 'depD') { await depChoisir(b.getAttribute('data-c'), b.getAttribute('data-s')); return; }
+  const x = app.dep.x, { client, annee, site } = app.sel, p = b.getAttribute('data-p'), cle = cleDossier(client, annee, site, p);
+  app.dossier = null;
+  if (!navigator.onLine && loadDossier(cle)) { app.dossier = loadDossier(cle); app.zi = 0; app.filtre = ''; }   // sans réseau : la copie de ce téléphone
+  else await telecharger(client, annee, site, p);
+  if (!app.dossier || app.dossier.key !== cle) return;   // refusé, abandonné ou sans réseau : on reste sur le choix du rapport
+  const M = LS.get('sdn.interDos') || {}, k = cleInter(x); delete M[k]; M[k] = { c: client, s: site || '' };
+  Object.keys(M).slice(0, -200).forEach(z => delete M[z]); LS.set('sdn.interDos', M);
+  app.interFait = null;
+  await remplirInter(x);
+}
+
+/* ---------- Ménage : un rapport téléchargé quitte le téléphone au bout de 14 jours ----------
+   Jamais s'il contient une saisie non envoyée, un envoi en attente ou un conflit. Il reste sur le Drive. */
+const JOURS_GARDE = 14;
+const dernierUsage = d => Math.max(...[d.meta.refTime, d.meta.modifiedAt].map(x => new Date(x || NaN).getTime()).filter(x => !isNaN(x)));   // rien de lisible : -Infinity, on garde
+const effacable = (d, q) => !d.meta.dirty && !q.some(x => x.key === d.key);
+function menageRapports() {
+  const q = qLoad(), lim = Date.now() - JOURS_GARDE * 864e5, partis = [];
+  listeDossiers().forEach(d => {
+    const u = dernierUsage(d); if (!effacable(d, q) || !isFinite(u) || u > lim) return;
+    if (app.dossier && app.dossier.key === d.key) { if (app.dossier.meta.dirty) return; app.dossier = null; }   // sinon il serait réenregistré à la fermeture
+    LS.del('sdn.d.' + d.key); partis.push(libelle(d));
+  });
+  if (partis.length) app.partis = (app.partis || []).concat(partis);
+}
+function finGarde(d, q) {
+  const u = dernierUsage(d); if (!isFinite(u)) return '';
+  if (effacable(d, q)) { const f = new Date(u + JOURS_GARDE * 864e5); return ` · quitte le téléphone le ${pad(f.getDate())}/${pad(f.getMonth() + 1)}`; }
+  return Date.now() - u > JOURS_GARDE * 864e5 ? ' · gardé car non envoyé' : '';
+}
+
 </script>
 
 <script>
@@ -2369,7 +2499,7 @@ async function actInter(act, b) {
    AZ93 - Rapport de visite SDN (formulaire 26, rév. 4) - application terrain
    Fonctionne hors connexion. Sauvegarde automatique à chaque modification.
    ===================================================================== */
-const APP_VERSION = '1.39.0';
+const APP_VERSION = '1.40.0';
 // Adresse de l'application web Apps Script (se termine par /exec).
 // À coller ici avant de mettre la page en ligne (voir le guide).
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzjD2pPZvhl3Dbxw9cAuI1Wu_DUCag4eP1mvPzPNhCxcuaLDvrrmYPGU_u9LsLVY_uZ/exec';
@@ -2977,7 +3107,9 @@ function render() {
   appliquerTaille(); appliquerCouleur();
   const bar = $('#bar'); bar.classList.add('hide'); bar.innerHTML = '';
   const v = app.view;
-  if (v === 'home' || !app.dossier) viewHome();
+  if (v === 'depart' && avecInter()) viewDepart();
+  else if (v === 'dossier' && avecInter() && app.dep) viewDepDossier();
+  else if (v === 'home' || !app.dossier) viewHome();
   else if (v === 'zones') (estTab(app.dossier) ? viewLignes() : viewZones());
   else if (v === 'zone') (estTab(app.dossier) ? viewLigne() : viewZone());
   else if (v === 'entete') (estTab(app.dossier) ? viewEnteteTab() : viewEntete());
@@ -2988,6 +3120,7 @@ function render() {
 
 /* ---------- Accueil ---------- */
 function viewHome() {
+  menageRapports();
   topbar('SDN AZ93 — Rapport de visite');
   const pin = LS.get('sdn.pin');
   let h = '';
@@ -2996,6 +3129,7 @@ function viewHome() {
   q.filter(x => x.etat === 'attente').forEach(x => { h += `<div class="banner warn">⏳ ${esc(libelle(x))} : en attente d'envoi${x.erreur ? ' (' + esc(x.erreur) + ')' : ''}. Envoi automatique dès que le réseau est là.<button class="btn small sec" data-act="flush">Réessayer maintenant</button></div>`; });
   const conf = LS.get('sdn.conf', []);
   if (conf.length) { const c = conf[0]; h += `<div class="banner ok">✔ Dernier envoi : ${esc(libelle(c))} — version ${c.version} — ${fmtQuand(c.quand)}</div>`; }
+  if (app.partis && app.partis.length) h += `<div class="banner info">🧹 Plus de ${JOURS_GARDE} jours, retiré du téléphone : ${esc(app.partis.join(', '))}. Toujours sur le Drive.</div>`;
   if (app.memPleine) h += `<div class="banner ko">Mémoire du téléphone pleine : la sauvegarde peut échouer.</div>`;
   if (app.maitreEtat && !app.maitreEtat.ok) h += `<div class="banner warn">⚠ Liste des marques et modèles non mise à jour : ${esc(app.maitreEtat.msg)}. La dernière copie du téléphone est utilisée.<button class="btn small sec" data-act="reglages">Détails (Réglages)</button></div>`;
 
@@ -3004,7 +3138,9 @@ function viewHome() {
           <button class="btn" data-act="pin">Valider</button><p class="muted">Réseau nécessaire pour la première connexion.</p>`;
   } else {
     h += `<h2>Télécharger un rapport</h2>
-      <p class="muted">À faire AVANT d'aller sur site, avec du réseau.</p>
+      <p class="muted">À faire AVANT d'aller sur site, avec du réseau.</p>${avecInter() ? `
+      <button class="btn" data-act="depL">📋 Partir d'une intervention</button>
+      <p class="muted" style="text-align:center;margin:10px 0 0">ou choisir le client :</p>` : ''}
       <label class="l" for="selc">Client</label>
       <select id="selc" data-act="selClient">${optsClients()}</select>
       ${infoSousTraitant()}
@@ -3022,7 +3158,7 @@ function viewHome() {
     ds.forEach(d => {
       const etat = d.meta.dirty ? '<span class="chip warn">Non envoyé</span>' : (d.meta.sentVersion ? `<span class="chip ok">Envoyé v${d.meta.sentVersion}</span>` : '<span class="chip gris">Intact</span>');
       h += `<div class="card"><div style="font-weight:800">${esc(d.client)}${d.site ? ' — ' + esc(d.site) : ''} — ${esc(d.annee)} ${etat}</div>
-        <div class="muted">${esc(PRESTS[d.prest || '26'].nom)} · ${estTab(d) ? d.saisie.lignes.length + ' lignes' : d.saisie.zones.length + ' zones'} · ${esc(d.meta.sourceTxt || '')}</div>
+        <div class="muted">${esc(PRESTS[d.prest || '26'].nom)} · ${estTab(d) ? d.saisie.lignes.length + ' lignes' : d.saisie.zones.length + ' zones'} · ${esc(d.meta.sourceTxt || '')}${esc(finGarde(d, q))}</div>
         <div class="row"><button class="btn small" data-act="open" data-key="${esc(d.key)}">Ouvrir</button><button class="btn small ko" data-act="suppr" data-key="${esc(d.key)}">Retirer</button></div></div>`;
     });
   }
@@ -3333,6 +3469,8 @@ document.addEventListener('change', async e => {
     else await chargerAnnees(app.sel.client, '');
     LS.set('sdn.sel', app.sel); render(); return;
   }
+  if (el.id === 'depc' || el.id === 'deps') { if (el.value) await depChoisir(el.id === 'depc' ? el.value : app.sel.client, el.id === 'depc' ? '' : el.value); return; }
+  if (el.id === 'depa') { app.sel.annee = el.value; choisirPrest(); app.keepScroll = true; render(); return; }
   if (el.id === 'sela') { app.sel.annee = el.value; choisirPrest(); LS.set('sdn.sel', app.sel); render(); return; }
   if (el.hasAttribute('data-daterap')) { choisirDate(el.value); return; }
   if (el.id === 'selp') { app.sel.prest = el.value; LS.set('sdn.sel', app.sel); return; }
@@ -3373,6 +3511,7 @@ document.addEventListener('click', async e => {
     }
     case 'zone': app.zi = +b.getAttribute('data-i'); app.full26 = -1; ouvrir('zone', app.zi); break;
     case 'q26': case 'pl26': case 'ong26': case 'suiv26': case 'sec26': case 'etp26': case 'full26': case 'quick26': case 'f3org': case 'f3das': case 'valz': case 'idem26': case 'prop26': case 'pan26': case 'panv26': act26(act, b); break;
+    case 'depL': case 'depR': case 'depP': case 'depD': case 'depX': case 'depT': await actDepart(act, b); break;
     case 'interL': case 'interR': case 'interP': case 'interX': case 'interC': await actInter(act, b); break;
     case 'prev': ouvrir('zone', Math.max(0, app.zi - 1)); break;
     case 'next': ouvrir('zone', Math.min(d.saisie.zones.length - 1, app.zi + 1)); break;
